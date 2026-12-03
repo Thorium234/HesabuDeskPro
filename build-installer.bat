@@ -1,16 +1,18 @@
 @echo off
 setlocal enabledelayedexpansion
 
+set "WORK_DIR=%~dp0"
+pushd "%WORK_DIR%" || (
+    echo [FAIL] Could not switch to project directory: %WORK_DIR%
+    exit /b 1
+)
+
 set "APP_NAME=HesabuDeskPro"
 set "APP_VERSION=1.3.0"
 set "APP_VENDOR=Thor Technologies"
 set "APP_MAIN_CLASS=com.schaccs.Launcher"
 set "APP_JAR=hesabudeskpro-%APP_VERSION%.jar"
 
-set "JPACKAGE=%JAVA_HOME%\bin\jpackage.exe"
-set "JLINK=%JAVA_HOME%\bin\jlink.exe"
-
-set "WORK_DIR=%CD%"
 set "INPUT_DIR=%WORK_DIR%\target\installer-input"
 set "LIBS_DIR=%WORK_DIR%\target\libs"
 set "RUNTIME_DIR=%WORK_DIR%\target\runtime"
@@ -26,7 +28,7 @@ echo   Native setup wizard via jpackage app-image + Inno Setup
 echo ============================================================================
 echo.
 echo Prerequisites:
-echo   - JDK 25+ at %JAVA_HOME%
+echo   - JDK 25+ (JAVA_HOME or java on PATH)
 echo   - Maven 3.9+  (mvn -version)
 echo   - Inno Setup 6 (ISCC.exe)
 echo.
@@ -40,11 +42,20 @@ echo ---------------------------------------------------------------------------
 echo.
 
 :: Check Java
+if not defined JAVA_HOME (
+    for /f "delims=" %%J in ('where java 2^>nul') do (
+        if not defined JAVA_HOME (
+            for %%I in ("%%~dpJ..") do set "JAVA_HOME=%%~fI"
+        )
+    )
+)
 if not exist "%JAVA_HOME%\bin\java.exe" (
-    echo [FAIL] JDK not found at %JAVA_HOME%
-    echo        Set JAVA_HOME to a JDK 25+ installation.
+    echo [FAIL] JDK 25+ not found. Set JAVA_HOME to a JDK 25+ installation
+    echo        and ensure its bin directory is on PATH.
     exit /b 1
 )
+set "JPACKAGE=%JAVA_HOME%\bin\jpackage.exe"
+set "JLINK=%JAVA_HOME%\bin\jlink.exe"
 echo [OK]   Java: %JAVA_HOME%
 
 :: Check jlink
@@ -62,6 +73,9 @@ if not exist "%JPACKAGE%" (
 echo [OK]   jpackage: %JPACKAGE%
 
 :: Check Maven
+if defined MAVEN_HOME if exist "%MAVEN_HOME%\bin\mvn.cmd" (
+    set "PATH=%MAVEN_HOME%\bin;%PATH%"
+)
 where mvn >nul 2>&1
 if %errorlevel% neq 0 (
     echo [FAIL] Maven not found. Install from https://maven.apache.org
@@ -73,7 +87,7 @@ echo [OK]   Maven
 set "ISCC="
 where iscc >nul 2>&1 && set "ISCC=iscc"
 if not defined ISCC (
-    for %%P in ("%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe" "%ProgramFiles%\Inno Setup 6\ISCC.exe") do (
+    for %%P in ("%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe" "%ProgramFiles%\Inno Setup 6\ISCC.exe" "%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe") do (
         if exist %%P set "ISCC=%%~P"
     )
 )

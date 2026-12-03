@@ -14,7 +14,7 @@ This document is for the person responsible for maintaining and supporting the a
 - **CI:** `.github/workflows/installer.yml` tests and packages Windows distributions on pushes to `main` and pull requests.
 - **Release/update source:** `sifunabramuel3-ui/HesabuDeskPro` GitHub Releases.
 
-The repository root is the project. `HesabuDeskPro-main/` is a duplicate downloaded source tree and is intentionally excluded from version control.
+The repository root is the single project source tree.
 
 ## Build and run from source
 
@@ -119,7 +119,7 @@ Do not delete the database to fix a startup issue. Do not edit financial tables 
 
 ## Safe maintenance checklist
 
-- Work only in the repository root; do not edit the ignored `HesabuDeskPro-main/` copy.
+- Work only in the repository root.
 - Keep customer data, database files, secrets, and real credentials out of Git.
 - Add or update focused tests for behavior changes.
 - Run `mvn clean test` and review `git diff --check`.
