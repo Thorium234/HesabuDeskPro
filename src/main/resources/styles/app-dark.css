@@ -57,6 +57,23 @@
     -fx-background-color: #121212;
 }
 
+.dark .auth-root {
+    -fx-background-color: #121212;
+}
+
+.dark .auth-scroll,
+.dark .auth-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+
+.dark .auth-note {
+    -fx-text-fill: #85C1E9;
+}
+
+.dark .auth-error {
+    -fx-text-fill: #F1948A;
+}
+
 /* ---- Cards ---- */
 .dark .card {
     -fx-background-color: #1E1E1E;

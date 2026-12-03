@@ -1,10 +1,10 @@
 # Deployment / Packaging â€” HesabuDeskPro
 
-This document describes how to build a production-ready Windows installer using JDK 21+, OpenJFX, jlink and jpackage. The steps are based strictly on OpenJDK/OpenJFX/JDK tools and official Maven plugins.
+This document describes how to build a production-ready Windows installer using JDK 25+, OpenJFX, jlink and jpackage. The steps are based strictly on OpenJDK/OpenJFX/JDK tools and official Maven plugins.
 
 Prerequisites (build machine)
 - Windows 10/11 (64-bit) build VM recommended.
-- JDK 21+ (the JDK must include jlink/jpackage). Set JAVA_HOME to the JDK installation.
+- JDK 25+ (the JDK must include jlink/jpackage). Set JAVA_HOME to the JDK installation.
 - Maven 3.9+
 - WiX Toolset v3.14+ installed and added to PATH (for MSI creation).
 - Ensure your build machine has the Windows platform (we build a Windows installer).
@@ -16,7 +16,7 @@ Key points
 
 Build & package (recommended)
 1. On a Windows build host set:
-   - JAVA_HOME to the JDK 21 installation (JDK must provide jpackage.exe).
+   - JAVA_HOME to the JDK 25 installation (JDK must provide jpackage.exe).
    - PATH should include WiX binaries (or be installed to default location).
 
 2. Run full package (this will run jlink and jpackage):

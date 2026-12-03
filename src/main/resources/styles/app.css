@@ -160,6 +160,32 @@
     -fx-padding: 18;
 }
 
+.auth-root {
+    -fx-background-color: #F4F6F7;
+    -fx-padding: 24;
+}
+
+.auth-scroll,
+.auth-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+
+.auth-card {
+    -fx-padding: 30;
+    -fx-spacing: 12;
+}
+
+.auth-note {
+    -fx-text-fill: #1B4F72;
+    -fx-font-weight: bold;
+    -fx-wrap-text: true;
+}
+
+.auth-error {
+    -fx-text-fill: #B03A2E;
+    -fx-wrap-text: true;
+}
+
 .scroll-pane.content-scroll,
 .scroll-pane.inline-scroll-pane {
     -fx-background-color: transparent;

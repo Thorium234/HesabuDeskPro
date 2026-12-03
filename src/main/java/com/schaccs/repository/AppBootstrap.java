@@ -22,8 +22,12 @@ public final class AppBootstrap {
     }
 
     private static DisasterRecoveryEngine disasterRecoveryEngine;
+    private static boolean initialized;
 
-    public static void initialize() {
+    public static synchronized void initialize() {
+        if (initialized) {
+            return;
+        }
         Database.getInstance(); // ensure schema
         PersistenceService persistence = PersistenceService.getInstance();
         if (persistence.hasData()) {
@@ -50,16 +54,20 @@ public final class AppBootstrap {
 
         disasterRecoveryEngine = DisasterRecoveryEngine.getInstance();
         disasterRecoveryEngine.start();
+        initialized = true;
     }
 
-    public static void shutdown() {
-        if (disasterRecoveryEngine != null) {
-            disasterRecoveryEngine.onAppShutdown();
-        }
-        try {
-            PersistenceService.getInstance().saveAll();
-        } catch (Exception ignored) {
-            // best-effort save on exit
+    public static synchronized void shutdown() {
+        if (initialized) {
+            if (disasterRecoveryEngine != null) {
+                disasterRecoveryEngine.onAppShutdown();
+            }
+            try {
+                PersistenceService.getInstance().saveAll();
+            } catch (Exception e) {
+                LOG.warning("Could not save application data during shutdown: " + e.getMessage());
+            }
+            initialized = false;
         }
         Database.getInstance().close();
     }

@@ -1,5 +1,6 @@
 package com.schaccs.service;
 
+import com.schaccs.AuthenticatedTestSession;
 import com.schaccs.config.CurrencyConfig;
 import com.schaccs.enums.AcademicTerm;
 import com.schaccs.enums.AccountType;
@@ -39,15 +40,20 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class PayAfterArrearsReproTest {
 
+    private AuthenticatedTestSession authenticatedTestSession;
+
     @BeforeEach
     void setUp() {
         PersistenceService.getInstance().clearAll();
+        authenticatedTestSession = AuthenticatedTestSession.as(
+                "Test Bursar", com.schaccs.enums.UserRole.BURSAR);
         setupStructure();
     }
 
     @AfterEach
     void tearDown() {
         PersistenceService.getInstance().clearAll();
+        authenticatedTestSession.close();
     }
 
     private void setupStructure() {

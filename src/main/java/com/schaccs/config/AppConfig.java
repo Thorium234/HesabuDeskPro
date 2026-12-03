@@ -1,5 +1,7 @@
 package com.schaccs.config;
 
+import com.schaccs.enums.UserRole;
+
 /**
  * Application-wide singleton configuration.
  */
@@ -8,8 +10,8 @@ public final class AppConfig {
     private static final AppConfig INSTANCE = new AppConfig();
 
     private final SchoolProfile schoolProfile = new SchoolProfile();
-    private String currentUser = "Bursar";
-    private String currentUserRole = "BURSAR";
+    private String currentUser = "";
+    private String currentUserRole = "UNAUTHENTICATED";
 
     private AppConfig() {
     }
@@ -34,8 +36,17 @@ public final class AppConfig {
         return currentUserRole;
     }
 
-    public void setCurrentUserRole(String currentUserRole) {
-        this.currentUserRole = currentUserRole;
+    public void setAuthenticatedUser(String displayName, UserRole role) {
+        if (displayName == null || displayName.isBlank() || role == null) {
+            throw new IllegalArgumentException("An authenticated user name and role are required.");
+        }
+        currentUser = displayName;
+        currentUserRole = role.name();
+    }
+
+    public void clearAuthenticatedUser() {
+        currentUser = "";
+        currentUserRole = "UNAUTHENTICATED";
     }
 
     public int getAcademicYear() {

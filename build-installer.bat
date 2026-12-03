@@ -7,7 +7,6 @@ set "APP_VENDOR=Thor Technologies"
 set "APP_MAIN_CLASS=com.schaccs.Launcher"
 set "APP_JAR=hesabudeskpro-%APP_VERSION%.jar"
 
-set "JAVA_HOME=C:\Program Files\Java\jdk-26.0.2"
 set "JPACKAGE=%JAVA_HOME%\bin\jpackage.exe"
 set "JLINK=%JAVA_HOME%\bin\jlink.exe"
 
@@ -27,7 +26,7 @@ echo   Native setup wizard via jpackage app-image + Inno Setup
 echo ============================================================================
 echo.
 echo Prerequisites:
-echo   - JDK 21+ at %JAVA_HOME%
+echo   - JDK 25+ at %JAVA_HOME%
 echo   - Maven 3.9+  (mvn -version)
 echo   - Inno Setup 6 (ISCC.exe)
 echo.
@@ -43,7 +42,7 @@ echo.
 :: Check Java
 if not exist "%JAVA_HOME%\bin\java.exe" (
     echo [FAIL] JDK not found at %JAVA_HOME%
-    echo        Set JAVA_HOME to a JDK 21+ installation.
+    echo        Set JAVA_HOME to a JDK 25+ installation.
     exit /b 1
 )
 echo [OK]   Java: %JAVA_HOME%

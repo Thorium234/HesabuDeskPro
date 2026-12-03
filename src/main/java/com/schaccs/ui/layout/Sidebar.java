@@ -26,6 +26,7 @@ public class Sidebar extends VBox {
     public static final String PAY = "Pay";
     public static final String RECEIPTS = "Receipting";
     public static final String VOUCHERS = "Payment Vouchers";
+    public static final String USERS = "User Accounts";
     public static final String REPORTS = "Reports";
     public static final String AUDIT_LOG = "Audit Log";
     public static final String BANK_RECONCILIATION = "Bank Reconciliation";
@@ -71,6 +72,7 @@ public class Sidebar extends VBox {
         addNav(navContent, PAY, "Pay", FontAwesomeSolid.CREDIT_CARD);
         addNav(navContent, RECEIPTS, "Receipting", FontAwesomeSolid.RECEIPT);
         addNav(navContent, VOUCHERS, "Payment Vouchers", FontAwesomeSolid.FILE_INVOICE_DOLLAR);
+        addNav(navContent, USERS, "User Accounts", FontAwesomeSolid.USERS_COG);
         addNav(navContent, REPORTS, "Reports", FontAwesomeSolid.CHART_BAR);
         addNav(navContent, FEE_REMINDER, "Fee Reminder", FontAwesomeSolid.BELL);
         addNav(navContent, SMS, "SMS", FontAwesomeSolid.SMS);
@@ -141,6 +143,14 @@ public class Sidebar extends VBox {
                 b.getStyleClass().add("nav-button-active");
             }
         });
+    }
+
+    public void setNavigationVisible(String key, boolean visible) {
+        Button button = buttons.get(key);
+        if (button != null) {
+            button.setVisible(visible);
+            button.setManaged(visible);
+        }
     }
 
     public String getActive() {

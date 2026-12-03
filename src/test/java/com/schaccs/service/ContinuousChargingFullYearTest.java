@@ -1,5 +1,6 @@
 package com.schaccs.service;
 
+import com.schaccs.AuthenticatedTestSession;
 import com.schaccs.config.AppConfig;
 import com.schaccs.config.CurrencyConfig;
 import com.schaccs.enums.AcademicTerm;
@@ -41,9 +42,12 @@ import static org.junit.jupiter.api.Assertions.*;
 class ContinuousChargingFullYearTest {
 
     private AcademicCalendarService calendar;
+    private AuthenticatedTestSession authenticatedTestSession;
 
     @BeforeEach
     void setUp() {
+        authenticatedTestSession = AuthenticatedTestSession.as(
+                "Test Bursar", com.schaccs.enums.UserRole.BURSAR);
         PersistenceService.getInstance().clearAll();
         AppConfig.getInstance().getSchoolProfile().setAcademicYear(2026);
         setupStructures();
@@ -54,6 +58,7 @@ class ContinuousChargingFullYearTest {
     @AfterEach
     void tearDown() {
         PersistenceService.getInstance().clearAll();
+        authenticatedTestSession.close();
     }
 
     private void setupStructures() {

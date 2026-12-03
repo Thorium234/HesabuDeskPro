@@ -1,5 +1,6 @@
 package com.schaccs.service;
 
+import com.schaccs.AuthenticatedTestSession;
 import com.schaccs.config.AppConfig;
 import com.schaccs.config.CurrencyConfig;
 import com.schaccs.enums.AccountType;
@@ -43,10 +44,13 @@ import static org.junit.jupiter.api.Assertions.*;
 class ReceivePaymentWritesReceiptsOnlyTest {
 
     private String studentId;
+    private AuthenticatedTestSession authenticatedTestSession;
 
     @BeforeEach
     void setUp() {
         PersistenceService.getInstance().clearAll();
+        authenticatedTestSession = AuthenticatedTestSession.as(
+                "Test Bursar", com.schaccs.enums.UserRole.BURSAR);
         FeeStructureStore.getInstance().addVotehead(new Votehead("BOARD", "Boarding", AccountType.SCHOOL_FUND, 1));
         FeeStructureStore.getInstance().addVotehead(new Votehead("TUITION", "Tuition", AccountType.TUITION_FEES, 2));
         AppConfig.getInstance().getSchoolProfile().setNextReceiptNumber(50000);
@@ -56,6 +60,7 @@ class ReceivePaymentWritesReceiptsOnlyTest {
     void tearDown() {
         PersistenceService.getInstance().clearAll();
         Database.getInstance().close();
+        authenticatedTestSession.close();
     }
 
     private Student createStudent(String admission, String name) {

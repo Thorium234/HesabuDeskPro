@@ -3,8 +3,12 @@ package com.schaccs;
 import com.schaccs.config.AppConfig;
 import com.schaccs.config.ThemeManager;
 import com.schaccs.repository.AppBootstrap;
+import com.schaccs.repository.Database;
+import com.schaccs.service.auth.AuthenticationService;
+import com.schaccs.service.auth.AuthenticationService.AuthenticatedUser;
 import com.schaccs.update.UpdateScheduler;
 import com.schaccs.update.UpdateService;
+import com.schaccs.ui.auth.AuthenticationView;
 import com.schaccs.ui.dashboard.DashboardView;
 import com.schaccs.ui.dashboard.FeeReminderView;
 import com.schaccs.ui.calendar.CalendarView;
@@ -27,6 +31,7 @@ import com.schaccs.ui.recyclebin.RecycleBinView;
 import com.schaccs.ui.sms.SmsView;
 import com.schaccs.ui.enrollments.MidTermEnrollmentView;
 import com.schaccs.ui.vouchers.VoucherView;
+import com.schaccs.ui.users.UserManagementView;
 import com.schaccs.ui.payroll.EmployeeView;
 import com.schaccs.ui.payroll.PayrollView;
 import com.schaccs.ui.procurement.SupplierView;
@@ -35,17 +40,19 @@ import com.schaccs.ui.procurement.TenderView;
 import com.schaccs.ui.procurement.ContractView;
 import javafx.animation.PauseTransition;
 import javafx.application.Application;
+import javafx.application.Platform;
 import javafx.scene.Scene;
+import javafx.scene.control.Alert;
+import javafx.scene.control.ButtonType;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
-import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
-import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
 import javafx.util.Duration;
 
 import java.io.InputStream;
+import java.sql.SQLException;
 import java.util.Objects;
 import java.util.Properties;
 import java.util.logging.Logger;
@@ -54,9 +61,11 @@ public class MainApp extends Application {
 
     private static final Logger LOG = Logger.getLogger(MainApp.class.getName());
     private UpdateScheduler updateScheduler;
+    private Stage primaryStage;
 
     @Override
     public void start(Stage stage) {
+        primaryStage = stage;
         Stage splashStage = new Stage();
         splashStage.initStyle(StageStyle.UNDECORATED);
         splashStage.getIcons().add(new Image(Objects.requireNonNull(
@@ -73,80 +82,133 @@ public class MainApp extends Application {
         splashStage.centerOnScreen();
         splashStage.show();
 
-        AppBootstrap.initialize();
-
-        String appVersion = loadVersion();
-        UpdateService updateService = new UpdateService(appVersion);
-        updateScheduler = new UpdateScheduler(updateService);
-        updateScheduler.start();
+        try {
+            Database.getInstance().getConnection();
+        } catch (SQLException e) {
+            splashStage.close();
+            showStartupError(e);
+            return;
+        }
 
         PauseTransition delay = new PauseTransition(Duration.seconds(1.5));
         delay.setOnFinished(e -> {
             splashStage.close();
-
             stage.initStyle(StageStyle.UNDECORATED);
             stage.getIcons().add(new Image(Objects.requireNonNull(
                     getClass().getResourceAsStream("/icon.png"))));
-
-            TitleBar titleBar = new TitleBar(stage);
-
-            MainLayout layout = new MainLayout();
-            layout.register(Sidebar.DASHBOARD, Sidebar.DASHBOARD, DashboardView::new);
-            layout.register(Sidebar.STUDENTS, Sidebar.STUDENTS, StudentView::new);
-            layout.register(Sidebar.RECYCLE_BIN, Sidebar.RECYCLE_BIN, RecycleBinView::new);
-            layout.register(Sidebar.MID_TERM_ENROLLMENTS, Sidebar.MID_TERM_ENROLLMENTS, MidTermEnrollmentView::new);
-            layout.register(Sidebar.TRANSITIONS, Sidebar.TRANSITIONS, StudentTransitionView::new);
-            layout.register(Sidebar.CALENDAR, Sidebar.CALENDAR, CalendarView::new);
-            layout.register(Sidebar.FEES, Sidebar.FEES, FeeStructureView::new);
-            layout.register(Sidebar.PAY, Sidebar.PAY, () -> new PayView(layout));
-            layout.register(Sidebar.RECEIPTS, Sidebar.RECEIPTS, ReceiptView::new);
-            layout.register(Sidebar.VOUCHERS, Sidebar.VOUCHERS, VoucherView::new);
-            layout.register(Sidebar.REPORTS, Sidebar.REPORTS, ReportsView::new);
-            layout.register(Sidebar.FEE_REMINDER, Sidebar.FEE_REMINDER, FeeReminderView::new);
-            layout.register(Sidebar.SMS, Sidebar.SMS, SmsView::new);
-            layout.register(Sidebar.AUDIT_LOG, Sidebar.AUDIT_LOG, AuditLogView::new);
-            layout.register(Sidebar.BANK_RECONCILIATION, Sidebar.BANK_RECONCILIATION, BankReconciliationView::new);
-            layout.register(Sidebar.SYNC, Sidebar.SYNC, SyncStatusView::new);
-            layout.register(Sidebar.FIXED_ASSETS, Sidebar.FIXED_ASSETS, FixedAssetView::new);
-            layout.register(Sidebar.EMPLOYEES, Sidebar.EMPLOYEES, EmployeeView::new);
-            layout.register(Sidebar.PAYROLL, Sidebar.PAYROLL, PayrollView::new);
-            layout.register(Sidebar.SCHOOL_CUSTOM, Sidebar.SCHOOL_CUSTOM, SchoolCustomView::new);
-            layout.register(Sidebar.PROCUREMENT, Sidebar.PROCUREMENT, ProcurementRequestView::new);
-            layout.register(Sidebar.TENDERS, Sidebar.TENDERS, TenderView::new);
-            layout.register(Sidebar.SUPPLIERS, Sidebar.SUPPLIERS, SupplierView::new);
-            layout.register(Sidebar.CONTRACTS, Sidebar.CONTRACTS, ContractView::new);
-            UpdateService finalUs = updateService;
-            layout.register(Sidebar.SETTINGS, Sidebar.SETTINGS, () -> new SettingsView(finalUs));
-
-            layout.show(Sidebar.DASHBOARD);
-
-            // remove internal top bar from MainLayout so we only have our custom TitleBar at the app top
-            layout.setTop(null);
-
-            // Use a BorderPane root so the TitleBar is fixed at the top and the MainLayout fills the center.
-            javafx.scene.layout.BorderPane root = new javafx.scene.layout.BorderPane();
-            root.setTop(titleBar);
-            root.setCenter(layout);
-            javafx.scene.layout.BorderPane.setAlignment(titleBar, javafx.geometry.Pos.CENTER_RIGHT);
-
-            Scene scene = new Scene(root, 1280, 800);
-            scene.getStylesheets().add(
-                    Objects.requireNonNull(getClass().getResource("/styles/app.css")).toExternalForm());
-            scene.getStylesheets().add(
-                    Objects.requireNonNull(getClass().getResource("/styles/app-dark.css")).toExternalForm());
-            ThemeManager.getInstance().applyTheme(scene);
-
-            // TitleBar needs the scene to attach resize/drag listeners
-            titleBar.attachResizeListeners(scene);
-
-            stage.setTitle("HesabuDeskpro â€” " + AppConfig.getInstance().getSchoolProfile().getSchoolName());
-            stage.setScene(scene);
-            stage.setMinWidth(800);
-            stage.setMinHeight(520);
             stage.setOnCloseRequest(ev -> AppBootstrap.shutdown());
-            stage.show();
+            showAuthentication(stage);
         });
         delay.play();
+    }
+
+    private void showAuthentication(Stage stage) {
+        try {
+            AuthenticationService authenticationService = new AuthenticationService();
+            boolean setupRequired = authenticationService.isInitialSetupRequired();
+            TitleBar titleBar = new TitleBar(stage);
+            AuthenticationView view = new AuthenticationView(
+                    authenticationService, setupRequired, user -> onAuthenticated(user));
+            javafx.scene.layout.BorderPane root = new javafx.scene.layout.BorderPane();
+            root.setTop(titleBar);
+            root.setCenter(view);
+
+            Scene scene = createScene(root, 560, setupRequired ? 620 : 480);
+            titleBar.attachResizeListeners(scene);
+            stage.setTitle("HesabuDeskPro - " + (setupRequired ? "Account Setup" : "Sign In"));
+            stage.setMinWidth(480);
+            stage.setMinHeight(setupRequired ? 580 : 440);
+            stage.setScene(scene);
+            stage.show();
+        } catch (SQLException e) {
+            showStartupError(e);
+        }
+    }
+
+    private void onAuthenticated(AuthenticatedUser user) {
+        try {
+            AppConfig.getInstance().setAuthenticatedUser(user.displayName(), user.role());
+            AppBootstrap.initialize();
+
+            UpdateService updateService = new UpdateService(loadVersion());
+            updateScheduler = new UpdateScheduler(updateService);
+            updateScheduler.start();
+            showMainApplication(updateService);
+        } catch (RuntimeException e) {
+            AppConfig.getInstance().clearAuthenticatedUser();
+            AppBootstrap.shutdown();
+            showStartupError(e);
+        }
+    }
+
+    private void showMainApplication(UpdateService updateService) {
+        TitleBar titleBar = new TitleBar(primaryStage);
+        MainLayout layout = new MainLayout();
+        layout.register(Sidebar.DASHBOARD, Sidebar.DASHBOARD, DashboardView::new);
+        layout.register(Sidebar.STUDENTS, Sidebar.STUDENTS, StudentView::new);
+        layout.register(Sidebar.RECYCLE_BIN, Sidebar.RECYCLE_BIN, RecycleBinView::new);
+        layout.register(Sidebar.MID_TERM_ENROLLMENTS, Sidebar.MID_TERM_ENROLLMENTS, MidTermEnrollmentView::new);
+        layout.register(Sidebar.TRANSITIONS, Sidebar.TRANSITIONS, StudentTransitionView::new);
+        layout.register(Sidebar.CALENDAR, Sidebar.CALENDAR, CalendarView::new);
+        layout.register(Sidebar.FEES, Sidebar.FEES, FeeStructureView::new);
+        layout.register(Sidebar.PAY, Sidebar.PAY, () -> new PayView(layout));
+        layout.register(Sidebar.RECEIPTS, Sidebar.RECEIPTS, ReceiptView::new);
+        layout.register(Sidebar.VOUCHERS, Sidebar.VOUCHERS, VoucherView::new);
+        layout.register(Sidebar.USERS, Sidebar.USERS, UserManagementView::new);
+        layout.register(Sidebar.REPORTS, Sidebar.REPORTS, ReportsView::new);
+        layout.register(Sidebar.FEE_REMINDER, Sidebar.FEE_REMINDER, FeeReminderView::new);
+        layout.register(Sidebar.SMS, Sidebar.SMS, SmsView::new);
+        layout.register(Sidebar.AUDIT_LOG, Sidebar.AUDIT_LOG, AuditLogView::new);
+        layout.register(Sidebar.BANK_RECONCILIATION, Sidebar.BANK_RECONCILIATION, BankReconciliationView::new);
+        layout.register(Sidebar.SYNC, Sidebar.SYNC, SyncStatusView::new);
+        layout.register(Sidebar.FIXED_ASSETS, Sidebar.FIXED_ASSETS, FixedAssetView::new);
+        layout.register(Sidebar.EMPLOYEES, Sidebar.EMPLOYEES, EmployeeView::new);
+        layout.register(Sidebar.PAYROLL, Sidebar.PAYROLL, PayrollView::new);
+        layout.register(Sidebar.SCHOOL_CUSTOM, Sidebar.SCHOOL_CUSTOM, SchoolCustomView::new);
+        layout.register(Sidebar.PROCUREMENT, Sidebar.PROCUREMENT, ProcurementRequestView::new);
+        layout.register(Sidebar.TENDERS, Sidebar.TENDERS, TenderView::new);
+        layout.register(Sidebar.SUPPLIERS, Sidebar.SUPPLIERS, SupplierView::new);
+        layout.register(Sidebar.CONTRACTS, Sidebar.CONTRACTS, ContractView::new);
+        layout.register(Sidebar.SETTINGS, Sidebar.SETTINGS, () -> new SettingsView(updateService));
+        layout.getSidebar().setNavigationVisible(
+                Sidebar.USERS, AppConfig.getInstance().getCurrentUserRole().equals("ADMIN"));
+        layout.show(Sidebar.DASHBOARD);
+        layout.setTop(null);
+
+        javafx.scene.layout.BorderPane root = new javafx.scene.layout.BorderPane();
+        root.setTop(titleBar);
+        root.setCenter(layout);
+        javafx.scene.layout.BorderPane.setAlignment(titleBar, javafx.geometry.Pos.CENTER_RIGHT);
+
+        Scene scene = createScene(root, 1280, 800);
+        titleBar.attachResizeListeners(scene);
+        primaryStage.setTitle("HesabuDeskpro - " + AppConfig.getInstance().getSchoolProfile().getSchoolName());
+        primaryStage.setMinWidth(800);
+        primaryStage.setMinHeight(520);
+        primaryStage.setWidth(1280);
+        primaryStage.setHeight(800);
+        primaryStage.setScene(scene);
+        primaryStage.show();
+    }
+
+    private Scene createScene(javafx.scene.Parent root, double width, double height) {
+        Scene scene = new Scene(root, width, height);
+        scene.getStylesheets().add(
+                Objects.requireNonNull(getClass().getResource("/styles/app.css")).toExternalForm());
+        scene.getStylesheets().add(
+                Objects.requireNonNull(getClass().getResource("/styles/app-dark.css")).toExternalForm());
+        ThemeManager.getInstance().applyTheme(scene);
+        return scene;
+    }
+
+    private void showStartupError(Exception error) {
+        LOG.log(java.util.logging.Level.SEVERE, "Application startup failed.", error);
+        Alert alert = new Alert(Alert.AlertType.ERROR,
+                "HesabuDeskPro could not initialize. Check the application logs and try again.",
+                ButtonType.OK);
+        alert.setHeaderText("Startup failed");
+        alert.showAndWait();
+        Platform.exit();
     }
 
     @Override

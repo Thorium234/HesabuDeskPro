@@ -1,5 +1,6 @@
 package com.schaccs.service;
 
+import com.schaccs.AuthenticatedTestSession;
 import com.schaccs.config.AppConfig;
 import com.schaccs.config.CurrencyConfig;
 import com.schaccs.enums.PaymentMode;
@@ -43,10 +44,13 @@ class ImportedBalancesSurviveAndArePayableTest {
             "FEES BALANCE AS AT 12TH JAN 2026.xlsx");
 
     private FeesBalanceImportService service;
+    private AuthenticatedTestSession authenticatedTestSession;
 
     @BeforeEach
     void setUp() {
         PersistenceService.getInstance().clearAll();
+        authenticatedTestSession = AuthenticatedTestSession.as(
+                "Test Bursar", com.schaccs.enums.UserRole.BURSAR);
         service = new FeesBalanceImportService();
     }
 
@@ -54,6 +58,7 @@ class ImportedBalancesSurviveAndArePayableTest {
     void tearDown() {
         PersistenceService.getInstance().clearAll();
         Database.getInstance().close();
+        authenticatedTestSession.close();
     }
 
     @Test

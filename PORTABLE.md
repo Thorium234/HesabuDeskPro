@@ -19,7 +19,7 @@ Both are the same app â€” same JARs, same bundled JVM, same behavior. Pick 
 
 | Tool | Version | How to verify |
 |------|---------|---------------|
-| JDK | 26.0.2 | `"C:\Program Files\Java\jdk-26.0.2\bin\java" -version` |
+| JDK | 25 LTS | `"%JAVA_HOME%\bin\java.exe" -version` |
 | Maven | 3.9+ | `mvn -version` |
 | Inno Setup 6 | 6.x | `"C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /?` |
 | PowerShell | 5.1+ | `$PSVersionTable` |
@@ -83,8 +83,8 @@ Produces:
 ### Step 2 â€” Create custom JVM runtime (jlink)
 
 ```
-"C:\Program Files\Java\jdk-26.0.2\bin\jlink.exe" ^
-    --module-path "C:\Program Files\Java\jdk-26.0.2\jmods" ^
+"%JAVA_HOME%\bin\jlink.exe" ^
+    --module-path "%JAVA_HOME%\jmods" ^
     --add-modules java.base,java.desktop,java.logging,java.management,java.naming,java.net.http,java.prefs,java.security.jgss,java.sql,java.xml,java.xml.crypto,jdk.jfr,jdk.unsupported,jdk.zipfs,jdk.crypto.cryptoki,jdk.crypto.ec,jdk.management,jdk.management.agent ^
     --no-header-files ^
     --no-man-pages ^
@@ -108,7 +108,7 @@ Copies `glass.dll`, `prism_d3d.dll`, etc. from the Gluon `-win` JARs in your Mav
 ### Step 4a â€” Portable ZIP
 
 ```
-"C:\Program Files\Java\jdk-26.0.2\bin\jpackage.exe" ^
+"%JAVA_HOME%\bin\jpackage.exe" ^
     --type app-image ^
     --runtime-image target\runtime ^
     --dest target\app-image ^

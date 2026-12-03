@@ -25,6 +25,10 @@ mvn clean compile
 mvn javafx:run
 ```
 
+## First launch and sign-in
+
+On the first launch, create the required administrator account with a username and a password of at least 12 characters. Later launches require that account's credentials before the application opens. After signing in, the administrator can open **User Accounts** in the sidebar to create accounts and assign roles such as Bursar, Clerk, Principal, or Viewer. Passwords are stored as salted PBKDF2 hashes; there is no default password.
+
 ## Student import
 
 You can bulk import students from the **Students** module using either:
@@ -124,6 +128,6 @@ Day scholars: lunch KSh 5,500 (Term 1).
 
 > Note: School policy â€” no cash except bank pay-in slip approved by the Principal.
 
-## Version 2 (planned)
+## Version 2
 
-Payment vouchers, commitment register, full cashbook, trial balance, financial statements, audit trail.
+Implemented finance and accountability features include payment vouchers and a commitment register, a date/bank/funding-filterable cashbook, trial balance, income and expenditure statement, balance sheet, cash flow report, and an audit log with CSV/PDF export.

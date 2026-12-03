@@ -4,7 +4,7 @@
 
 | Tool | Version | Check |
 |------|---------|-------|
-| JDK 21+ | 26.0.2 | `java -version` |
+| JDK 25 LTS+ | 25 | `java -version` |
 | Maven 3.9+ | any | `mvn -version` |
 | WiX Toolset v3 | 3.14 | `candle -?` |
 | PowerShell | 5.1+ | `$PSVersionTable` |

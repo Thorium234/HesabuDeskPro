@@ -442,10 +442,6 @@ public final class PersistenceService {
                 p.setEnabledPaymentModes(PaymentMode.fromNames(
                         java.util.Arrays.asList(enabledModes.split(","))));
             }
-            String user = rs.getString("current_user");
-            if (user != null && !user.isBlank()) {
-                AppConfig.getInstance().setCurrentUser(user);
-            }
         }
     }
 

@@ -20,6 +20,7 @@ import com.schaccs.repository.migration.MigrationV24EnabledPaymentModes;
 import com.schaccs.repository.migration.MigrationV25CleanData;
 import com.schaccs.repository.migration.MigrationV26TermStatusAndCourseTracking;
 import com.schaccs.repository.migration.MigrationV30MultiYearFeeMatrix;
+import com.schaccs.repository.migration.MigrationV33UserAccounts;
 import com.schaccs.repository.migration.SchemaMigration;
 import com.schaccs.util.CredentialCrypto;
 
@@ -406,7 +407,8 @@ public final class Database {
                 new com.schaccs.repository.migration.MigrationV28StudentCohortLifecycle(),
                 new MigrationV30MultiYearFeeMatrix(),
                 new com.schaccs.repository.migration.MigrationV31BankReconciliationV2(),
-                new com.schaccs.repository.migration.MigrationV32PayrollStatutory()
+                new com.schaccs.repository.migration.MigrationV32PayrollStatutory(),
+                new MigrationV33UserAccounts()
         );
         int version = fromVersion;
         for (SchemaMigration migration : migrations) {

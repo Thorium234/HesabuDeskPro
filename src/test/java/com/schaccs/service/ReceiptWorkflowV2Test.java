@@ -1,5 +1,6 @@
 package com.schaccs.service;
 
+import com.schaccs.AuthenticatedTestSession;
 import com.schaccs.accounting.ReceiptAllocationEngine;
 import com.schaccs.config.AppConfig;
 import com.schaccs.config.CurrencyConfig;
@@ -38,15 +39,20 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class ReceiptWorkflowV2Test {
 
+    private AuthenticatedTestSession authenticatedTestSession;
+
     @BeforeEach
     void setUp() {
         PersistenceService.getInstance().clearAll();
+        authenticatedTestSession = AuthenticatedTestSession.as(
+                "Test Bursar", com.schaccs.enums.UserRole.BURSAR);
         AppConfig.getInstance().getSchoolProfile().setAcademicYear(2026);
     }
 
     @AfterEach
     void tearDown() {
         PersistenceService.getInstance().clearAll();
+        authenticatedTestSession.close();
     }
 
     private void addVote(String code, String name) {

@@ -12,7 +12,7 @@
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <maven.compiler.release>21</maven.compiler.release>
+        <maven.compiler.release>25</maven.compiler.release>
         <javafx.version>21.0.6</javafx.version>
         <!-- Platform classifier: must be set to 'win' on Windows build hosts -->
         <javafx.platform>win</javafx.platform>
@@ -137,7 +137,7 @@
         </resources>
 
         <plugins>
-            <!-- Compile with Java 21, warn on unchecked operations -->
+            <!-- Compile with Java 25, warn on unchecked operations -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
@@ -313,7 +313,7 @@
                                     <goal>exec</goal>
                                 </goals>
                                 <configuration>
-                                    <!-- Use JAVA_HOME on the build machine. Ensure JAVA_HOME points to JDK 21+ with jpackage. -->
+                                    <!-- Use JAVA_HOME on the build machine. Ensure JAVA_HOME points to JDK 25+ with jpackage. -->
                                     <executable>${env.JAVA_HOME}\bin\jpackage.exe</executable>
                                     <workingDirectory>${project.build.directory}</workingDirectory>
                                     <arguments>

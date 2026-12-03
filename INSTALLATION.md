@@ -23,6 +23,8 @@
 
 That's it. No Java, no other dependencies needed.
 
+On the first launch, create the required administrator account. The application requires this account before opening and asks you to sign in on later launches.
+
 ### How to Launch
 
 - **Desktop shortcut:** Double-click the **HesabuDeskPro** icon.
@@ -42,14 +44,14 @@ You only need to run **one script**. It produces a single `.exe` file you can sh
 
 | Tool | Where to get it |
 |------|----------------|
-| **JDK 21+** (26.0.2 used) | https://adoptium.net â€” install and set `JAVA_HOME` |
+| **JDK 25 LTS+** | https://adoptium.net â€” install and set `JAVA_HOME` |
 | **Maven 3.9+** | https://maven.apache.org/download.cgi â€” add `bin/` to PATH |
 | **Inno Setup 6** | `winget install JRSoftware.InnoSetup` â€” or https://jrsoftware.org/isdl.php |
 
 Verify they are installed:
 
 ```
-"C:\Program Files\Java\jdk-26.0.2\bin\java" -version
+java -version
 mvn -version
 "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /?
 ```

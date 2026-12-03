@@ -33,7 +33,7 @@ class MigrationUpgradeTest {
 
             Database.getInstance().migrateDatabase(conn, Integer.MAX_VALUE);
 
-            assertTrue(schemaVersion(conn) >= 31, "Latest schema must include the V31 bank reconciliation upgrade");
+            assertEquals(33, schemaVersion(conn), "Latest schema must include the V33 user-account upgrade");
             assertEquals(schemaVersion(conn), latestRecordedMigration(conn),
                     "schema_version must equal the newest recorded migration");
             assertEquals("Kikai FinTech Academy", schoolName(conn), "Seeded data must survive the upgrade");
@@ -45,6 +45,7 @@ class MigrationUpgradeTest {
             assertColumnPresent(conn, "bank_reconciliation_items", "matched_statement_ref");
             assertColumnPresent(conn, "bank_reconciliation_items", "source");
             assertTablePresent(conn, "bank_statement_entry");
+            assertTablePresent(conn, "app_users");
 
             int history = migrationHistoryCount(conn);
             Database.getInstance().migrateDatabase(conn, Integer.MAX_VALUE);

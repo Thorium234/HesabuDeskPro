@@ -1,5 +1,6 @@
 package com.schaccs.service;
 
+import com.schaccs.AuthenticatedTestSession;
 import com.schaccs.accounting.DoubleEntryEngine;
 import com.schaccs.config.CurrencyConfig;
 import com.schaccs.enums.AccountType;
@@ -30,15 +31,19 @@ import static org.junit.jupiter.api.Assertions.*;
 class BankReconciliationV2Test {
 
     private static final AccountType BANK = AccountType.BANK_BOARDING;
+    private AuthenticatedTestSession authenticatedTestSession;
 
     @BeforeEach
     void setUp() {
+        authenticatedTestSession = AuthenticatedTestSession.as(
+                "Test Bursar", com.schaccs.enums.UserRole.BURSAR);
         PersistenceService.getInstance().clearAll();
     }
 
     @AfterEach
     void tearDown() {
         PersistenceService.getInstance().clearAll();
+        authenticatedTestSession.close();
     }
 
     private DoubleEntryEngine engine() {
