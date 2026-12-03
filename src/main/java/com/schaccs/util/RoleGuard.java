@@ -29,7 +29,7 @@ public final class RoleGuard {
      * role so developers and testers are not blocked by role setup. Flip to
      * {@code false} before the first production release.
      */
-    static final boolean DEVELOPMENT_BYPASS = true;
+    static final boolean DEVELOPMENT_BYPASS = false;
 
     private static String currentRole() {
         String role = AppConfig.getInstance().getCurrentUserRole();

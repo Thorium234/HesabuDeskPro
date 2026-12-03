@@ -1,1 +1,38 @@
-dhdjdhdu
+# Java / Maven
+target/
+*.class
+*.jar
+*.war
+*.ear
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+
+# Logs and temporary files
+*.log
+run.log
+hs_err_pid*
+*.tmp
+*.bak
+
+# Local databases and exports (review before committing intentional fixtures)
+*.db
+*.sqlite
+*.sqlite3
+*.mv.db
+*.trace.db
+backups/
+exports/
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/

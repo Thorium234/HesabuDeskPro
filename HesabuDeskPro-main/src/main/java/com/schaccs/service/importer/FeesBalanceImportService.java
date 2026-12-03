@@ -1,0 +1,1100 @@
+package com.schaccs.service.importer;
+
+import com.schaccs.config.AppConfig;
+import com.schaccs.config.CurrencyConfig;
+import com.schaccs.enums.AcademicTerm;
+import com.schaccs.enums.BoardingStatus;
+import com.schaccs.enums.StudentStatus;
+import com.schaccs.model.student.Student;
+import com.schaccs.model.student.StudentFeeLedger;
+import com.schaccs.model.student.StudentTermBalance;
+import com.schaccs.repository.PersistenceService;
+import com.schaccs.service.audit.AuditService;
+import com.schaccs.service.fee.FeeCalculationService;
+import com.schaccs.service.school.AcademicCalendarService;
+import com.schaccs.service.student.CohortReplayService;
+import com.schaccs.store.StudentStore;
+import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.DataFormatter;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.math.BigDecimal;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * Imports fee balances into student ledgers. Two input paths:
+ *
+ * <ul>
+ *   <li><b>Official template</b> (recommended) â€” one fixed table with the
+ *       headers Adm No / Name / Class / Stream / Boarding / Balance. BALANCE is
+ *       exactly what the student still owes today and is imported verbatim;
+ *       nothing is guessed.</li>
+ *   <li><b>Legacy "FEES BALANCE AS AT" workbooks</b> â€” layout varies per sheet
+ *       (single/split name columns, boarding markers, side-by-side tables,
+ *       totals rows), so tables are located heuristically. Note that a
+ *       workbook's T/FEES is billed-to-date (C/FEES + ARREARS), not the
+ *       outstanding balance; prefer the template for exact figures.</li>
+ * </ul>
+ *
+ * For newly created students the imported BALANCE is reconciled against the
+ * live academic calendar and fee structure, so the ledger reads the way a
+ * bursar expects: the current term's fee is charged, fees of terms that
+ * already ended become arrears, paid becomes billed-to-date minus the balance,
+ * and the closing balance equals the workbook figure exactly. Existing
+ * students keep their billing history â€” only their arrears are adjusted.
+ * The source file is never modified.
+ */
+public class FeesBalanceImportService {
+
+    private static final Pattern FORM_TITLE = Pattern.compile(
+            "(?i)\\bFORM\\s+(ONE|TWO|THREE|FOUR|FIVE|SIX|1|2|3|4|5|6)(?:\\s+([A-Z])(?=\\s|\\d|$))?");
+    private static final Pattern GRADE_TITLE = Pattern.compile(
+            "(?i)\\bGRADE\\s+(EIGHT|NINE|TEN|ELEVEN|TWELVE|8|9|10|11|12)(?:\\s+([A-Z])(?=\\s|\\d|$))?");
+    private static final Pattern SHEET_NAME = Pattern.compile("(?i)^F(\\d)([A-Z]*)(\\d*)$");
+    private static final Pattern GRADE_SHEET = Pattern.compile("(?i)^G\\s*([1-9]\\d*)\\s*([A-Z]*)(?:\\s*[-]?\\d*)?$");
+
+    private final StudentStore studentStore;
+    private final AuditService auditService;
+    private final FeeCalculationService feeCalc;
+    private final AcademicCalendarService calendarService;
+
+    public FeesBalanceImportService() {
+        this(StudentStore.getInstance(), new AuditService(), new FeeCalculationService(),
+                new AcademicCalendarService());
+    }
+
+    public FeesBalanceImportService(StudentStore studentStore, AuditService auditService,
+                                     FeeCalculationService feeCalc,
+                                     AcademicCalendarService calendarService) {
+        this.studentStore = studentStore;
+        this.auditService = auditService;
+        this.feeCalc = feeCalc;
+        this.calendarService = calendarService;
+    }
+
+    /**
+     * Import context for a fees-balance batch: the calendar year the workbook
+     * belongs to (balances are booked against that year), the batch id, the
+     * bursar who ran the import and the time it happened, plus the optional
+     * batch class ("Form 3" / "Grade 10") and stream chosen after the year â€”
+     * used to fill rows whose class could not be inferred from the sheet.
+     * Carried through to the audit log so each import is fully traceable.
+     */
+    public record ImportContext(int year, String batchId, String importedBy,
+                                java.time.LocalDateTime importedAt,
+                                String defaultClassLabel, String defaultStream) {
+
+        public ImportContext {
+            defaultClassLabel = defaultClassLabel == null || defaultClassLabel.isBlank()
+                    ? null : defaultClassLabel.trim();
+            defaultStream = defaultStream == null || defaultStream.isBlank()
+                    ? null : defaultStream.trim();
+        }
+
+        public static ImportContext of(int year, String importedBy) {
+            return of(year, importedBy, null, null);
+        }
+
+        public static ImportContext of(int year, String importedBy, String classLabel, String stream) {
+            return new ImportContext(year, "BATCH-" + java.util.UUID.randomUUID()
+                    .toString().substring(0, 8).toUpperCase(), importedBy,
+                    java.time.LocalDateTime.now(), classLabel, stream);
+        }
+    }
+
+    /**
+     * Fill the batch class/stream into staged rows before review: every row
+     * whose Form column could not be inferred gets the given label
+     * ("Form 3" / "Grade 10") and optional stream, so it no longer blocks the
+     * import. Blank cells only unless {@code overwrite} is set.
+     *
+     * @return how many rows were changed
+     */
+    public int applyWorkbookDefaults(List<FeesBalanceRow> rows, String classLabel,
+                                     String stream, boolean overwrite) {
+        boolean hasClass = classLabel != null && !classLabel.isBlank();
+        boolean hasStream = stream != null && !stream.isBlank();
+        if (!hasClass && !hasStream) {
+            return 0;
+        }
+        int changed = 0;
+        for (FeesBalanceRow row : rows) {
+            if ("Skipped".equals(row.getMatchStatus())) {
+                continue;
+            }
+            boolean rowChanged = false;
+            if (hasClass
+                    && (overwrite || isBlank(row.getFormClass()))
+                    && !classLabel.trim().equalsIgnoreCase(safe(row.getFormClass()))) {
+                row.setFormClass(classLabel.trim());
+                rowChanged = true;
+            }
+            if (hasStream
+                    && (overwrite || isBlank(row.getStream()))
+                    && !stream.trim().equalsIgnoreCase(safe(row.getStream()))) {
+                row.setStream(stream.trim());
+                rowChanged = true;
+            }
+            if (rowChanged) {
+                changed++;
+            }
+        }
+        return changed;
+    }
+
+    private static boolean isBlank(String value) {
+        return value == null || value.isBlank();
+    }
+
+    private static String safe(String value) {
+        return value == null ? "" : value;
+    }
+
+    /**
+     * Parse the whole workbook into staged rows (one per student entry found on
+     * any sheet). No validation is performed here â€” callers review via
+     * {@link #scrutinize(List)} before applying.
+     */
+    public List<FeesBalanceRow> parseWorkbook(Path path) {
+        try (Workbook workbook = new XSSFWorkbook(Files.newInputStream(path))) {
+            return parseWorkbook(workbook);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Could not read the workbook: " + e.getMessage(), e);
+        }
+    }
+
+    public List<FeesBalanceRow> parseWorkbook(Workbook workbook) {
+        if (looksLikeTemplate(workbook)) {
+            return parseTemplateSheet(workbook.getSheetAt(0));
+        }
+        List<FeesBalanceRow> rows = new ArrayList<>();
+        DataFormatter formatter = new DataFormatter();
+        formatter.setUseCachedValuesForFormulaCells(true);
+        for (int s = 0; s < workbook.getNumberOfSheets(); s++) {
+            Sheet sheet = workbook.getSheetAt(s);
+            List<FeesBalanceRow> sheetRows = parseSheet(sheet, formatter);
+            if (sheetRows.isEmpty() && hasContent(sheet, formatter)) {
+                rows.add(skippedRow(sheet.getSheetName(), "No student table found (sheet skipped)"));
+            } else {
+                rows.addAll(sheetRows);
+            }
+        }
+        return rows;
+    }
+
+    // ------------------------------------------------------- fixed template
+
+    /**
+     * True when the first sheet carries the official template header set
+     * (Adm No / Name / Class / Stream / Boarding / Balance). Template files are
+     * read strictly â€” BALANCE is imported exactly as typed, with no column
+     * guessing.
+     */
+    private boolean looksLikeTemplate(Workbook workbook) {
+        Sheet sheet = workbook.getNumberOfSheets() == 0 ? null : workbook.getSheetAt(0);
+        if (sheet == null) {
+            return false;
+        }
+        DataFormatter formatter = new DataFormatter();
+        int max = Math.min(sheet.getLastRowNum(), 5);
+        for (int r = 0; r <= max; r++) {
+            Row row = sheet.getRow(r);
+            if (row == null) {
+                continue;
+            }
+            boolean hasAdm = false;
+            boolean hasName = false;
+            boolean hasClass = false;
+            boolean hasStream = false;
+            boolean hasBoarding = false;
+            boolean hasBalance = false;
+            for (int c = 0; c <= row.getLastCellNum(); c++) {
+                String normalized = normalize(cellText(row, c, formatter));
+                if (normalized.equals("admno") || normalized.equals("admissionno")
+                        || normalized.equals("admissionnumber")) {
+                    hasAdm = true;
+                } else if (normalized.equals("name")) {
+                    hasName = true;
+                } else if (normalized.equals("class") || normalized.equals("formclass")) {
+                    hasClass = true;
+                } else if (normalized.equals("stream")) {
+                    hasStream = true;
+                } else if (normalized.equals("boarding")) {
+                    hasBoarding = true;
+                } else if (normalized.equals("balance")) {
+                    hasBalance = true;
+                }
+            }
+            if (hasAdm && hasName && hasClass && hasStream && hasBoarding && hasBalance) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Strict mapping of the fixed template table: one row per student. */
+    private List<FeesBalanceRow> parseTemplateSheet(Sheet sheet) {
+        List<FeesBalanceRow> rows = new ArrayList<>();
+        DataFormatter formatter = new DataFormatter();
+        int lastRow = sheet.getLastRowNum();
+        int headerRow = -1;
+        TemplateColumns cols = null;
+        for (int r = 0; r <= Math.min(lastRow, 5); r++) {
+            Row row = sheet.getRow(r);
+            if (row == null) {
+                continue;
+            }
+            TemplateColumns candidate = new TemplateColumns();
+            for (int c = 0; c <= row.getLastCellNum(); c++) {
+                String normalized = normalize(cellText(row, c, formatter));
+                if (normalized.equals("admno") || normalized.equals("admissionno")
+                        || normalized.equals("admissionnumber")) {
+                    candidate.adm = c;
+                } else if (normalized.equals("name")) {
+                    candidate.name = c;
+                } else if (normalized.equals("class") || normalized.equals("formclass")) {
+                    candidate.formClass = c;
+                } else if (normalized.equals("stream")) {
+                    candidate.stream = c;
+                } else if (normalized.equals("boarding")) {
+                    candidate.boarding = c;
+                } else if (normalized.equals("balance")) {
+                    candidate.balance = c;
+                }
+            }
+            if (candidate.isComplete()) {
+                headerRow = r;
+                cols = candidate;
+                break;
+            }
+        }
+        if (cols == null) {
+            throw new IllegalArgumentException(
+                    "The fees-balance template is missing its headers. Download the template again and "
+                            + "fill it in without renaming the columns.");
+        }
+        for (int r = headerRow + 1; r <= lastRow; r++) {
+            Row row = sheet.getRow(r);
+            if (row == null) {
+                continue;
+            }
+            String name = cellText(row, cols.name, formatter);
+            String balanceRaw = cellText(row, cols.balance, formatter);
+            if (name.isBlank() && balanceRaw.isBlank()) {
+                continue;
+            }
+            FeesBalanceRow out = new FeesBalanceRow(sheet.getSheetName(), r + 1);
+            out.setName(name);
+            out.setAdmissionNumber(cols.adm >= 0 ? cellText(row, cols.adm, formatter) : "");
+            out.setFormClass(cols.formClass >= 0 ? cellText(row, cols.formClass, formatter) : "");
+            out.setStream(cols.stream >= 0 ? cellText(row, cols.stream, formatter) : "");
+            BoardingStatus boarding = cols.boarding >= 0
+                    ? parseBoardingMarker(cellText(row, cols.boarding, formatter))
+                    : null;
+            out.setBoardingStatus(boarding == null ? BoardingStatus.BOARDING : boarding);
+            // BALANCE is exactly what the student still owes today.
+            out.setTotalFees(amount(row, cols.balance, formatter));
+            rows.add(out);
+        }
+        return rows;
+    }
+
+    private static final class TemplateColumns {
+        private int adm = -1;
+        private int name = -1;
+        private int formClass = -1;
+        private int stream = -1;
+        private int boarding = -1;
+        private int balance = -1;
+
+        private boolean isComplete() {
+            return name >= 0 && adm >= 0 && formClass >= 0 && stream >= 0
+                    && boarding >= 0 && balance >= 0;
+        }
+    }
+
+    /**
+     * Cross-check every staged row against the student registry and the numbers
+     * on the sheet: match status, missing details, inconsistent totals, penalty
+     * and credit balances. Populates each row's status and warnings.
+     */
+    public void scrutinize(List<FeesBalanceRow> rows) {
+        Map<String, FeesBalanceRow> seenAdm = new HashMap<>();
+        for (FeesBalanceRow row : rows) {
+            List<String> warnings = row.getWarnings();
+            warnings.clear();
+            if (row.getName() == null || row.getName().isBlank()) {
+                warnings.add("No name");
+            }
+            if (row.getAdmissionNumber() == null || row.getAdmissionNumber().isBlank()) {
+                warnings.add("No admission number");
+            }
+            if (row.getFormClass() == null || row.getFormClass().isBlank()) {
+                warnings.add("Class not inferred - edit Form column");
+            }
+            checkTotals(row, warnings);
+            if (row.getPenalty().signum() > 0) {
+                warnings.add("PENALTY " + format(row.getPenalty()) + " is added to the balance");
+            }
+            if (row.getTotalFees().signum() < 0) {
+                warnings.add("Credit balance - imported as advance");
+            }
+            if (row.getBalance().signum() == 0
+                    && row.getCurrentFees().signum() == 0
+                    && row.getArrears().signum() == 0
+                    && row.getPenalty().signum() == 0) {
+                warnings.add("Zero balance");
+            }
+            String admKey = row.getAdmissionNumber() == null ? "" : row.getAdmissionNumber().trim();
+            if (!admKey.isEmpty()) {
+                FeesBalanceRow first = seenAdm.putIfAbsent(admKey, row);
+                if (first != null) {
+                    warnings.add("Duplicate admission number in file (also row " + first.getRowNumber()
+                            + " on " + first.getSheetName() + ")");
+                }
+            }
+            Student existing = findExisting(row);
+            if (existing != null) {
+                row.setMatchStatus("Existing");
+                boolean admMatch = row.getAdmissionNumber() != null
+                        && row.getAdmissionNumber().equalsIgnoreCase(existing.getAdmissionNumber());
+                if (!admMatch) {
+                    warnings.add("Matched existing student by name (admission differs)");
+                }
+            } else {
+                row.setMatchStatus("New");
+            }
+        }
+    }
+
+    /**
+     * Apply the staged rows: create unmatched students in the registry and write
+     * each included student's opening balance into their fee ledger (T/FEES plus
+     * penalty as arrears; a credit balance becomes advance). Existing students
+     * keep their registry details and only get the balance updated.
+     */
+    public ApplyResult apply(List<FeesBalanceRow> rows) {
+        return apply(rows, ImportContext.of(AppConfig.getInstance().getAcademicYear(),
+                AppConfig.getInstance().getCurrentUser()));
+    }
+
+    /**
+     * Apply the staged rows against a specific calendar year: unmatched students
+     * are created in the registry for that year and each included student's
+     * opening balance is written into their fee ledger (T/FEES plus penalty as
+     * arrears; a credit balance becomes advance). The whole batch is recorded in
+     * the audit trail with its batch id, bursar and import timestamp.
+     */
+    public ApplyResult apply(List<FeesBalanceRow> rows, ImportContext context) {
+        int created = 0;
+        int existing = 0;
+        int skipped = 0;
+        int credits = 0;
+        List<String> warnings = new ArrayList<>();
+        int year = context.year();
+        for (FeesBalanceRow row : rows) {
+            if (!row.isInclude()) {
+                skipped++;
+                continue;
+            }
+            if (row.getName() == null || row.getName().isBlank()) {
+                warnings.add("Skipped " + label(row) + ": no name");
+                skipped++;
+                continue;
+            }
+            Student student = findExisting(row);
+            if (student == null) {
+                student = new Student();
+                student.setAdmissionNumber(row.getAdmissionNumber());
+                student.setName(row.getName());
+                student.setFormClass(row.getFormClass());
+                student.setStream(row.getStream());
+                student.setBoardingStatus(row.getBoardingStatus() == null
+                        ? BoardingStatus.BOARDING : row.getBoardingStatus());
+                student.setGender("Male");
+                student.setStatus(StudentStatus.ACTIVE);
+                student.setAcademicYear(year);
+                student.setYearOfAdmission(year);
+                try {
+                    studentStore.add(student);
+                    created++;
+                } catch (IllegalArgumentException e) {
+                    warnings.add("Skipped " + label(row) + ": " + e.getMessage());
+                    skipped++;
+                    continue;
+                }
+                applyNewStudentBalance(student, row, year);
+            } else {
+                existing++;
+                reconcileExistingBalance(student, row);
+            }
+            if (row.getBalance().signum() < 0) {
+                credits++;
+            }
+        }
+        PersistenceService.getInstance().saveAll();
+        auditService.log("FEES_BALANCE_IMPORT", "System", "ALL",
+                "{\"year\":" + year
+                        + ",\"batchId\":\"" + context.batchId()
+                        + "\",\"importedBy\":\"" + context.importedBy()
+                        + "\",\"importedAt\":\"" + context.importedAt()
+                        + "\",\"created\":" + created + ",\"existing\":" + existing
+                        + ",\"skipped\":" + skipped + "}");
+        return new ApplyResult(created, existing, skipped, credits, warnings);
+    }
+
+    // ------------------------------------------------------------------ parse
+
+    private List<FeesBalanceRow> parseSheet(Sheet sheet, DataFormatter formatter) {
+        List<FeesBalanceRow> rows = new ArrayList<>();
+        int lastRow = sheet.getLastRowNum();
+        List<HeaderTable> tables = findHeaderTables(sheet, formatter, lastRow);
+        if (tables.isEmpty()) {
+            return rows;
+        }
+        for (HeaderTable table : tables) {
+            String[] inferred = inferClassAndStream(sheet, table.nameCol);
+            boolean markerColumn = sheetUsesBoardingMarkers(sheet, table, formatter, lastRow);
+            for (int r = table.rowIndex + 1; r <= lastRow; r++) {
+                Row row = sheet.getRow(r);
+                if (row == null) {
+                    continue;
+                }
+                parseDataRow(sheet.getSheetName(), row, table, inferred, markerColumn, formatter, rows);
+            }
+        }
+        return rows;
+    }
+
+    private List<HeaderTable> findHeaderTables(Sheet sheet, DataFormatter formatter, int lastRow) {
+        List<HeaderTable> tables = new ArrayList<>();
+        int scanMax = Math.min(lastRow, 20);
+        for (int r = 0; r <= scanMax; r++) {
+            Row row = sheet.getRow(r);
+            if (row == null) {
+                continue;
+            }
+            Map<Integer, String> headers = new HashMap<>();
+            boolean hasName = false;
+            boolean hasAdm = false;
+            int nameCol = -1;
+            int lastCell = row.getLastCellNum();
+            for (int c = 0; c <= lastCell; c++) {
+                String normalized = normalize(cellText(row, c, formatter));
+                if (normalized.isEmpty()) {
+                    continue;
+                }
+                headers.put(c, normalized);
+                if (normalized.contains("name")) {
+                    hasName = true;
+                    if (nameCol == -1) {
+                        nameCol = c;
+                    }
+                }
+                if (normalized.contains("adm")) {
+                    hasAdm = true;
+                }
+            }
+            if (!hasName || !hasAdm || nameCol < 0) {
+                continue;
+            }
+            HeaderTable table = new HeaderTable(r, nameCol, headers);
+            for (Map.Entry<Integer, String> e : headers.entrySet()) {
+                classify(e.getKey(), e.getValue(), table);
+            }
+            tables.add(table);
+        }
+        return tables;
+    }
+
+    private void classify(int col, String header, HeaderTable table) {
+        if (header.contains("adm")) {
+            table.admCol = col;
+        } else if (header.equals("b") || header.equals("bd") || header.equals("db") || header.contains("board")) {
+            table.boardingCol = col;
+        } else if (header.contains("cfees") || (header.contains("fees") && header.contains("current"))) {
+            table.cfeesCol = col;
+        } else if (header.contains("arrear")) {
+            table.arrearsCol = col;
+        } else if (header.contains("tfees") || header.contains("totalfees")) {
+            table.tfeesCol = col;
+        } else if (header.contains("penalt")) {
+            table.penaltyCol = col;
+        } else if (header.equals("amount")) {
+            table.tfeesCol = col;
+        }
+    }
+
+    private void parseDataRow(String sheetName, Row row, HeaderTable table, String[] inferred,
+                              boolean markerColumn, DataFormatter formatter, List<FeesBalanceRow> rows) {
+        String name = readName(row, table, formatter);
+        if (name.isBlank() || looksLikeTotal(name)) {
+            return;
+        }
+        FeesBalanceRow out = new FeesBalanceRow(sheetName, row.getRowNum() + 1);
+        out.setName(name);
+        out.setFormClass(inferred[0]);
+        out.setStream(inferred[1]);
+        if (table.admCol >= 0) {
+            out.setAdmissionNumber(cellText(row, table.admCol, formatter));
+        }
+        BoardingStatus boarding = readBoarding(row, table, markerColumn, formatter);
+        if (boarding != null) {
+            out.setBoardingStatus(boarding);
+        } else if (markerColumn) {
+            out.setBoardingStatus(BoardingStatus.DAY);
+        }
+        if (table.cfeesCol >= 0 || table.arrearsCol >= 0) {
+            out.setHasBreakdown(true);
+        }
+        if (table.cfeesCol >= 0) {
+            out.setCurrentFees(amount(row, table.cfeesCol, formatter));
+        }
+        if (table.arrearsCol >= 0) {
+            out.setArrears(amount(row, table.arrearsCol, formatter));
+        }
+        if (table.tfeesCol >= 0) {
+            out.setTotalFees(amount(row, table.tfeesCol, formatter));
+        }
+        if (table.penaltyCol >= 0) {
+            out.setPenalty(amount(row, table.penaltyCol, formatter));
+        }
+        rows.add(out);
+    }
+
+    /**
+     * Build the student name from the name column, expanding into neighbouring
+     * cells when the sheet splits names across columns (e.g. FELIX | KIMTAI) or
+     * leaves the header blank next to the NAMES column.
+     */
+    private String readName(Row row, HeaderTable table, DataFormatter formatter) {
+        int nc = table.nameCol;
+        StringBuilder sb = new StringBuilder();
+        int c = nc - 1;
+        while (c >= 0) {
+            if (table.headers.containsKey(c)) {
+                break;
+            }
+            String v = cellText(row, c, formatter);
+            if (!isNameToken(v)) {
+                break;
+            }
+            sb.insert(0, v + " ");
+            c--;
+        }
+        String core = cellText(row, nc, formatter);
+        if (!isNameToken(core)) {
+            return sb.toString().trim();
+        }
+        sb.append(core);
+        c = nc + 1;
+        while (c <= row.getLastCellNum()) {
+            if (table.headers.containsKey(c)) {
+                break;
+            }
+            String v = cellText(row, c, formatter);
+            if (!isNameToken(v) || isMarker(v)) {
+                break;
+            }
+            sb.append(" ").append(v);
+            c++;
+        }
+        return sb.toString().trim();
+    }
+
+    private BoardingStatus readBoarding(Row row, HeaderTable table, boolean markerColumn, DataFormatter formatter) {
+        if (table.boardingCol >= 0) {
+            return parseBoardingMarker(cellText(row, table.boardingCol, formatter));
+        }
+        if (!markerColumn) {
+            return null;
+        }
+        int end = Math.min(table.nameCol + 5, row.getLastCellNum());
+        for (int c = table.nameCol + 1; c <= end; c++) {
+            BoardingStatus status = parseBoardingMarker(cellText(row, c, formatter));
+            if (status != null) {
+                return status;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Detect whether a sheet uses a boarding marker column (labelled or unlabelled
+     * B/D values near the names). Sheets with markers treat a missing marker as a
+     * Day student; sheets without one default everyone to Boarding.
+     */
+    private boolean sheetUsesBoardingMarkers(Sheet sheet, HeaderTable table, DataFormatter formatter, int lastRow) {
+        if (table.boardingCol >= 0) {
+            return true;
+        }
+        int scanned = 0;
+        for (int r = table.rowIndex + 1; r <= lastRow && scanned < 40; r++, scanned++) {
+            Row row = sheet.getRow(r);
+            if (row == null) {
+                continue;
+            }
+            int end = Math.min(table.nameCol + 5, row.getLastCellNum());
+            for (int c = table.nameCol + 1; c <= end; c++) {
+                if (parseBoardingMarker(cellText(row, c, formatter)) != null) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private String[] inferClassAndStream(Sheet sheet, int nameCol) {
+        String name = sheet.getSheetName().trim();
+        String[] fromSheet = parseFormText(name);
+        if (fromSheet != null) {
+            return fromSheet;
+        }
+        String[] fromTitle = parseFormText(titleNearTable(sheet, nameCol));
+        if (fromTitle != null) {
+            return fromTitle;
+        }
+        if (!name.isEmpty() && Character.isLetter(name.charAt(0))) {
+            return new String[]{"", String.valueOf(Character.toUpperCase(name.charAt(0)))};
+        }
+        return new String[]{"", ""};
+    }
+
+    private String titleNearTable(Sheet sheet, int nameCol) {
+        DataFormatter formatter = new DataFormatter();
+        int max = Math.min(sheet.getLastRowNum(), 5);
+        for (int r = 0; r <= max; r++) {
+            Row row = sheet.getRow(r);
+            if (row == null) {
+                continue;
+            }
+            for (int c = 0; c <= row.getLastCellNum(); c++) {
+                String v = cellText(row, c, formatter).trim();
+                if (c == nameCol && isFormTitle(v)) {
+                    return v;
+                }
+            }
+        }
+        for (int r = 0; r <= max; r++) {
+            Row row = sheet.getRow(r);
+            if (row == null) {
+                continue;
+            }
+            for (int c = 0; c <= row.getLastCellNum(); c++) {
+                String v = cellText(row, c, formatter).trim();
+                if (c >= nameCol - 3 && c <= nameCol + 3 && isFormTitle(v)) {
+                    return v;
+                }
+            }
+        }
+        return "";
+    }
+
+    private boolean isFormTitle(String value) {
+        return !value.isEmpty()
+                && (value.matches("(?i).*\\bFORM\\s+(ONE|TWO|THREE|FOUR|FIVE|SIX|1|2|3|4|5|6)\\b.*")
+                || value.matches("(?i).*\\bGRADE\\s+(EIGHT|NINE|TEN|ELEVEN|TWELVE|8|9|10|11|12)\\b.*"));
+    }
+
+    private String[] parseFormText(String text) {
+        if (text == null) {
+            return null;
+        }
+        Matcher form = FORM_TITLE.matcher(text);
+        if (form.find()) {
+            String formClass = formWordToClass(form.group(1));
+            String stream = form.group(2) == null ? "" : form.group(2).trim();
+            return new String[]{formClass, stream};
+        }
+        Matcher grade = GRADE_TITLE.matcher(text);
+        if (grade.find()) {
+            String formClass = gradeWordToClass(grade.group(1));
+            String stream = grade.group(2) == null ? "" : grade.group(2).trim();
+            return new String[]{formClass, stream};
+        }
+        Matcher sheet = SHEET_NAME.matcher(text);
+        if (sheet.matches()) {
+            String formClass = "Form " + sheet.group(1);
+            String stream = sheet.group(2) == null ? "" : sheet.group(2).trim();
+            return new String[]{formClass, stream};
+        }
+        Matcher gradeSheet = GRADE_SHEET.matcher(text);
+        if (gradeSheet.matches()) {
+            String formClass = "Grade " + gradeSheet.group(1);
+            String stream = gradeSheet.group(2) == null ? "" : gradeSheet.group(2).trim();
+            return new String[]{formClass, stream};
+        }
+        return null;
+    }
+
+    private String formWordToClass(String token) {
+        switch (token.toLowerCase(Locale.ROOT)) {
+            case "one":
+            case "1":
+                return "Form 1";
+            case "two":
+            case "2":
+                return "Form 2";
+            case "three":
+            case "3":
+                return "Form 3";
+            case "four":
+            case "4":
+                return "Form 4";
+            case "five":
+            case "5":
+                return "Form 5";
+            case "six":
+            case "6":
+                return "Form 6";
+            default:
+                return "Form " + token;
+        }
+    }
+
+    private String gradeWordToClass(String token) {
+        switch (token.toLowerCase(Locale.ROOT)) {
+            case "eight":
+            case "8":
+                return "Grade 8";
+            case "nine":
+            case "9":
+                return "Grade 9";
+            case "ten":
+            case "10":
+                return "Grade 10";
+            case "eleven":
+            case "11":
+                return "Grade 11";
+            case "twelve":
+            case "12":
+                return "Grade 12";
+            default:
+                return "Grade " + token;
+        }
+    }
+
+    private boolean hasContent(Sheet sheet, DataFormatter formatter) {
+        int max = Math.min(sheet.getLastRowNum(), 20);
+        for (int r = 0; r <= max; r++) {
+            Row row = sheet.getRow(r);
+            if (row == null) {
+                continue;
+            }
+            for (int c = 0; c <= row.getLastCellNum(); c++) {
+                if (!cellText(row, c, formatter).isBlank()) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    // ----------------------------------------------------------------- apply
+
+    private Student findExisting(FeesBalanceRow row) {
+        String adm = row.getAdmissionNumber() == null ? "" : row.getAdmissionNumber().trim();
+        if (!adm.isEmpty()) {
+            Student byAdm = studentStore.findByAdmissionNumber(adm).orElse(null);
+            if (byAdm != null) {
+                return byAdm;
+            }
+        }
+        String normalizedName = normalizeName(row.getName());
+        if (normalizedName.isEmpty()) {
+            return null;
+        }
+        for (Student student : studentStore.getStudents()) {
+            if (normalizedName.equals(normalizeName(student.getName()))) {
+                return student;
+            }
+        }
+        return null;
+    }
+
+    private String normalizeName(String value) {
+        return value == null ? "" : value.trim().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
+    }
+
+    /**
+     * Land the imported BALANCE for a newly created student, reconciled against
+     * the live academic calendar and fee structure so the ledger reads the way
+     * a bursar expects:
+     *
+     * <ul>
+     *   <li><b>charged</b> â€” the CURRENT term's fee from the structure (posted
+     *       per votehead; also pins the ledger's current term so the Pay
+     *       workspace shows this term's expectation, not an ended one)</li>
+     *   <li><b>arrears</b> â€” the fees of the terms that already ended before it</li>
+     *   <li><b>paid</b> â€” billed to date minus the imported balance (waterfall,
+     *       earliest term first)</li>
+     *   <li><b>balance</b> â€” exactly the figure from the workbook</li>
+     * </ul>
+     *
+     * A credit balance settles all billing and lands as advance. Without a
+     * calendar period or fee structure there is nothing to reconcile against,
+     * so the balance falls back to plain arrears. Per-term snapshots are
+     * written for the year so far so termly balances stay continuous.
+     */
+    private void applyNewStudentBalance(Student student, FeesBalanceRow row, int year) {
+        StudentFeeLedger ledger = studentStore.getLedger(student.getId());
+        BigDecimal balance = row.getBalance();
+        AcademicTerm current = calendarService.currentTerm(LocalDate.now()).orElse(null);
+        if (current == null || feeCalc.structureFor(student).isEmpty()) {
+            landAsArrears(ledger, balance);
+            return;
+        }
+
+        List<AcademicTerm> earlierTerms = new ArrayList<>();
+        BigDecimal arrears = CurrencyConfig.zero();
+        for (AcademicTerm term : AcademicTerm.values()) {
+            if (term.ordinal() >= current.ordinal()) {
+                break;
+            }
+            arrears = arrears.add(feeCalc.discountedTermTotal(student, term));
+            earlierTerms.add(term);
+        }
+        // Posts the current term's fee per votehead and sets ledger.currentTerm.
+        feeCalc.chargeTermFees(student, current);
+
+        BigDecimal billedToDate = arrears.add(ledger.getTotalCharged());
+        BigDecimal owed = balance.max(CurrencyConfig.zero());
+        BigDecimal paid = billedToDate.subtract(owed).max(CurrencyConfig.zero());
+        // Payments sit on the current term's voteheads first; any surplus
+        // settles the ended terms' fees by reducing arrears directly.
+        BigDecimal toVoteheads = paid.min(ledger.getTotalCharged());
+        distributePayments(ledger, toVoteheads);
+        arrears = arrears.subtract(paid.subtract(toVoteheads)).max(CurrencyConfig.zero());
+        BigDecimal advance = balance.signum() < 0 ? balance.negate() : CurrencyConfig.zero();
+
+        // Safety net: when the workbook owes more than has been billed to date,
+        // fold the difference into arrears so the closing balance stays exact.
+        BigDecimal landed = ledger.getTotalCharged().add(arrears)
+                .subtract(ledger.getTotalPaid()).subtract(advance);
+        BigDecimal residual = balance.subtract(landed);
+        if (residual.signum() > 0) {
+            arrears = arrears.add(residual);
+        }
+
+        ledger.setArrears(arrears);
+        ledger.setAdvance(advance);
+        writeTermSnapshots(student, year, earlierTerms, current, paid, balance);
+    }
+
+    /** Spread a payment across charged voteheads in billing order. */
+    private void distributePayments(StudentFeeLedger ledger, BigDecimal paid) {
+        BigDecimal remaining = paid;
+        for (Map.Entry<String, BigDecimal> entry : ledger.getChargedByVotehead().entrySet()) {
+            if (remaining.signum() <= 0) {
+                break;
+            }
+            BigDecimal take = remaining.min(entry.getValue());
+            ledger.pay(entry.getKey(), take);
+            remaining = remaining.subtract(take);
+        }
+    }
+
+    /**
+     * Termly balances for the year so far: each ended term carries its share of
+     * the payment waterfall forward into the next, and the current term closes
+     * at exactly the imported balance.
+     */
+    private void writeTermSnapshots(Student student, int year, List<AcademicTerm> earlierTerms,
+                                     AcademicTerm current, BigDecimal totalPaid, BigDecimal balance) {
+        BigDecimal broughtForward = CurrencyConfig.zero();
+        BigDecimal paidLeft = totalPaid;
+        for (AcademicTerm term : earlierTerms) {
+            BigDecimal billed = feeCalc.discountedTermTotal(student, term);
+            BigDecimal paidThisTerm = paidLeft.min(billed);
+            paidLeft = paidLeft.subtract(paidThisTerm);
+            BigDecimal closing = broughtForward.add(billed).subtract(paidThisTerm);
+            upsertSnapshot(student, year, term, billed, broughtForward, paidThisTerm, closing);
+            broughtForward = closing;
+        }
+        BigDecimal currentCharge = studentStore.getLedger(student.getId()).getTotalCharged();
+        BigDecimal paidThisTerm = paidLeft.min(currentCharge);
+        upsertSnapshot(student, year, current, currentCharge, broughtForward, paidThisTerm, balance);
+    }
+
+    private void upsertSnapshot(Student student, int year, AcademicTerm term, BigDecimal billed,
+                                 BigDecimal broughtForward, BigDecimal paid, BigDecimal closing) {
+        CohortReplayService.upsertSnapshot(new StudentTermBalance(student.getId(), year, term,
+                billed, broughtForward, paid, closing));
+    }
+
+    /**
+     * Existing students keep their billing history untouched â€” only their
+     * arrears are nudged so the closing balance equals the imported figure.
+     */
+    private void reconcileExistingBalance(Student student, FeesBalanceRow row) {
+        StudentFeeLedger ledger = studentStore.getLedger(student.getId());
+        BigDecimal delta = row.getBalance().subtract(ledger.getBalance());
+        ledger.setArrears(ledger.getArrears().add(delta).max(CurrencyConfig.zero()));
+    }
+
+    private void landAsArrears(StudentFeeLedger ledger, BigDecimal balance) {
+        if (balance.signum() >= 0) {
+            ledger.setArrears(balance);
+            ledger.setAdvance(CurrencyConfig.zero());
+        } else {
+            ledger.setAdvance(balance.negate());
+            ledger.setArrears(CurrencyConfig.zero());
+        }
+    }
+
+    private void checkTotals(FeesBalanceRow row, List<String> warnings) {
+        if (!row.isHasBreakdown()) {
+            return;
+        }
+        BigDecimal c = row.getCurrentFees();
+        BigDecimal a = row.getArrears();
+        BigDecimal t = row.getTotalFees();
+        if (t.signum() != 0 || c.signum() != 0 || a.signum() != 0) {
+            if (t.compareTo(c.add(a)) != 0) {
+                warnings.add("T/FEES " + format(t) + " != C/FEES " + format(c) + " + ARREARS " + format(a));
+            }
+        }
+    }
+
+    private String label(FeesBalanceRow row) {
+        return row.getName() + (row.getAdmissionNumber().isBlank() ? "" : " (" + row.getAdmissionNumber() + ")");
+    }
+
+    // ---------------------------------------------------------------- helpers
+
+    private String cellText(Row row, int col, DataFormatter formatter) {
+        Cell cell = row.getCell(col, Row.MissingCellPolicy.RETURN_BLANK_AS_NULL);
+        return cell == null ? "" : formatter.formatCellValue(cell).trim();
+    }
+
+    private BigDecimal amount(Row row, int col, DataFormatter formatter) {
+        String raw = cellText(row, col, formatter).trim();
+        if (raw.isEmpty()) {
+            return CurrencyConfig.zero();
+        }
+        String clean = raw.replaceAll("[^0-9.\\-]", "");
+        if (clean.isEmpty() || clean.equals("-") || clean.equals(".")) {
+            return CurrencyConfig.zero();
+        }
+        try {
+            return CurrencyConfig.money(clean);
+        } catch (NumberFormatException e) {
+            return CurrencyConfig.zero();
+        }
+    }
+
+    private boolean looksLikeTotal(String name) {
+        String upper = name.toUpperCase(Locale.ROOT);
+        return upper.contains("TOTAL") || upper.contains("GRAND") || upper.contains("SUB TOTAL");
+    }
+
+    private boolean isNameToken(String value) {
+        if (value == null || value.isBlank()) {
+            return false;
+        }
+        return value.matches(".*[A-Za-z].*");
+    }
+
+    private boolean isMarker(String value) {
+        return value != null && value.length() == 1 && "BCD".indexOf(Character.toUpperCase(value.charAt(0))) >= 0;
+    }
+
+    private BoardingStatus parseBoardingMarker(String value) {
+        String v = value == null ? "" : value.trim().toUpperCase(Locale.ROOT);
+        if (v.contains("DAY")) {
+            return BoardingStatus.DAY;
+        }
+        if (v.equals("D")) {
+            return BoardingStatus.DAY;
+        }
+        if (v.equals("B") || v.contains("BOARD")) {
+            return BoardingStatus.BOARDING;
+        }
+        return null;
+    }
+
+    private String normalize(String value) {
+        return value == null ? "" : value.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
+    }
+
+    private String format(BigDecimal value) {
+        return value == null ? "0" : value.toPlainString();
+    }
+
+    /** A located table on a sheet: header row index plus mapped columns. */
+    private static final class HeaderTable {
+        private final int rowIndex;
+        private final int nameCol;
+        private final Map<Integer, String> headers;
+        private int admCol = -1;
+        private int boardingCol = -1;
+        private int cfeesCol = -1;
+        private int arrearsCol = -1;
+        private int tfeesCol = -1;
+        private int penaltyCol = -1;
+
+        private HeaderTable(int rowIndex, int nameCol, Map<Integer, String> headers) {
+            this.rowIndex = rowIndex;
+            this.nameCol = nameCol;
+            this.headers = headers;
+        }
+    }
+
+    private FeesBalanceRow skippedRow(String sheetName, String reason) {
+        FeesBalanceRow row = new FeesBalanceRow(sheetName, 0);
+        row.setInclude(false);
+        row.setMatchStatus("Skipped");
+        row.getWarnings().add(reason);
+        return row;
+    }
+
+    public static final class ApplyResult {
+        private final int created;
+        private final int existing;
+        private final int skipped;
+        private final int credits;
+        private final List<String> warnings;
+
+        public ApplyResult(int created, int existing, int skipped, int credits, List<String> warnings) {
+            this.created = created;
+            this.existing = existing;
+            this.skipped = skipped;
+            this.credits = credits;
+            this.warnings = List.copyOf(warnings);
+        }
+
+        public int getCreated() {
+            return created;
+        }
+
+        public int getExisting() {
+            return existing;
+        }
+
+        public int getSkipped() {
+            return skipped;
+        }
+
+        public int getCredits() {
+            return credits;
+        }
+
+        public List<String> getWarnings() {
+            return warnings;
+        }
+    }
+}
