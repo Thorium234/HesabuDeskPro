@@ -37,4 +37,4 @@ After pushing, check the repository's **Actions** page for `Run Tests`, `Build I
 - Update not offered: verify that a newer stable release exists and contains a Windows `.exe` asset with a GitHub SHA-256 digest.
 - Before database recovery, stop the app and preserve an unchanged copy of the complete database directory. Do not repair finance records by editing SQLite tables manually.
 
-See the [Developer Handover](docs/DEVELOPER_HANDOVER.md) for recovery precautions and detailed diagnostic steps.
+See the [Developer Handover](docs/web/index.html#developer-guide) for recovery precautions and detailed diagnostic steps.

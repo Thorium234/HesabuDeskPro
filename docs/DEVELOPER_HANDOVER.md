@@ -1,5 +1,7 @@
 # HesabuDeskPro Developer Handover
 
+> The offline, browser-based Help Centre in [`web/index.html`](./web/index.html) is the current handover guide. Its Developer Handover section is bundled with the application and opens locally from the sidebar.
+
 This document is for the person responsible for maintaining and supporting the application. The installed system is a Java desktop application; normal school staff do not need a JDK, Maven, or source-code access.
 
 ## System overview

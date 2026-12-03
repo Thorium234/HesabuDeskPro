@@ -135,6 +135,11 @@
                     <exclude>version.properties</exclude>
                 </excludes>
             </resource>
+            <resource>
+                <directory>docs/web</directory>
+                <targetPath>manual</targetPath>
+                <filtering>false</filtering>
+            </resource>
         </resources>
 
         <plugins>

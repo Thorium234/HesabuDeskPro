@@ -57,6 +57,7 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -163,10 +164,21 @@ public class DashboardView extends VBox implements MainLayout.Refreshable {
 
         FlowPane tables = new FlowPane(16, 16);
         tables.getChildren().addAll(recentBox, defBox);
-        recentBox.setPrefWidth(520);
-        recentBox.setMinWidth(360);
-        defBox.setPrefWidth(420);
-        defBox.setMinWidth(320);
+        recentBox.setMinWidth(0);
+        recentBox.setMaxWidth(Double.MAX_VALUE);
+        defBox.setMinWidth(0);
+        defBox.setMaxWidth(Double.MAX_VALUE);
+        tables.widthProperty().addListener((observable, oldWidth, newWidth) -> {
+            double availableWidth = newWidth.doubleValue();
+            if (availableWidth <= 0) {
+                return;
+            }
+            double cardWidth = availableWidth < 760
+                    ? availableWidth
+                    : (availableWidth - tables.getHgap()) / 2;
+            recentBox.setPrefWidth(cardWidth);
+            defBox.setPrefWidth(cardWidth);
+        });
 
         VBox.setVgrow(tables, Priority.ALWAYS);
         ScrollPane tableScroll = new ScrollPane(tables);
@@ -433,44 +445,48 @@ public class DashboardView extends VBox implements MainLayout.Refreshable {
     private void setupRecentReceipts() {
         TableColumn<Receipt, String> num = new TableColumn<>("Receipt #");
         num.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getReceiptNumberDisplay()));
-        num.setPrefWidth(90);
+        num.setPrefWidth(78);
 
         TableColumn<Receipt, String> student = new TableColumn<>("Student");
         student.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getStudentName()));
-        student.setPrefWidth(160);
+        student.setPrefWidth(145);
 
         TableColumn<Receipt, String> amount = new TableColumn<>("Amount");
         amount.setCellValueFactory(c -> new SimpleStringProperty(CurrencyUtil.format(c.getValue().getAmount())));
-        amount.setPrefWidth(110);
+        amount.setPrefWidth(105);
 
         TableColumn<Receipt, String> date = new TableColumn<>("Date");
         date.setCellValueFactory(c -> new SimpleStringProperty(DateUtil.format(c.getValue().getDate())));
-        date.setPrefWidth(100);
+        date.setPrefWidth(85);
 
         @SuppressWarnings("unchecked")
         TableColumn<Receipt, String>[] columns2 = new TableColumn[]{num, student, amount, date};
         recentReceipts.getColumns().addAll(columns2);
         recentReceipts.setPrefHeight(260);
+        recentReceipts.setMaxWidth(Double.MAX_VALUE);
+        recentReceipts.setPlaceholder(new Label("No recent receipts"));
         recentReceipts.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
     }
 
     private void setupDefaulters() {
         TableColumn<StudentBalance, String> adm = new TableColumn<>("Adm No");
         adm.setCellValueFactory(c -> c.getValue().admissionNumberProperty());
-        adm.setPrefWidth(90);
+        adm.setPrefWidth(78);
 
         TableColumn<StudentBalance, String> name = new TableColumn<>("Name");
         name.setCellValueFactory(c -> c.getValue().studentNameProperty());
-        name.setPrefWidth(150);
+        name.setPrefWidth(145);
 
         TableColumn<StudentBalance, String> bal = new TableColumn<>("Balance");
         bal.setCellValueFactory(c -> new SimpleStringProperty(CurrencyUtil.format(c.getValue().getBalance())));
-        bal.setPrefWidth(120);
+        bal.setPrefWidth(105);
 
         @SuppressWarnings("unchecked")
         TableColumn<StudentBalance, String>[] columns3 = new TableColumn[]{adm, name, bal};
         topDefaulters.getColumns().addAll(columns3);
         topDefaulters.setPrefHeight(260);
+        topDefaulters.setMaxWidth(Double.MAX_VALUE);
+        topDefaulters.setPlaceholder(new Label("No outstanding balances"));
         topDefaulters.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
     }
 
@@ -501,7 +517,12 @@ public class DashboardView extends VBox implements MainLayout.Refreshable {
             integrityBanner.getStyleClass().setAll("policy-banner", "danger-banner");
         }
         List<Receipt> receipts = ReceiptStore.getInstance().getReceipts();
-        recentReceipts.getItems().setAll(receipts.stream().limit(10).toList());
+        List<Receipt> latestReceipts = receipts.stream()
+                .sorted(Comparator.comparing(Receipt::getDate,
+                        Comparator.nullsLast(Comparator.reverseOrder())))
+                .limit(10)
+                .toList();
+        recentReceipts.getItems().setAll(latestReceipts);
 
         List<StudentBalance> def = reportService.defaulters(null).stream().limit(8).toList();
         topDefaulters.getItems().setAll(def);

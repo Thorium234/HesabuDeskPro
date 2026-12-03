@@ -31,7 +31,7 @@ You are required to implement the following features, which are already planned 
 * **Rules:**
   * Pull data directly from the ledger stores. Do not create a separate independent tracking file.
   * Must separate transactions by funding source (e.g., Ministry funding vs. Parent Fees).
-  * Filterable by Date Range, Term, and Bank Account (National Bank A/C: 0121054619700).
+  * Filterable by Date Range, Term, and the school's configured bank account.
 
 ### Feature 3: Trial Balance & Financial Statements
 * **Objective:** Generate standard MoE (Ministry of Education) financial reports.

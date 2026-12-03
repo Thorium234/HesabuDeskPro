@@ -105,11 +105,11 @@ public class Sidebar extends VBox {
         VBox footer = new VBox(2);
         footer.getStyleClass().add("sidebar-footer");
         addNav(footer, HELP, HELP, FontAwesomeSolid.QUESTION_CIRCLE);
-        addExternalLink(footer, "Latest Changes", BrowserLink.RELEASES,
+        addLink(footer, "Latest Changes", () -> BrowserLink.open(BrowserLink.RELEASES),
                 FontAwesomeSolid.HISTORY);
-        addExternalLink(footer, "User Manual (Browser)", BrowserLink.USER_MANUAL,
+        addLink(footer, "User Manual (Browser)", BrowserLink::openUserManual,
                 FontAwesomeSolid.BOOK);
-        addExternalLink(footer, "Developer Handover", BrowserLink.DEVELOPER_GUIDE,
+        addLink(footer, "Developer Handover", BrowserLink::openDeveloperGuide,
                 FontAwesomeSolid.CODE);
 
         Label version = new Label("Version " + loadVersion());
@@ -143,12 +143,12 @@ public class Sidebar extends VBox {
         parent.getChildren().add(btn);
     }
 
-    private void addExternalLink(VBox parent, String label, String address, FontAwesomeSolid icon) {
+    private void addLink(VBox parent, String label, Runnable action, FontAwesomeSolid icon) {
         Button button = new Button(label);
         button.setGraphic(new FontIcon(icon));
         button.getStyleClass().add("nav-button");
         button.setMaxWidth(Double.MAX_VALUE);
-        button.setOnAction(event -> BrowserLink.open(address));
+        button.setOnAction(event -> action.run());
         parent.getChildren().add(button);
     }
 

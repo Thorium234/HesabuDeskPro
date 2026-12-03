@@ -272,7 +272,7 @@ class FeesBalanceImportServiceTest {
     void reportsNonStudentSheetAsSkippedAndIgnoresEmptySheets() {
         Workbook wb = new XSSFWorkbook();
         Sheet payroll = wb.createSheet("colo");
-        title(payroll, 0, 1, "FRIENDS SCHOOL KIKAI BOYS SEC. SCHOOL");
+        title(payroll, 0, 1, "SCHOOL FINANCE MANAGEMENT");
         header(payroll, 1, "DATE", "MONTH", "GROSS", "DEDUCTION", "NET PAY");
         Row r2 = payroll.createRow(2);
         cell(r2, 0, "03-May-2020");

@@ -52,7 +52,7 @@ public final class HelpView extends VBox {
 
         Button manual = new Button("Open full user manual in browser");
         manual.getStyleClass().add("primary-button");
-        manual.setOnAction(event -> BrowserLink.open(BrowserLink.USER_MANUAL));
+        manual.setOnAction(event -> BrowserLink.openUserManual());
         Button releases = new Button("View latest changes and downloads");
         releases.getStyleClass().add("secondary-button");
         releases.setOnAction(event -> BrowserLink.open(BrowserLink.RELEASES));

@@ -1,5 +1,7 @@
 # HesabuDeskPro User Guide
 
+> The offline, browser-based Help Centre in [`web/index.html`](./web/index.html) is the current user manual. It is bundled with the application and opens locally from the sidebar; no GitHub account or network connection is needed to read it.
+
 This guide is for school staff using the installed Windows application. You do not need to know Java or use a command prompt.
 
 ## 1. Sign in

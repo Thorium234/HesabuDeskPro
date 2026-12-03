@@ -14,11 +14,11 @@ The installer includes the Java runtime. End users do not need to install Java o
 
 The app's built-in updater checks the latest stable release on GitHub. Downloaded installers are checked against the release's SHA-256 digest before installation. If an update check cannot reach GitHub, continue using the current app and try again later.
 
-For step-by-step help and common fixes, open [docs/USER_GUIDE.md](docs/USER_GUIDE.md). For installation issues requiring technical support, use [docs/DEVELOPER_HANDOVER.md](docs/DEVELOPER_HANDOVER.md).
+For step-by-step help and common fixes, open the [offline user guide](docs/web/index.html#user-guide). For installation issues requiring technical support, use the [developer handover guide](docs/web/index.html#developer-guide).
 
 ## For developers
 
-See the [Developer Handover](docs/DEVELOPER_HANDOVER.md) for JDK/Maven setup, build and test commands, CI/release behavior, backups, and diagnostics.
+See the [Developer Handover](docs/web/index.html#developer-guide) for JDK/Maven setup, build and test commands, CI/release behavior, backups, and diagnostics.
 
 For a local Windows package build, install JDK 25 LTS, Maven 3.9+, and Inno Setup 6, set `JAVA_HOME`, then run:
 

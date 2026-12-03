@@ -48,8 +48,8 @@ Supported export points include student registry, fee balances, defaulters, dail
 
 ## Documentation
 
-- [User guide and troubleshooting](docs/USER_GUIDE.md)
-- [Developer handover, build, release, and recovery](docs/DEVELOPER_HANDOVER.md)
+- [Offline user guide and troubleshooting](docs/web/index.html#user-guide)
+- [Offline developer handover, build, release, and recovery](docs/web/index.html#developer-guide)
 - [Installation](INSTALLATION.md)
 - [Deployment and packaging](DEPLOYMENT.md)
 - [Latest releases and change notes](https://github.com/sifunabramuel3-ui/HesabuDeskPro/releases)

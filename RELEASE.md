@@ -22,4 +22,4 @@ mvn clean test
 mvn javafx:run
 ```
 
-See [docs/DEVELOPER_HANDOVER.md](docs/DEVELOPER_HANDOVER.md) for recovery, CI, and troubleshooting details.
+See the [offline developer handover guide](docs/web/index.html#developer-guide) for recovery, CI, and troubleshooting details.

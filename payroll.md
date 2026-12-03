@@ -1,4 +1,4 @@
-For a Kenyan secondary school like Friends School Kikai Boys, the payroll feature is a high-risk compliance zone. Unlike public service teachers paid directly by the Teachers Service Commission (TSC), the school payroll manages Board of Management (BOM) teachers and Support Staff (lab technicians, cooks, security, groundsperson) paid directly from the schoolâ€™s internal Personal Emolument (PE) votehead.
+For a Kenyan secondary school, payroll is a high-risk compliance area. Unlike public service teachers paid directly by the Teachers Service Commission (TSC), a school payroll may manage Board of Management (BOM) teachers and support staff paid from the school's Personal Emolument (PE) votehead.
 Here are the critical real-world use cases, operational "what-if" questions, and exact financial resolutions that the HesabuDeskPro Payroll module must handle to be auditable.
 ------------------------------
 ## 1. Statutory Compliance & Deductions (KRA, SHIF, NSSF)
