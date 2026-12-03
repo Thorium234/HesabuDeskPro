@@ -44,7 +44,7 @@ public class Sidebar extends VBox {
     public static final String SUPPLIERS = "Suppliers";
     public static final String CONTRACTS = "Contracts";
     public static final String SETTINGS = "Settings";
-    public static final String HELP = "Help and Troubleshooting";
+    public static final String HELP = "Help / Troubleshoot";
 
     private final Map<String, Button> buttons = new LinkedHashMap<>();
     private Consumer<String> onNavigate;
@@ -105,12 +105,6 @@ public class Sidebar extends VBox {
         VBox footer = new VBox(2);
         footer.getStyleClass().add("sidebar-footer");
         addNav(footer, HELP, HELP, FontAwesomeSolid.QUESTION_CIRCLE);
-        addLink(footer, "Latest Changes", () -> BrowserLink.open(BrowserLink.RELEASES),
-                FontAwesomeSolid.HISTORY);
-        addLink(footer, "User Manual (Browser)", BrowserLink::openUserManual,
-                FontAwesomeSolid.BOOK);
-        addLink(footer, "Developer Handover", BrowserLink::openDeveloperGuide,
-                FontAwesomeSolid.CODE);
 
         Label version = new Label("Version " + loadVersion());
         version.getStyleClass().add("sidebar-sub");
@@ -141,15 +135,6 @@ public class Sidebar extends VBox {
         });
         buttons.put(key, btn);
         parent.getChildren().add(btn);
-    }
-
-    private void addLink(VBox parent, String label, Runnable action, FontAwesomeSolid icon) {
-        Button button = new Button(label);
-        button.setGraphic(new FontIcon(icon));
-        button.getStyleClass().add("nav-button");
-        button.setMaxWidth(Double.MAX_VALUE);
-        button.setOnAction(event -> action.run());
-        parent.getChildren().add(button);
     }
 
     private String loadVersion() {

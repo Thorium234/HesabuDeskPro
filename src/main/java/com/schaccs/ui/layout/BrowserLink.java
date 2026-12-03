@@ -12,32 +12,12 @@ import java.nio.file.StandardCopyOption;
 
 public final class BrowserLink {
 
-    public static final String RELEASES =
-            "https://github.com/sifunabramuel3-ui/HesabuDeskPro/releases";
     private static final String[] MANUAL_FILES = {"index.html", "site.css", "site.js"};
 
     private BrowserLink() {
     }
 
-    public static void open(String address) {
-        try {
-            browse(URI.create(address));
-        } catch (IOException | UnsupportedOperationException | IllegalArgumentException e) {
-            AlertUtil.error("Could not open browser",
-                    "Open this address in your web browser:\n" + address
-                            + "\n\nDetails: " + e.getMessage());
-        }
-    }
-
-    public static void openUserManual() {
-        openLocalDocumentation("user-guide");
-    }
-
-    public static void openDeveloperGuide() {
-        openLocalDocumentation("developer-guide");
-    }
-
-    private static void openLocalDocumentation(String section) {
+    public static void openHelpCentre() {
         Path manualDirectory = Path.of(System.getProperty("user.home"),
                 ".hesabudeskpro", "manual");
         try {
@@ -51,8 +31,7 @@ public final class BrowserLink {
                             StandardCopyOption.REPLACE_EXISTING);
                 }
             }
-            browse(URI.create(manualDirectory.resolve("index.html").toUri().toASCIIString()
-                    + "#" + section));
+            browse(manualDirectory.resolve("index.html").toUri());
         } catch (IOException | UnsupportedOperationException | IllegalArgumentException e) {
             AlertUtil.error("Could not open local help",
                     "HesabuDeskPro could not prepare the offline help files in:\n"

@@ -15,7 +15,7 @@ public final class HelpView extends VBox {
         Label title = new Label("Help and Troubleshooting");
         title.getStyleClass().add("section-title");
         Label intro = new Label(
-                "Use these quick steps for common school office tasks. For detailed instructions and recovery guidance, open the full user manual.");
+                "Use these quick steps for common school office tasks. The complete offline Help Centre includes the user manual, troubleshooting, and developer handover. Find release updates in Settings > Updates.");
         intro.getStyleClass().add("muted");
         intro.setWrapText(true);
 
@@ -50,15 +50,12 @@ public final class HelpView extends VBox {
                 The app will not open: restart it once. If it still fails, record the exact message and contact the appointed support person; do not delete the database.
                 """);
 
-        Button manual = new Button("Open full user manual in browser");
-        manual.getStyleClass().add("primary-button");
-        manual.setOnAction(event -> BrowserLink.openUserManual());
-        Button releases = new Button("View latest changes and downloads");
-        releases.getStyleClass().add("secondary-button");
-        releases.setOnAction(event -> BrowserLink.open(BrowserLink.RELEASES));
+        Button helpCentre = new Button("Open complete Help Centre in browser");
+        helpCentre.getStyleClass().add("primary-button");
+        helpCentre.setOnAction(event -> BrowserLink.openHelpCentre());
 
         getChildren().addAll(title, intro, firstSteps, students, payments, accounts,
-                troubleshootingTitle, troubleshooting, manual, releases);
+                troubleshootingTitle, troubleshooting, helpCentre);
     }
 
     private VBox section(String title, String text) {
