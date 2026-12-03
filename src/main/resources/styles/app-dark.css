@@ -23,6 +23,10 @@
 .dark .sidebar-scroll > .viewport {
     -fx-background-color: #0A1929;
 }
+.dark .sidebar-footer {
+    -fx-background-color: #0A1929;
+    -fx-border-color: #333333;
+}
 .dark .nav-button {
     -fx-text-fill: #BDBDBD;
 }
@@ -93,6 +97,9 @@
 /* ---- Typography ---- */
 .dark .section-title {
     -fx-text-fill: #E0E0E0;
+}
+.dark .help-section-title {
+    -fx-text-fill: #80CBC4;
 }
 .dark .muted {
     -fx-text-fill: #9E9E9E;

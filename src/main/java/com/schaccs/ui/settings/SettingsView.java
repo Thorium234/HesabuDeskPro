@@ -322,7 +322,7 @@ public class SettingsView extends VBox implements MainLayout.Refreshable {
         Label sub = new Label("The main HesabuDeskpro database file holds all your data. In the portable/installed "
                 + "app it lives in a 'database' folder next to the application; in developer mode it lives "
                 + "under ~/.schaccs. Export it regularly to a safe place (flash drive, shared or cloud folder) "
-                + "so it can be restored if the computer fails â€” restoring is just replacing the database file "
+                + "so it can be restored if the computer fails - restoring is just replacing the database file "
                 + "in that folder with the exported one while HesabuDeskpro is closed.");
         sub.setWrapText(true);
         sub.getStyleClass().add("muted");

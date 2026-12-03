@@ -135,7 +135,7 @@ public class RecycleBinView extends VBox implements MainLayout.Refreshable {
             return;
         }
         String detail = items.stream()
-                .map(d -> "â€¢ " + d.getAdmissionNumber() + " â€” " + d.getName())
+                .map(d -> "* " + d.getAdmissionNumber() + " - " + d.getName())
                 .collect(Collectors.joining("\n"));
         TypeToConfirmDialog dialog = new TypeToConfirmDialog(
                 "Delete Permanently",

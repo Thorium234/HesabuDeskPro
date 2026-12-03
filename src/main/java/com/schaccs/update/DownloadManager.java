@@ -29,7 +29,8 @@ public class DownloadManager {
     }
 
     public CompletableFuture<Path> downloadInstaller(
-            String downloadUrl, long expectedSize, DoubleConsumer progressCallback) {
+            String downloadUrl, long expectedSize, String expectedSha256,
+            DoubleConsumer progressCallback) {
         HttpRequest request = HttpRequest.newBuilder()
             .uri(URI.create(downloadUrl))
             .timeout(TIMEOUT)
@@ -46,8 +47,9 @@ public class DownloadManager {
                     .firstValueAsLong("Content-Length")
                     .orElse(expectedSize);
 
+                Path tempFile = null;
                 try {
-                    Path tempFile = Files.createTempFile("Thorcash-Update-", ".exe");
+                    tempFile = Files.createTempFile("HesabuDeskPro-Update-", ".exe");
                     try (InputStream in = response.body();
                          OutputStream out = Files.newOutputStream(tempFile)) {
                         byte[] buffer = new byte[8192];
@@ -64,14 +66,33 @@ public class DownloadManager {
                     }
                     long actualSize = Files.size(tempFile);
                     if (expectedSize > 0 && actualSize != expectedSize) {
-                        Files.deleteIfExists(tempFile);
                         throw new RuntimeException(
                             "Downloaded file size mismatch: expected "
                             + expectedSize + " but got " + actualSize);
                     }
+                    String expectedHash = expectedSha256 == null
+                            ? "" : expectedSha256.replaceFirst("(?i)^sha256:", "").trim();
+                    if (!expectedHash.matches("(?i)[0-9a-f]{64}")) {
+                        throw new RuntimeException(
+                                "This release does not provide a valid SHA-256 digest. The installer was not accepted.");
+                    }
+                    if (!verifyChecksum(tempFile, expectedHash)) {
+                        throw new RuntimeException(
+                                "Installer SHA-256 verification failed. The downloaded file was rejected.");
+                    }
                     return tempFile;
-                } catch (IOException e) {
-                    throw new RuntimeException("Failed to save downloaded file", e);
+                } catch (IOException | RuntimeException e) {
+                    if (tempFile != null) {
+                        try {
+                            Files.deleteIfExists(tempFile);
+                        } catch (IOException cleanupFailure) {
+                            e.addSuppressed(cleanupFailure);
+                        }
+                    }
+                    if (e instanceof RuntimeException runtimeException) {
+                        throw runtimeException;
+                    }
+                    throw new RuntimeException("Failed to save or verify the downloaded installer", e);
                 }
             });
     }
@@ -79,9 +100,14 @@ public class DownloadManager {
     public static String sha256(Path file) throws IOException {
         try {
             MessageDigest md = MessageDigest.getInstance("SHA-256");
-            byte[] data = Files.readAllBytes(file);
-            byte[] hash = md.digest(data);
-            return HexFormat.of().formatHex(hash).toLowerCase();
+            try (InputStream input = Files.newInputStream(file)) {
+                byte[] buffer = new byte[8192];
+                int bytesRead;
+                while ((bytesRead = input.read(buffer)) != -1) {
+                    md.update(buffer, 0, bytesRead);
+                }
+            }
+            return HexFormat.of().formatHex(md.digest());
         } catch (NoSuchAlgorithmException e) {
             throw new RuntimeException("SHA-256 not available", e);
         }

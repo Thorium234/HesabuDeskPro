@@ -113,7 +113,7 @@ public class StudentImportReviewDialog extends Dialog<ButtonType> {
 
     /**
      * The batch panel: specify the academic year first, then the class this
-     * intake belongs to â€” Form 1-6 or Grade 8-12 â€” plus an optional stream.
+     * intake belongs to - Form 1-6 or Grade 8-12 - plus an optional stream.
      * Applying fills the staged rows (blanks by default) and registers any
      * newly named class/stream so dropdowns and reports pick them up.
      */
@@ -537,7 +537,7 @@ public class StudentImportReviewDialog extends Dialog<ButtonType> {
     private void updateHeader() {
         setHeaderText("Clean Data: " + staged.size() + " row(s) still have mistakes"
                 + (imported > 0 ? " (" + imported + " valid row(s) were imported automatically)" : "")
-                + ". Edit the red cells â€” a row imports the moment its mistakes are cleared.");
+                + ". Edit the red cells - a row imports the moment its mistakes are cleared.");
     }
 
     private void revalidate() {

@@ -40,10 +40,6 @@ public class UpdateService {
             return;
         }
 
-        if (!userInitiated && currentVersion.equals(settings.getLastCheckedVersion())) {
-            return;
-        }
-
         long now = System.currentTimeMillis();
         long lastCheck = settings.getLastCheckTime();
         if (!userInitiated && (now - lastCheck) < RATE_LIMIT_MS) {
@@ -63,17 +59,18 @@ public class UpdateService {
 
             if (VersionComparator.isNewer(currentVersion, tagVersion)) {
                 if (release.prerelease() && !"prerelease".equals(settings.getChannel())) {
-                    settings.setLastCheckedVersion(currentVersion);
                     if (resultCallback != null) resultCallback.accept("up-to-date");
                     return;
                 }
                 if (resultCallback != null) resultCallback.accept("update-available");
                 Platform.runLater(() -> showUpdateDialog(release));
             } else {
-                settings.setLastCheckedVersion(currentVersion);
                 if (resultCallback != null) resultCallback.accept("up-to-date");
             }
         }).exceptionally(ex -> {
+            if (!userInitiated) {
+                settings.setLastCheckTime(0);
+            }
             if (userInitiated) {
                 String msg = ex.getMessage();
                 if (resultCallback != null) {
@@ -98,7 +95,7 @@ public class UpdateService {
     public CompletableFuture<Path> downloadUpdate(
             GitHubRelease.Asset asset, UpdateDialog dialog) {
         return downloadManager.downloadInstaller(
-            asset.browserDownloadUrl(), asset.size(), dialog::setProgress);
+            asset.browserDownloadUrl(), asset.size(), asset.digest(), dialog::setProgress);
     }
 
     public void installUpdate(Path installerPath) {

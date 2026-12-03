@@ -22,12 +22,14 @@ class GitHubApiClientTest {
                     {
                         "name": "HesabuDeskPro-Setup-1.2.3.exe",
                         "size": 104857600,
-                        "browser_download_url": "https://github.com/Thorium234/kikaifinTech/releases/download/v1.2.3/HesabuDeskPro-Setup-1.2.3.exe"
+                        "browser_download_url": "https://github.com/sifunabramuel3-ui/HesabuDeskPro/releases/download/v1.2.3/HesabuDeskPro-Setup-1.2.3.exe",
+                        "digest": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
                     },
                     {
                         "name": "HesabuDeskPro-1.2.3.msi",
                         "size": 104857600,
-                        "browser_download_url": "https://github.com/Thorium234/kikaifinTech/releases/download/v1.2.3/HesabuDeskPro-1.2.3.msi"
+                        "browser_download_url": "https://github.com/sifunabramuel3-ui/HesabuDeskPro/releases/download/v1.2.3/HesabuDeskPro-1.2.3.msi",
+                        "digest": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
                     }
                 ]
             }
@@ -41,6 +43,9 @@ class GitHubApiClientTest {
         assertEquals(2, release.assets().size());
         assertEquals("HesabuDeskPro-Setup-1.2.3.exe", release.assets().get(0).name());
         assertEquals(104857600, release.assets().get(0).size());
+        assertEquals(
+                "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                release.assets().get(0).digest());
     }
 
     @Test

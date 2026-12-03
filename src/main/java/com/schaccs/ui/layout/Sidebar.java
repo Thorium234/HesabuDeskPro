@@ -1,17 +1,19 @@
 package com.schaccs.ui.layout;
 
+import com.schaccs.config.AppConfig;
 import javafx.geometry.Insets;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.Priority;
-import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import org.kordamp.ikonli.fontawesome5.FontAwesomeSolid;
 import org.kordamp.ikonli.javafx.FontIcon;
-
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Properties;
 import java.util.function.Consumer;
 
 public class Sidebar extends VBox {
@@ -42,6 +44,7 @@ public class Sidebar extends VBox {
     public static final String SUPPLIERS = "Suppliers";
     public static final String CONTRACTS = "Contracts";
     public static final String SETTINGS = "Settings";
+    public static final String HELP = "Help and Troubleshooting";
 
     private final Map<String, Button> buttons = new LinkedHashMap<>();
     private Consumer<String> onNavigate;
@@ -54,10 +57,11 @@ public class Sidebar extends VBox {
         VBox navContent = new VBox();
         navContent.setSpacing(2);
 
-        Label title = new Label("HesabuDeskpro");
+        Label title = new Label("HesabuDeskPro");
         title.getStyleClass().add("sidebar-title");
-        Label sub = new Label("Friends School Kikai Boys");
+        Label sub = new Label(AppConfig.getInstance().getSchoolProfile().getSchoolName());
         sub.getStyleClass().add("sidebar-sub");
+        sub.setWrapText(true);
 
         navContent.getChildren().addAll(title, sub);
 
@@ -90,13 +94,6 @@ public class Sidebar extends VBox {
         addNav(navContent, SCHOOL_CUSTOM, "School Custom", FontAwesomeSolid.SLIDERS_H);
         addNav(navContent, SETTINGS, "Settings", FontAwesomeSolid.COGS);
 
-        Region spacer = new Region();
-        VBox.setVgrow(spacer, Priority.ALWAYS);
-        Label version = new Label("Version 1.0.13");
-        version.getStyleClass().add("sidebar-sub");
-        version.setPadding(new Insets(12, 16, 16, 16));
-        navContent.getChildren().addAll(spacer, version);
-
         ScrollPane scrollPane = new ScrollPane(navContent);
         scrollPane.setFitToWidth(true);
         scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
@@ -105,7 +102,22 @@ public class Sidebar extends VBox {
         scrollPane.getStyleClass().add("sidebar-scroll");
         VBox.setVgrow(scrollPane, Priority.ALWAYS);
 
-        getChildren().add(scrollPane);
+        VBox footer = new VBox(2);
+        footer.getStyleClass().add("sidebar-footer");
+        addNav(footer, HELP, HELP, FontAwesomeSolid.QUESTION_CIRCLE);
+        addExternalLink(footer, "Latest Changes", BrowserLink.RELEASES,
+                FontAwesomeSolid.HISTORY);
+        addExternalLink(footer, "User Manual (Browser)", BrowserLink.USER_MANUAL,
+                FontAwesomeSolid.BOOK);
+        addExternalLink(footer, "Developer Handover", BrowserLink.DEVELOPER_GUIDE,
+                FontAwesomeSolid.CODE);
+
+        Label version = new Label("Version " + loadVersion());
+        version.getStyleClass().add("sidebar-sub");
+        version.setPadding(new Insets(8, 16, 10, 16));
+        footer.getChildren().add(version);
+
+        getChildren().addAll(scrollPane, footer);
 
         setActive(DASHBOARD);
     }
@@ -129,6 +141,28 @@ public class Sidebar extends VBox {
         });
         buttons.put(key, btn);
         parent.getChildren().add(btn);
+    }
+
+    private void addExternalLink(VBox parent, String label, String address, FontAwesomeSolid icon) {
+        Button button = new Button(label);
+        button.setGraphic(new FontIcon(icon));
+        button.getStyleClass().add("nav-button");
+        button.setMaxWidth(Double.MAX_VALUE);
+        button.setOnAction(event -> BrowserLink.open(address));
+        parent.getChildren().add(button);
+    }
+
+    private String loadVersion() {
+        try (InputStream input = getClass().getResourceAsStream("/version.properties")) {
+            if (input == null) {
+                return "unknown";
+            }
+            Properties properties = new Properties();
+            properties.load(input);
+            return properties.getProperty("app.version", "unknown");
+        } catch (IOException e) {
+            return "unknown";
+        }
     }
 
     public void setOnNavigate(Consumer<String> onNavigate) {

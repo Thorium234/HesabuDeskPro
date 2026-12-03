@@ -347,8 +347,8 @@ public class EmployeeView extends VBox implements MainLayout.Refreshable {
         detailNationalId.setText(orDash(emp.getNationalId()));
         detailDept.setText(orDash(emp.getDepartment()));
         detailPos.setText(orDash(emp.getPosition()));
-        detailDate.setText(emp.getEmploymentDate() == null ? "â€”" : emp.getEmploymentDate().toString());
-        detailStatus.setText(emp.getEmploymentStatus() == null ? "â€”" : emp.getEmploymentStatus().getDisplayName());
+        detailDate.setText(emp.getEmploymentDate() == null ? "-" : emp.getEmploymentDate().toString());
+        detailStatus.setText(emp.getEmploymentStatus() == null ? "-" : emp.getEmploymentStatus().getDisplayName());
         detailBank.setText(orDash(emp.getBankName()));
         detailBranch.setText(orDash(emp.getBankBranch()));
         detailAcc.setText(orDash(emp.getBankAccountNumber()));
@@ -356,12 +356,12 @@ public class EmployeeView extends VBox implements MainLayout.Refreshable {
         detailNssf.setText(orDash(emp.getNssfNumber()));
         detailShif.setText(orDash(emp.getShifNumber()));
         detailPhone.setText(orDash(emp.getPhone()));
-        detailsTab.setText("Employee Details â€” " + emp.getFullName());
+        detailsTab.setText("Employee Details - " + emp.getFullName());
         switchToDetails();
     }
 
     private String orDash(String value) {
-        return value == null || value.isBlank() ? "â€”" : value;
+        return value == null || value.isBlank() ? "-" : value;
     }
 
     private VBox labeled(String label, javafx.scene.Node field) {
@@ -468,7 +468,7 @@ public class EmployeeView extends VBox implements MainLayout.Refreshable {
 
     private void showSalaryDialog(Employee emp) {
         Dialog<SalaryStructure> dialog = new Dialog<>();
-        dialog.setTitle("Salary Structure â€” " + emp.getFullName());
+        dialog.setTitle("Salary Structure - " + emp.getFullName());
 
         ButtonType saveType = new ButtonType("Save", ButtonBar.ButtonData.OK_DONE);
         dialog.getDialogPane().getButtonTypes().addAll(saveType, ButtonType.CANCEL);

@@ -51,7 +51,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Commitments + payment vouchers. Posts through PaymentVoucherService â†’ AccountingEngine.
+ * Commitments + payment vouchers. Posts through PaymentVoucherService -> AccountingEngine.
  */
 public class VoucherView extends VBox implements MainLayout.Refreshable {
 

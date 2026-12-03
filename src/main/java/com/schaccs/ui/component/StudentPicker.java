@@ -38,7 +38,7 @@ public class StudentPicker extends VBox {
         ObservableList<Student> source = FXCollections.observableArrayList(candidates);
         filtered = new FilteredList<>(source, s -> !s.isDeleted());
 
-        SearchBar searchBar = new SearchBar("Search by name, admission no, classâ€¦");
+        SearchBar searchBar = new SearchBar("Search by name, admission no, class...");
         searchBar.textProperty().addListener((o, ov, q) -> applyFilters(q));
 
         populateFilters();
@@ -92,7 +92,7 @@ public class StudentPicker extends VBox {
             if (stu == null) {
                 selectedLabel.setText("No student selected");
             } else {
-                selectedLabel.setText("Selected: " + stu.getAdmissionNumber() + " â€” " + stu.getName()
+                selectedLabel.setText("Selected: " + stu.getAdmissionNumber() + " - " + stu.getName()
                         + " (" + stu.getClassLabel() + ")");
             }
         });

@@ -134,7 +134,7 @@ public class DashboardView extends VBox implements MainLayout.Refreshable {
         budgetProgressBar.setPrefWidth(Double.MAX_VALUE);
         budgetProgressBar.setPrefHeight(22);
 
-        Label budgetTitle = new Label("Budget Utilization");
+        Label budgetTitle = new Label("Funds Utilization");
         budgetTitle.getStyleClass().add("section-title");
 
         VBox budgetBox = new VBox(8, budgetTitle, budgetProgressBar, budgetPctLabel);

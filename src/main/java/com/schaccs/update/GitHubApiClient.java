@@ -15,7 +15,7 @@ import java.util.regex.Pattern;
 public class GitHubApiClient {
 
     private static final String API_URL =
-        "https://api.github.com/repos/Thorium234/kikaifinTech/releases/latest";
+        "https://api.github.com/repos/sifunabramuel3-ui/HesabuDeskPro/releases/latest";
     private static final Duration TIMEOUT = Duration.ofSeconds(15);
 
     private final HttpClient client;
@@ -70,8 +70,9 @@ public class GitHubApiClient {
                     String assetName = extractString(obj, "name");
                     long size = extractLong(obj, "size");
                     String url = extractString(obj, "browser_download_url");
+                    String digest = extractString(obj, "digest");
                     if (!assetName.isEmpty()) {
-                        assets.add(new GitHubRelease.Asset(assetName, size, url));
+                        assets.add(new GitHubRelease.Asset(assetName, size, url, digest));
                     }
                 }
             }

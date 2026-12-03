@@ -225,9 +225,9 @@ public class MidTermEnrollmentView extends VBox implements MainLayout.Refreshabl
     private void showEditDialog(MidTermStudent enrollment) {
         Dialog<ButtonType> dialog = new Dialog<>();
         dialog.setTitle("Edit Mid-Term Enrollment");
-        dialog.setHeaderText(enrollment.getAdmissionNumber() + " â€” " + enrollment.getName());
+        dialog.setHeaderText(enrollment.getAdmissionNumber() + " - " + enrollment.getName());
 
-        Label studentLabel = new Label(enrollment.getAdmissionNumber() + " â€” " + enrollment.getName());
+        Label studentLabel = new Label(enrollment.getAdmissionNumber() + " - " + enrollment.getName());
         studentLabel.getStyleClass().add("pay-value");
 
         DatePicker datePicker = new DatePicker(enrollment.getDateJoined());

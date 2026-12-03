@@ -13,6 +13,9 @@ target/
 .project
 .classpath
 
+# Do not track extracted/duplicated source archives inside the repository.
+/HesabuDeskPro-main/
+
 # Logs and temporary files
 *.log
 run.log

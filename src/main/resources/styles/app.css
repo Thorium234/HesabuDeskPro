@@ -68,6 +68,13 @@
     -fx-background-color: #0E2F44;
 }
 
+.sidebar-footer {
+    -fx-background-color: #0E2F44;
+    -fx-border-color: rgba(255, 255, 255, 0.15);
+    -fx-border-width: 1 0 0 0;
+    -fx-padding: 6 0 0 0;
+}
+
 .sidebar-scroll .scroll-bar:vertical {
     -fx-pref-width: 6;
     -fx-background-color: transparent;
@@ -291,6 +298,12 @@
 
 .section-title {
     -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #0E2F44;
+}
+
+.help-section-title {
+    -fx-font-size: 14px;
     -fx-font-weight: bold;
     -fx-text-fill: #0E2F44;
 }

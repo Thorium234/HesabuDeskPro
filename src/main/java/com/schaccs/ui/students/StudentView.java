@@ -71,7 +71,7 @@ public class StudentView extends VBox implements MainLayout.Refreshable {
 
     private final TableView<Student> table = new TableView<>();
     private final FilteredList<Student> filtered;
-    private final SearchBar searchBar = new SearchBar("Search by name, admission no, classâ€¦");
+    private final SearchBar searchBar = new SearchBar("Search by name, admission number, or class...");
     private final TabPane tabPane = new TabPane();
     private final Tab listTab = new Tab("Students List");
     private final Tab formTab = new Tab("Add Student");
@@ -211,7 +211,7 @@ public class StudentView extends VBox implements MainLayout.Refreshable {
         cc.setHgrow(Priority.ALWAYS);
         grid.getColumnConstraints().addAll(cc, cc);
 
-        // Column 1 â€” Student details
+        // Column 1 - Student details
         grid.add(labeled("Admission No", admField), 0, 0);
         grid.add(labeled("Full Name", nameField), 0, 1);
         grid.add(labeled("Class", classBox), 0, 2);
@@ -219,7 +219,7 @@ public class StudentView extends VBox implements MainLayout.Refreshable {
         grid.add(labeled("Gender", genderBox), 0, 4);
         grid.add(labeled("Boarding Status", boardingBox), 0, 5);
 
-        // Column 2 â€” Contact & Parent/Guardian
+        // Column 2 - Contact & Parent/Guardian
         grid.add(labeled("Phone", phoneField), 1, 0);
         grid.add(labeled("Parent / Guardian Name", parentNameField), 1, 1);
 
@@ -228,7 +228,7 @@ public class StudentView extends VBox implements MainLayout.Refreshable {
                 labeled("Unit", durationUnitBox));
         durationRow.setAlignment(Pos.BOTTOM_LEFT);
 
-        // Column 1 (cont.) â€” Course tracking
+        // Column 1 (cont.) - Course tracking
         grid.add(labeled("Course Code (optional)", courseCodeField), 0, 6);
         grid.add(durationRow, 0, 7);
         grid.add(labeled("Enrollment Date", enrollmentDatePicker), 0, 8);
@@ -284,7 +284,7 @@ public class StudentView extends VBox implements MainLayout.Refreshable {
     }
 
     private void setupTable() {
-        TableColumn<Student, String> adm = new TableColumn<>("Adm No");
+        TableColumn<Student, String> adm = new TableColumn<>("Admission No.");
         adm.setCellValueFactory(c -> c.getValue().admissionNumberProperty());
         adm.setPrefWidth(100);
 
@@ -305,7 +305,7 @@ public class StudentView extends VBox implements MainLayout.Refreshable {
         phone.setCellValueFactory(c -> c.getValue().phoneProperty());
         phone.setPrefWidth(130);
 
-        TableColumn<Student, String> parentCol = new TableColumn<>("Parent/Guardian");
+        TableColumn<Student, String> parentCol = new TableColumn<>("Parent / Guardian");
         parentCol.setCellValueFactory(c -> c.getValue().parentNameProperty());
         parentCol.setPrefWidth(150);
 
@@ -535,7 +535,7 @@ public class StudentView extends VBox implements MainLayout.Refreshable {
             return;
         }
         String detail = selected.stream()
-                .map(s -> "â€¢ " + safe(s.getAdmissionNumber()) + " â€” " + safe(s.getName()))
+                .map(s -> "* " + safe(s.getAdmissionNumber()) + " - " + safe(s.getName()))
                 .collect(Collectors.joining("\n"));
         TypeToConfirmDialog dialog = new TypeToConfirmDialog(
                 "Delete Students",
@@ -586,8 +586,8 @@ public class StudentView extends VBox implements MainLayout.Refreshable {
             Map<String, BigDecimal> outstanding = service.outstandingByVotehead(s.getId());
             BigDecimal total = outstanding.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add);
             if (total.compareTo(BigDecimal.ZERO) > 0) {
-                preview.append("â€¢ ").append(safe(s.getAdmissionNumber()))
-                        .append(" â€” ").append(safe(s.getName()))
+                preview.append("* ").append(safe(s.getAdmissionNumber()))
+                        .append(" - ").append(safe(s.getName()))
                         .append(": ").append(outstanding.toString()).append('\n');
                 grandTotal = grandTotal.add(total);
             }
@@ -839,7 +839,7 @@ public class StudentView extends VBox implements MainLayout.Refreshable {
 
     /**
      * Ask which academic year the fees-balance workbook belongs to and, right
-     * after the year, the class this workbook covers â€” Form 1-6 or Grade 8-12,
+     * after the year, the class this workbook covers - Form 1-6 or Grade 8-12,
      * plus an optional stream. The class is optional: workbooks that carry one
      * sheet per class do not need it.
      */

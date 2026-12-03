@@ -1,101 +1,29 @@
-# HesabuDeskPro v1.0.1
+# Install HesabuDeskPro
 
-**Vendor:** Thor Technologies
+## For school staff
 
----
+Download the latest Windows installer from the official [HesabuDeskPro Releases page](https://github.com/sifunabramuel3-ui/HesabuDeskPro/releases). Use the file named `HesabuDeskPro_Setup_v...exe`; do not download an installer from an email attachment or an unofficial site.
 
-## For End Users: Installing HesabuDeskPro
+1. Double-click the installer and follow the on-screen prompts.
+2. Launch HesabuDeskPro from the desktop shortcut or Start menu.
+3. On the first launch, create the initial Administrator account. Use a unique username and a password of at least 12 characters.
+4. The Administrator creates a separate account for each staff member in **User Accounts** and assigns their role.
+5. On later launches, sign in with your own account.
 
-### System Requirements
+The installer includes the Java runtime. End users do not need to install Java or use a command prompt.
 
-- Windows 10 or later (64-bit)
-- 1 GB free disk space
-- 4 GB RAM
+The app's built-in updater checks the latest stable release on GitHub. Downloaded installers are checked against the release's SHA-256 digest before installation. If an update check cannot reach GitHub, continue using the current app and try again later.
 
-### How to Install
+For step-by-step help and common fixes, open [docs/USER_GUIDE.md](docs/USER_GUIDE.md). For installation issues requiring technical support, use [docs/DEVELOPER_HANDOVER.md](docs/DEVELOPER_HANDOVER.md).
 
-1. Get the file `HesabuDeskPro-Setup-1.0.1.exe` from the developer.
-2. **Double-click** it to launch the installer.
-3. Read the License Agreement and check **"I accept"**, then click **Install**.
-4. Choose where to install (or leave the default).
-5. Wait for the progress bar to finish.
-6. Click **Finish** â€” HesabuDeskPro is ready.
+## For developers
 
-That's it. No Java, no other dependencies needed.
+See the [Developer Handover](docs/DEVELOPER_HANDOVER.md) for JDK/Maven setup, build and test commands, CI/release behavior, backups, and diagnostics.
 
-On the first launch, create the required administrator account. The application requires this account before opening and asks you to sign in on later launches.
+For a local Windows package build, install JDK 25 LTS, Maven 3.9+, and Inno Setup 6, set `JAVA_HOME`, then run:
 
-### How to Launch
-
-- **Desktop shortcut:** Double-click the **HesabuDeskPro** icon.
-- **Start Menu:** Find **HesabuDeskPro** under **Thor Technologies**.
-
-### How to Uninstall
-
-Open **Settings > Apps > Installed apps**, search for **HesabuDeskPro**, click **Uninstall**.
-
----
-
-## For Developers: How to Build the Installer
-
-You only need to run **one script**. It produces a single `.exe` file you can share.
-
-### Prerequisites
-
-| Tool | Where to get it |
-|------|----------------|
-| **JDK 25 LTS+** | https://adoptium.net â€” install and set `JAVA_HOME` |
-| **Maven 3.9+** | https://maven.apache.org/download.cgi â€” add `bin/` to PATH |
-| **Inno Setup 6** | `winget install JRSoftware.InnoSetup` â€” or https://jrsoftware.org/isdl.php |
-
-Verify they are installed:
-
-```
-java -version
-mvn -version
-"C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /?
+```powershell
+.\build-installer.bat
 ```
 
-### Build the installer
-
-From the project root folder, run:
-
-```
-build-installer.bat
-```
-
-The script runs **8 stages**:
-
-1. **Verify** environment (JDK, Maven, Inno Setup)
-2. **Test** â€” full unit test suite
-3. **Package** â€” compile and produce `hesabudeskpro-1.0.13.jar` with dependencies
-4. **jlink** â€” create a custom JVM runtime (fixes "Failed to launch JVM")
-5. **Assemble input** â€” JARs + extracted JavaFX native DLLs
-6. **App image** â€” `jpackage --type app-image` produces the self-contained `HesabuDeskPro\` folder
-7. **Setup wizard** â€” Inno Setup wraps the app image into `HesabuDeskPro_Setup_v1.0.13.exe`
-   (classic wizard: EULA â†’ folder picker â†’ progress â†’ Completed Setup screen with a
-   checked **Launch HesabuDeskPro** box)
-8. **Checksums** â€” SHA-256 of EXE and portable ZIP
-
-### Output
-
-| File | Path | Purpose |
-|------|------|---------|
-| `HesabuDeskPro_Setup_v1.0.13.exe` | `target\installer-output\` | **Shareable native installer** |
-| `HesabuDeskPro-Portable-1.0.13.zip` | `target\dist\` | Portable package (no install) |
-
-Silent deployment: `HesabuDeskPro_Setup_v1.0.13.exe /VERYSILENT /NORESTART`
-
-### What the installer includes
-
-- Desktop shortcut named **HesabuDeskPro**
-- Start Menu entry under **Thor Technologies**
-- Appears in **Installed Apps** as **HesabuDeskPro** with the app icon
-- Custom **splash screen** on launch
-- Desktop and taskbar **icon**
-- Full **uninstall** support via Add/Remove Programs
-- Bundled Java runtime â€” no separate Java install needed
-
----
-
-**Thor Technologies**
+CI is the publishing source of truth: a successful push to `main` creates a versioned release with the installer, portable ZIP, and checksum files.

@@ -44,7 +44,7 @@ import java.util.stream.Collectors;
  * mistake is committed immediately when the dialog opens; rows that carry a
  * mistake (missing name or admission number, class not inferred, duplicate
  * admission number in file) are held in the Clean Data table. A held row is
- * committed automatically the moment its mistakes are cleared â€” either by
+ * committed automatically the moment its mistakes are cleared - either by
  * editing the details inline, or by unchecking it to skip it.
  */
 public class FeesBalanceImportReviewDialog extends Dialog<ButtonType> {
@@ -148,7 +148,7 @@ public class FeesBalanceImportReviewDialog extends Dialog<ButtonType> {
 
     /**
      * Batch panel for rows whose Form column could not be inferred: pick the
-     * class (Form 1-6 or Grade 8-12) and optionally a stream, then Apply â€”
+     * class (Form 1-6 or Grade 8-12) and optionally a stream, then Apply -
      * the matching held rows fill in and import automatically.
      */
     private VBox buildBatchContextPanel() {

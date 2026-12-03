@@ -35,7 +35,7 @@ import java.util.List;
 public class StudentTransitionView extends VBox implements MainLayout.Refreshable {
 
     private final StudentTransitionService service;
-    private final SearchBar searchBar = new SearchBar("Search by name, admission no, classâ€¦");
+    private final SearchBar searchBar = new SearchBar("Search by name, admission no, class...");
     private final ComboBox<AcademicTerm> termBox = new ComboBox<>();
     private final TableView<Student> table = new TableView<>();
     private final FilteredList<Student> filtered;
@@ -56,7 +56,7 @@ public class StudentTransitionView extends VBox implements MainLayout.Refreshabl
         heading.getStyleClass().add("section-title");
 
         Label sub = new Label("Move a student between Day and Boarding. Only the fee for the "
-                + "selected term is adjusted â€” previous terms keep their original billing.");
+                + "selected term is adjusted - previous terms keep their original billing.");
         sub.getStyleClass().add("muted");
         sub.setWrapText(true);
 
@@ -167,10 +167,10 @@ public class StudentTransitionView extends VBox implements MainLayout.Refreshabl
             for (StudentTransitionService.TransitionDelta d : deltas) {
                 if (d.delta().compareTo(BigDecimal.ZERO) > 0) {
                     message.append("+ ").append(CurrencyUtil.formatPlain(d.delta()))
-                            .append(" â€” ").append(d.name()).append("\n");
+                            .append(" - ").append(d.name()).append("\n");
                 } else {
                     message.append("- ").append(CurrencyUtil.formatPlain(d.delta().negate()))
-                            .append(" â€” ").append(d.name()).append(" (reduced)\n");
+                            .append(" - ").append(d.name()).append(" (reduced)\n");
                 }
             }
             message.append("\nNet change: ").append(CurrencyUtil.formatPlain(net)).append(" for ")

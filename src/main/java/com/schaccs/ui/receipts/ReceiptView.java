@@ -59,7 +59,7 @@ public class ReceiptView extends VBox implements MainLayout.Refreshable {
     private final StudentStore studentStore = StudentStore.getInstance();
     private final PdfExportService pdfExportService = new PdfExportService();
 
-    private final SearchBar searchBar = new SearchBar("Search student by admission no or nameâ€¦");
+    private final SearchBar searchBar = new SearchBar("Search student by admission no or name...");
     private final TableView<Student> studentTable = new TableView<>();
     private final FilteredList<Student> studentFilteredList;
     private final Label studentSummary = new Label("Select a student");
@@ -86,7 +86,7 @@ public class ReceiptView extends VBox implements MainLayout.Refreshable {
         studentFilteredList = new FilteredList<>(studentStore.getStudents(), s -> !s.isDeleted());
         studentTable.setItems(studentFilteredList);
 
-        Label heading = new Label("Receipting â€” Automatic & Manual Votehead Allocation");
+        Label heading = new Label("Receipting - Automatic & Manual Votehead Allocation");
         heading.getStyleClass().add("section-title");
         Label badge = new Label("Student Fee Collection Workspace");
         badge.getStyleClass().add("receipt-header-badge");
@@ -300,7 +300,7 @@ public class ReceiptView extends VBox implements MainLayout.Refreshable {
                 overrideHint.setText("Off by default. Toggle on to pin each amount to a specific votehead "
                         + "(must sum exactly to the payment amount).");
             } else {
-                overrideHint.setText("Manual override enabled â€” edit the Allocated column. Total must equal the payment amount.");
+                overrideHint.setText("Manual override enabled - edit the Allocated column. Total must equal the payment amount.");
             }
         });
     }
@@ -356,7 +356,7 @@ public class ReceiptView extends VBox implements MainLayout.Refreshable {
             return;
         }
         StudentFeeLedger ledger = studentStore.getLedger(s.getId());
-        studentSummary.setText(s.getAdmissionNumber() + " â€” " + s.getName() + " (" + s.getClassLabel() + ")");
+        studentSummary.setText(s.getAdmissionNumber() + " - " + s.getName() + " (" + s.getClassLabel() + ")");
         balanceLabel.setText("Outstanding balance: " + CurrencyUtil.format(ledger.getBalance())
                 + "  |  Charged: " + CurrencyUtil.format(ledger.getTotalCharged())
                 + "  |  Paid: " + CurrencyUtil.format(ledger.getTotalPaid())
@@ -460,7 +460,7 @@ public class ReceiptView extends VBox implements MainLayout.Refreshable {
         selectStudent(selected);
         studentTable.refresh();
 
-        PrintUtil.printText("Official Fee Receipt â€” " + receipt.getReceiptNumberDisplay(),
+        PrintUtil.printText("Official Fee Receipt - " + receipt.getReceiptNumberDisplay(),
                 ReceiptPrinter.format(receipt),
                 getScene() != null ? getScene().getWindow() : null);
     }
