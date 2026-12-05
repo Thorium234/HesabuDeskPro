@@ -6,11 +6,12 @@
 
     <groupId>com.thortech</groupId>
     <artifactId>hesabudeskpro</artifactId>
-    <version>1.3.0</version>
+    <version>${revision}</version>
     <name>HesabuDeskpro</name>
     <description>HesabuDeskpro Financial Management System</description>
 
     <properties>
+        <revision>1.3.0</revision>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.compiler.release>25</maven.compiler.release>
         <javafx.version>21.0.6</javafx.version>
@@ -134,10 +135,15 @@
                     <exclude>version.properties</exclude>
                 </excludes>
             </resource>
+            <resource>
+                <directory>docs/web</directory>
+                <targetPath>manual</targetPath>
+                <filtering>false</filtering>
+            </resource>
         </resources>
 
         <plugins>
-            <!-- Compile with Java 21, warn on unchecked operations -->
+            <!-- Compile with Java 25, warn on unchecked operations -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
@@ -313,7 +319,7 @@
                                     <goal>exec</goal>
                                 </goals>
                                 <configuration>
-                                    <!-- Use JAVA_HOME on the build machine. Ensure JAVA_HOME points to JDK 21+ with jpackage. -->
+                                    <!-- Use JAVA_HOME on the build machine. Ensure JAVA_HOME points to JDK 25+ with jpackage. -->
                                     <executable>${env.JAVA_HOME}\bin\jpackage.exe</executable>
                                     <workingDirectory>${project.build.directory}</workingDirectory>
                                     <arguments>

@@ -1,5 +1,6 @@
 package com.schaccs.service;
 
+import com.schaccs.AuthenticatedTestSession;
 import com.schaccs.config.AppConfig;
 import com.schaccs.config.CurrencyConfig;
 import com.schaccs.enums.AcademicTerm;
@@ -27,15 +28,19 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class StudentCohortLifecycleTest {
 
+    private AuthenticatedTestSession authenticatedTestSession;
+
     @BeforeEach
     void setUp() {
         PersistenceService.getInstance().clearAll();
-        AppConfig.getInstance().setCurrentUserRole("PRINCIPAL");
+        authenticatedTestSession = AuthenticatedTestSession.as(
+                "Test Principal", com.schaccs.enums.UserRole.PRINCIPAL);
     }
 
     @AfterEach
     void tearDown() {
         PersistenceService.getInstance().clearAll();
+        authenticatedTestSession.close();
     }
 
     private Student createStudent(String adm, int admissionYear, int duration) {

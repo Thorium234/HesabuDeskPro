@@ -41,7 +41,7 @@ public class AuditLogView extends VBox implements MainLayout.Refreshable {
 
         Label heading = new Label("Audit Log");
         heading.getStyleClass().add("section-title");
-        Label sub = new Label("Track all financial actions â€” creations, modifications, reversals, and deletions.");
+        Label sub = new Label("Track all financial actions - creations, modifications, reversals, and deletions.");
         sub.getStyleClass().add("muted");
 
         TableColumn<AuditLog, String> tsCol = new TableColumn<>("Timestamp");

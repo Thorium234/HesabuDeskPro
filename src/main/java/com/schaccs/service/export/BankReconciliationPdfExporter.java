@@ -106,7 +106,7 @@ public class BankReconciliationPdfExporter {
     // ---- drawing helpers (self-contained) ----
 
     private float drawSchoolHeader(PDPageContentStream content, SchoolProfile school, float width, float y) throws IOException {
-        String name = school != null ? school.getSchoolName() : "Friends School Kikai Boys Secondary School";
+        String name = school != null ? school.getSchoolName() : "School Finance Management";
         y = drawCentered(content, bold, nvl(name), 14f, y);
         y -= 16f;
         return y;

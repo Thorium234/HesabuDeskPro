@@ -1,5 +1,6 @@
 package com.schaccs.service;
 
+import com.schaccs.AuthenticatedTestSession;
 import com.schaccs.config.AppConfig;
 import com.schaccs.config.CurrencyConfig;
 import com.schaccs.enums.AcademicTerm;
@@ -36,8 +37,12 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class FeeReminderPipelineTest {
 
+    private AuthenticatedTestSession authenticatedTestSession;
+
     @BeforeEach
     void setUp() {
+        authenticatedTestSession = AuthenticatedTestSession.as(
+                "Test Bursar", com.schaccs.enums.UserRole.BURSAR);
         PersistenceService.getInstance().clearAll();
         AppConfig.getInstance().getSchoolProfile().setAcademicYear(2026);
     }
@@ -46,6 +51,7 @@ class FeeReminderPipelineTest {
     void tearDown() {
         PersistenceService.getInstance().clearAll();
         Database.getInstance().close();
+        authenticatedTestSession.close();
     }
 
     private void setupFeeStructure(BoardingStatus boarding, AcademicTerm term, String voteheadCode, String voteheadName, BigDecimal amount) {

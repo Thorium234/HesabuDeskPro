@@ -14,6 +14,7 @@ public record GitHubRelease(
     public record Asset(
         String name,
         long size,
-        String browserDownloadUrl
+        String browserDownloadUrl,
+        String digest
     ) {}
 }

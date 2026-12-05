@@ -1,5 +1,6 @@
 package com.schaccs.service;
 
+import com.schaccs.AuthenticatedTestSession;
 import com.schaccs.accounting.AccountingEngine;
 import com.schaccs.config.AppConfig;
 import com.schaccs.config.CurrencyConfig;
@@ -37,18 +38,21 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class ReportServiceTest {
 
+    private AuthenticatedTestSession authenticatedTestSession;
     private final AccountingEngine engine = new AccountingEngine();
     private final ReportService report = new ReportService();
 
     @BeforeEach
     void setUp() {
         PersistenceService.getInstance().clearAll();
-        AppConfig.getInstance().setCurrentUserRole("PRINCIPAL");
+        authenticatedTestSession = AuthenticatedTestSession.as(
+                "Test Principal", com.schaccs.enums.UserRole.PRINCIPAL);
     }
 
     @AfterEach
     void tearDown() {
         PersistenceService.getInstance().clearAll();
+        authenticatedTestSession.close();
     }
 
     private static BigDecimal amount(String v) {

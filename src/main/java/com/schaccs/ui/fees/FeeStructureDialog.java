@@ -62,7 +62,7 @@ public class FeeStructureDialog extends Stage {
             @Override
             public String toString(FeeStructure s) {
                 if (s == null) return "";
-                return s.getName() + " (" + s.getAcademicYear() + " Â· "
+                return s.getName() + " (" + s.getAcademicYear() + " | "
                         + s.getBoardingStatus().getDisplayName() + ")";
             }
 
@@ -93,7 +93,7 @@ public class FeeStructureDialog extends Stage {
 
         setupAmountTable();
 
-        Button copyBtn = new Button("Copy Term 1 â†’ All");
+        Button copyBtn = new Button("Copy Term 1 -> All");
         copyBtn.getStyleClass().add("secondary-button");
         copyBtn.setOnAction(e -> copyTerm1ToAll());
 

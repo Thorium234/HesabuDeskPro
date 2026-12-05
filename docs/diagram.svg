@@ -1,0 +1,271 @@
+<svg class="dark " xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1003.25 2350" width="1003.25" height="2350" id="mcf0a50__root" data-diagram-type="ascii">
+  <style data-mercat-style="universal">.mercat text{font-family:'Google Sans',Roboto,Arial,sans-serif;fill:var(--m-text);dominant-baseline:central}.mercat .m-node .m-shape{fill:var(--m-node-fill);stroke:var(--m-node-stroke);stroke-width:1.5px}.mercat .m-edge .m-path{fill:none;stroke:var(--m-line);stroke-width:1.5px}.mercat .m-note .m-shape{fill:var(--m-note-fill);stroke:var(--m-note-stroke);stroke-width:1px}.mercat .m-note .m-label{fill:var(--m-note-text)}.mercat .t-heading{font-size:14px;font-weight:600}.mercat .t-label{font-size:13px;font-weight:500}</style>
+  <style data-mercat-style="theme-light">#mcf0a50__root{--m-text:#183247;--m-line:#5a7182;--m-node-fill:#e9f2fb;--m-node-stroke:#4d7899;--m-heading:#174f70;--m-auth-fill:#e7f5ed;--m-auth-stroke:#39805c;--m-auth-heading:#21633e;--m-note-fill:#fff3d6;--m-note-stroke:#d99a2b;--m-note-text:#3e3420}</style>
+  <style data-mercat-style="theme-dark">#mcf0a50__root.dark{--m-text:#e3edf2;--m-line:#9cb4c3;--m-node-fill:#23394a;--m-node-stroke:#6e9cba;--m-heading:#a9d8f0;--m-auth-fill:#203e34;--m-auth-stroke:#6bb58a;--m-auth-heading:#a9e3bd;--m-note-fill:#51401e;--m-note-stroke:#d6a64c;--m-note-text:#f2e7cb}</style>
+  <style data-mercat-style="type">#mcf0a50__root .outer-box{fill:var(--m-node-fill);stroke:var(--m-node-stroke);stroke-width:1.75px}#mcf0a50__root .header-text{fill:var(--m-heading);font-size:14px;font-weight:700;white-space:pre}#mcf0a50__root .label-text{fill:var(--m-text);font-size:13px;font-weight:500;white-space:pre}#mcf0a50__root .arrow-line,#mcf0a50__root .bus-line{fill:none;stroke:var(--m-line);stroke-width:1.5px;stroke-linecap:round;stroke-linejoin:round}#mcf0a50__root .divider-line{fill:none;stroke:var(--m-node-stroke);stroke-width:1px;stroke-opacity:0.75}#mcf0a50__root .annotation-text{fill:var(--m-text);font-size:12px;font-weight:500;white-space:pre}#mcf0a50__root .auth-table{fill:var(--m-auth-fill);stroke:var(--m-auth-stroke);stroke-width:2px}#mcf0a50__root .auth-heading{fill:var(--m-auth-heading);font-weight:700}</style>
+  <style data-mercat-style="diagram">#mcf0a50__root text{font-family:Google Sans Mono, Roboto Mono, monospace}</style>
+  <g class="mercat mercat-ascii">
+    <defs>
+      <marker id="mcf0a50__mk-arrow" refX="9.45" refY="3.4" markerWidth="10.8" markerHeight="6.8" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+        <path d="M 0 0 L 10.8 3.4 L 0 6.8 Z" class="m-marker" fill="var(--m-line)" stroke="none"/>
+      </marker>
+    </defs>
+    <g class="m-node shape outer cluster" id="mcf0a50__node__n0" data-role="step">
+      <rect x="27.75" y="94.5" width="212.5" height="264" class="m-shape outer-box"/>
+      <line x1="27.75" y1="160.5" x2="240.25" y2="160.5" class="m-path divider-line"/>
+      <text x="129.75" y="127.5" class="m-label t-heading header-text" text-anchor="middle">students</text>
+      <text x="129.75" y="193.5" class="m-label t-label label-text" text-anchor="middle">PK id</text>
+      <text x="129.75" y="215.5" class="m-label t-label label-text" text-anchor="middle">UK admission_number</text>
+      <text x="129.75" y="237.5" class="m-label t-label label-text" text-anchor="middle">full_name</text>
+      <text x="129.75" y="259.5" class="m-label t-label label-text" text-anchor="middle">form_class</text>
+      <text x="129.75" y="281.5" class="m-label t-label label-text" text-anchor="middle">stream</text>
+      <text x="129.75" y="303.5" class="m-label t-label label-text" text-anchor="middle">boarding_status</text>
+      <text x="129.75" y="325.5" class="m-label t-label label-text" text-anchor="middle">status (ACTIVE/..)</text>
+    </g>
+    <g class="m-node shape outer cluster" id="mcf0a50__node__n1" data-role="step">
+      <rect x="384.75" y="94.5" width="246.5" height="286" class="m-shape outer-box"/>
+      <line x1="384.75" y1="160.5" x2="631.25" y2="160.5" class="m-path divider-line"/>
+      <text x="503.75" y="127.5" class="m-label t-heading header-text" text-anchor="middle">student_term_balances</text>
+      <text x="503.75" y="193.5" class="m-label t-label label-text" text-anchor="middle">PK id</text>
+      <text x="503.75" y="215.5" class="m-label t-label label-text" text-anchor="middle">FK student_id</text>
+      <text x="503.75" y="237.5" class="m-label t-label label-text" text-anchor="middle">FK votehead_id</text>
+      <text x="503.75" y="259.5" class="m-label t-label label-text" text-anchor="middle">academic_year</text>
+      <text x="503.75" y="281.5" class="m-label t-label label-text" text-anchor="middle">term (TERM_1..3)</text>
+      <text x="503.75" y="303.5" class="m-label t-label label-text" text-anchor="middle">billed_amount</text>
+      <text x="503.75" y="325.5" class="m-label t-label label-text" text-anchor="middle">paid_amount</text>
+      <text x="503.75" y="347.5" class="m-label t-label label-text" text-anchor="middle">outstanding_balance</text>
+    </g>
+    <g class="m-node shape outer cluster" id="mcf0a50__node__n2" data-role="step">
+      <rect x="27.75" y="446.5" width="212.5" height="286" class="m-shape outer-box"/>
+      <line x1="27.75" y1="512.5" x2="240.25" y2="512.5" class="m-path divider-line"/>
+      <text x="129.75" y="479.5" class="m-label t-heading header-text" text-anchor="middle">receipts</text>
+      <text x="129.75" y="545.5" class="m-label t-label label-text" text-anchor="middle">PK id</text>
+      <text x="129.75" y="567.5" class="m-label t-label label-text" text-anchor="middle">UK receipt_number</text>
+      <text x="129.75" y="589.5" class="m-label t-label label-text" text-anchor="middle">FK student_id</text>
+      <text x="129.75" y="611.5" class="m-label t-label label-text" text-anchor="middle">payment_date</text>
+      <text x="129.75" y="633.5" class="m-label t-label label-text" text-anchor="middle">total_amount</text>
+      <text x="129.75" y="655.5" class="m-label t-label label-text" text-anchor="middle">payment_mode</text>
+      <text x="129.75" y="677.5" class="m-label t-label label-text" text-anchor="middle">is_reversed</text>
+      <text x="129.75" y="699.5" class="m-label t-label label-text" text-anchor="middle">receipt_hash (SHA)</text>
+    </g>
+    <g class="m-node shape outer cluster" id="mcf0a50__node__n3" data-role="step">
+      <rect x="384.75" y="446.5" width="246.5" height="264" class="m-shape outer-box"/>
+      <line x1="384.75" y1="512.5" x2="631.25" y2="512.5" class="m-path divider-line"/>
+      <text x="503.75" y="479.5" class="m-label t-heading header-text" text-anchor="middle">receipt_lines</text>
+      <text x="503.75" y="545.5" class="m-label t-label label-text" text-anchor="middle">PK id</text>
+      <text x="503.75" y="567.5" class="m-label t-label label-text" text-anchor="middle">FK receipt_id</text>
+      <text x="503.75" y="589.5" class="m-label t-label label-text" text-anchor="middle">FK votehead_id</text>
+      <text x="503.75" y="611.5" class="m-label t-label label-text" text-anchor="middle">academic_year / term</text>
+      <text x="503.75" y="633.5" class="m-label t-label label-text" text-anchor="middle">outstanding_before</text>
+      <text x="503.75" y="655.5" class="m-label t-label label-text" text-anchor="middle">amount_applied</text>
+      <text x="503.75" y="677.5" class="m-label t-label label-text" text-anchor="middle">outstanding_after</text>
+    </g>
+    <g class="m-node shape outer cluster" id="mcf0a50__node__n4" data-role="step">
+      <rect x="27.75" y="820.5" width="212.5" height="242" class="m-shape outer-box"/>
+      <line x1="27.75" y1="886.5" x2="240.25" y2="886.5" class="m-path divider-line"/>
+      <text x="129.75" y="853.5" class="m-label t-heading header-text" text-anchor="middle">journal_entries</text>
+      <text x="129.75" y="919.5" class="m-label t-label label-text" text-anchor="middle">PK id</text>
+      <text x="129.75" y="941.5" class="m-label t-label label-text" text-anchor="middle">UK reference</text>
+      <text x="129.75" y="963.5" class="m-label t-label label-text" text-anchor="middle">entry_date</text>
+      <text x="129.75" y="985.5" class="m-label t-label label-text" text-anchor="middle">transaction_type</text>
+      <text x="129.75" y="1007.5" class="m-label t-label label-text" text-anchor="middle">previous_hash</text>
+      <text x="129.75" y="1029.5" class="m-label t-label label-text" text-anchor="middle">chain_hash (SHA)</text>
+    </g>
+    <g class="m-node shape outer cluster" id="mcf0a50__node__n5" data-role="step">
+      <rect x="384.75" y="820.5" width="246.5" height="242" class="m-shape outer-box"/>
+      <line x1="384.75" y1="886.5" x2="631.25" y2="886.5" class="m-path divider-line"/>
+      <text x="503.75" y="853.5" class="m-label t-heading header-text" text-anchor="middle">ledger_entries</text>
+      <text x="503.75" y="919.5" class="m-label t-label label-text" text-anchor="middle">PK id</text>
+      <text x="503.75" y="941.5" class="m-label t-label label-text" text-anchor="middle">FK journal_entry_id</text>
+      <text x="503.75" y="963.5" class="m-label t-label label-text" text-anchor="middle">FK account_id</text>
+      <text x="503.75" y="985.5" class="m-label t-label label-text" text-anchor="middle">debit_amount</text>
+      <text x="503.75" y="1007.5" class="m-label t-label label-text" text-anchor="middle">credit_amount</text>
+      <text x="503.75" y="1029.5" class="m-label t-label label-text" text-anchor="middle">votehead_code</text>
+    </g>
+    <g class="m-node shape outer cluster" id="mcf0a50__node__n6" data-role="step">
+      <rect x="775.75" y="820.5" width="212.5" height="242" class="m-shape outer-box"/>
+      <line x1="775.75" y1="886.5" x2="988.25" y2="886.5" class="m-path divider-line"/>
+      <text x="877.75" y="853.5" class="m-label t-heading header-text" text-anchor="middle">accounts</text>
+      <text x="877.75" y="919.5" class="m-label t-label label-text" text-anchor="middle">PK id</text>
+      <text x="877.75" y="941.5" class="m-label t-label label-text" text-anchor="middle">UK account_code</text>
+      <text x="877.75" y="963.5" class="m-label t-label label-text" text-anchor="middle">account_name</text>
+      <text x="877.75" y="985.5" class="m-label t-label label-text" text-anchor="middle">account_type</text>
+      <text x="877.75" y="1007.5" class="m-label t-label label-text" text-anchor="middle">normal_balance</text>
+      <text x="877.75" y="1029.5" class="m-label t-label label-text" text-anchor="middle">statement_category</text>
+    </g>
+    <g class="m-node shape outer cluster" id="mcf0a50__node__n7" data-role="step">
+      <rect x="27.75" y="1216.5" width="212.5" height="264" class="m-shape outer-box"/>
+      <line x1="27.75" y1="1282.5" x2="240.25" y2="1282.5" class="m-path divider-line"/>
+      <text x="129.75" y="1249.5" class="m-label t-heading header-text" text-anchor="middle">payment_vouchers</text>
+      <text x="129.75" y="1315.5" class="m-label t-label label-text" text-anchor="middle">PK id</text>
+      <text x="129.75" y="1337.5" class="m-label t-label label-text" text-anchor="middle">UK voucher_number</text>
+      <text x="129.75" y="1359.5" class="m-label t-label label-text" text-anchor="middle">FK commitment_id</text>
+      <text x="129.75" y="1381.5" class="m-label t-label label-text" text-anchor="middle">FK creditor_id</text>
+      <text x="129.75" y="1403.5" class="m-label t-label label-text" text-anchor="middle">votehead_code</text>
+      <text x="129.75" y="1425.5" class="m-label t-label label-text" text-anchor="middle">amount</text>
+      <text x="129.75" y="1447.5" class="m-label t-label label-text" text-anchor="middle">status</text>
+    </g>
+    <g class="m-node shape outer cluster" id="mcf0a50__node__n8" data-role="step">
+      <rect x="384.75" y="1216.5" width="246.5" height="242" class="m-shape outer-box"/>
+      <line x1="384.75" y1="1282.5" x2="631.25" y2="1282.5" class="m-path divider-line"/>
+      <text x="503.75" y="1249.5" class="m-label t-heading header-text" text-anchor="middle">payroll_runs</text>
+      <text x="503.75" y="1315.5" class="m-label t-label label-text" text-anchor="middle">PK id</text>
+      <text x="503.75" y="1337.5" class="m-label t-label label-text" text-anchor="middle">pay_period (YYYY-MM)</text>
+      <text x="503.75" y="1359.5" class="m-label t-label label-text" text-anchor="middle">status (DRAFT/POSTED)</text>
+      <text x="503.75" y="1381.5" class="m-label t-label label-text" text-anchor="middle">total_gross</text>
+      <text x="503.75" y="1403.5" class="m-label t-label label-text" text-anchor="middle">total_net_pay</text>
+      <text x="503.75" y="1425.5" class="m-label t-label label-text" text-anchor="middle">approved_by</text>
+    </g>
+    <g class="m-node shape outer cluster" id="mcf0a50__node__n9" data-role="step">
+      <rect x="775.75" y="1216.5" width="212.5" height="242" class="m-shape outer-box"/>
+      <line x1="775.75" y1="1282.5" x2="988.25" y2="1282.5" class="m-path divider-line"/>
+      <text x="877.75" y="1249.5" class="m-label t-heading header-text" text-anchor="middle">bank_reconciliations</text>
+      <text x="877.75" y="1315.5" class="m-label t-label label-text" text-anchor="middle">PK id</text>
+      <text x="877.75" y="1337.5" class="m-label t-label label-text" text-anchor="middle">FK bank_account_id</text>
+      <text x="877.75" y="1359.5" class="m-label t-label label-text" text-anchor="middle">statement_date</text>
+      <text x="877.75" y="1381.5" class="m-label t-label label-text" text-anchor="middle">statement_balance</text>
+      <text x="877.75" y="1403.5" class="m-label t-label label-text" text-anchor="middle">cashbook_balance</text>
+      <text x="877.75" y="1425.5" class="m-label t-label label-text" text-anchor="middle">status</text>
+    </g>
+    <g class="m-node shape outer cluster" id="mcf0a50__node__n10" data-role="step">
+      <rect x="384.75" y="1524.5" width="246.5" height="242" class="m-shape outer-box"/>
+      <line x1="384.75" y1="1568.5" x2="631.25" y2="1568.5" class="m-path divider-line"/>
+      <text x="503.75" y="1546.5" class="m-label t-heading header-text" text-anchor="middle">payroll_items</text>
+      <text x="503.75" y="1623.5" class="m-label t-label label-text" text-anchor="middle">PK id</text>
+      <text x="503.75" y="1645.5" class="m-label t-label label-text" text-anchor="middle">FK payroll_run_id</text>
+      <text x="503.75" y="1689.5" class="m-label t-label label-text" text-anchor="middle">FK employee_id</text>
+      <text x="503.75" y="1711.5" class="m-label t-label label-text" text-anchor="middle">gross_pay</text>
+      <text x="503.75" y="1733.5" class="m-label t-label label-text" text-anchor="middle">paye / nssf / shif</text>
+      <text x="503.75" y="1755.5" class="m-label t-label label-text" text-anchor="middle">housing_levy / net_pay</text>
+    </g>
+    <g class="m-node shape outer cluster" id="mcf0a50__node__n11" data-role="step">
+      <rect x="27.75" y="1568.5" width="212.5" height="220" class="m-shape outer-box"/>
+      <line x1="27.75" y1="1634.5" x2="240.25" y2="1634.5" class="m-path divider-line"/>
+      <text x="129.75" y="1601.5" class="m-label t-heading header-text" text-anchor="middle">commitments</text>
+      <text x="129.75" y="1667.5" class="m-label t-label label-text" text-anchor="middle">PK id</text>
+      <text x="129.75" y="1689.5" class="m-label t-label label-text" text-anchor="middle">FK lpo_id / contract</text>
+      <text x="129.75" y="1711.5" class="m-label t-label label-text" text-anchor="middle">votehead_code</text>
+      <text x="129.75" y="1733.5" class="m-label t-label label-text" text-anchor="middle">encumbered_amount</text>
+      <text x="129.75" y="1755.5" class="m-label t-label label-text" text-anchor="middle">liquidated_amount</text>
+    </g>
+    <g class="m-node shape outer cluster" id="mcf0a50__node__n12" data-role="step">
+      <rect x="27.75" y="1832.5" width="841.5" height="154" class="m-shape outer-box"/>
+      <text x="444.25" y="1865.5" class="m-label t-heading header-text" text-anchor="middle">CROSS-CUTTING GOVERNANCE &amp; PROCUREMENT TABLES</text>
+      <text x="444.25" y="1887.5" class="m-label t-heading header-text" text-anchor="middle">* audit_log (id, timestamp, username, action, entity_id, details)</text>
+      <text x="444.25" y="1909.5" class="m-label t-heading header-text" text-anchor="middle">* procurement_requests -&gt; tenders -&gt; tender_bids -&gt; tender_awards -&gt; contracts -&gt; milestones</text>
+      <text x="265.75" y="1931.5" class="m-label t-heading header-text" text-anchor="middle">* deleted_students (Recycle Bin soft-delete archive)</text>
+      <text x="665.25" y="1953.5" class="m-label t-heading header-text" text-anchor="middle">fiscal_years (OPEN / CLOSED locking)</text>
+    </g>
+    <g class="m-node shape outer cluster auth-node" id="mcf0a50__node__app_users" data-role="authentication">
+      <rect x="27.75" y="2018" width="841.5" height="250" class="m-shape auth-table"/>
+      <line x1="27.75" y1="2060" x2="869.25" y2="2060" class="m-path divider-line"/>
+      <text x="448.5" y="2039" class="m-label t-heading header-text auth-heading" text-anchor="middle">app_users - LOCAL AUTHENTICATION ACCOUNTS</text>
+      <text x="448.5" y="2080" class="m-label t-label label-text" text-anchor="middle">PK id</text>
+      <text x="448.5" y="2100" class="m-label t-label label-text" text-anchor="middle">UK username (case-insensitive)</text>
+      <text x="448.5" y="2120" class="m-label t-label label-text" text-anchor="middle">display_name</text>
+      <text x="448.5" y="2140" class="m-label t-label label-text" text-anchor="middle">role (ADMIN / PRINCIPAL / BURSAR / CLERK / VIEWER)</text>
+      <text x="448.5" y="2160" class="m-label t-label label-text" text-anchor="middle">password_salt (random per account)</text>
+      <text x="448.5" y="2180" class="m-label t-label label-text" text-anchor="middle">password_hash (PBKDF2-HMAC-SHA256)</text>
+      <text x="448.5" y="2200" class="m-label t-label label-text" text-anchor="middle">password_iterations</text>
+      <text x="448.5" y="2220" class="m-label t-label label-text" text-anchor="middle">initial_admin (single initial administrator)</text>
+      <text x="448.5" y="2240" class="m-label t-label label-text" text-anchor="middle">created_at</text>
+    </g>
+    <text x="448.5" y="2303" class="m-label annotation-text" text-anchor="middle">First launch creates the installation's initial Administrator; each staff member signs in with an individual account.</text>
+    <g class="m-edge" id="mcf0a50__edge__pt__pt__0" data-role="connector">
+      <line x1="15" y1="15" x2="856.5" y2="15" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="mcf0a50__edge__pt__pt__1" data-role="connector">
+      <line x1="15" y1="20" x2="856.5" y2="20" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="mcf0a50__edge__pt__pt__2" data-role="connector">
+      <line x1="15" y1="59" x2="856.5" y2="59" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="mcf0a50__edge__pt__pt__3" data-role="connector">
+      <line x1="15" y1="64" x2="856.5" y2="64" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="mcf0a50__edge__n0__n1__0" data-role="connector">
+      <line x1="240.25" y1="149.5" x2="383.4" y2="149.5" class="m-path arrow-line" marker-end="url(#mcf0a50__mk-arrow)"/>
+    </g>
+    <g class="m-edge" id="mcf0a50__edge__n2__n3__0" data-role="connector">
+      <line x1="240.25" y1="501.5" x2="383.4" y2="501.5" class="m-path arrow-line" marker-end="url(#mcf0a50__mk-arrow)"/>
+    </g>
+    <g class="m-edge" id="mcf0a50__edge__n4__n5__0" data-role="connector">
+      <line x1="240.25" y1="875.5" x2="383.4" y2="875.5" class="m-path arrow-line" marker-end="url(#mcf0a50__mk-arrow)"/>
+    </g>
+    <g class="m-edge" id="mcf0a50__edge__n5__n6__0" data-role="connector">
+      <line x1="631.25" y1="875.5" x2="774.4" y2="875.5" class="m-path arrow-line" marker-end="url(#mcf0a50__mk-arrow)"/>
+    </g>
+    <g class="m-edge" id="mcf0a50__edge__pt__pt__4" data-role="connector">
+      <line x1="125.5" y1="1161.5" x2="882" y2="1161.5" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="mcf0a50__edge__n0__n2__0" data-role="connector">
+      <line x1="134" y1="358.5" x2="134" y2="445.15" class="m-path arrow-line" marker-end="url(#mcf0a50__mk-arrow)"/>
+    </g>
+    <g class="m-edge" id="mcf0a50__edge__n2__n4__0" data-role="connector">
+      <line x1="134" y1="732.5" x2="134" y2="819.15" class="m-path arrow-line" marker-end="url(#mcf0a50__mk-arrow)"/>
+    </g>
+    <g class="m-edge" id="mcf0a50__edge__n4__a8__0" data-role="connector">
+      <line x1="125.5" y1="1062.5" x2="125.5" y2="1088.1" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="mcf0a50__edge__a8__n7__0" data-role="connector">
+      <line x1="125.5" y1="1102.9" x2="125.5" y2="1216.5" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="mcf0a50__edge__n7__n11__0" data-role="connector">
+      <line x1="134" y1="1480.5" x2="134" y2="1567.15" class="m-path arrow-line" marker-end="url(#mcf0a50__mk-arrow)"/>
+    </g>
+    <g class="m-edge" id="mcf0a50__edge__n12__pt__0" data-role="connector">
+      <line x1="499.5" y1="1942.5" x2="499.5" y2="1964.5" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="mcf0a50__edge__n3__n1__0" data-role="connector">
+      <line x1="508" y1="446.5" x2="508" y2="381.85" class="m-path arrow-line" marker-end="url(#mcf0a50__mk-arrow)"/>
+    </g>
+    <g class="m-edge" id="mcf0a50__edge__pt__n8__0" data-role="connector">
+      <line x1="508" y1="1161.5" x2="508" y2="1216.5" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="mcf0a50__edge__n8__n10__0" data-role="connector">
+      <line x1="508" y1="1458.5" x2="508" y2="1523.15" class="m-path arrow-line" marker-end="url(#mcf0a50__mk-arrow)"/>
+    </g>
+    <g class="m-edge" id="mcf0a50__edge__pt__n6__0" data-role="connector">
+      <line x1="882" y1="1084.5" x2="882" y2="1063.85" class="m-path arrow-line" marker-end="url(#mcf0a50__mk-arrow)"/>
+    </g>
+    <g class="m-edge" id="mcf0a50__edge__n6__n9__0" data-role="connector">
+      <line x1="882" y1="1062.5" x2="882" y2="1216.5" class="m-path bus-line"/>
+    </g>
+    <g class="m-node m-note" id="mcf0a50__note__a0" data-role="annotation">
+      <text x="274.25" y="39.5" class="m-label t-label annotation-text" text-anchor="start">SCHOOL FINANCE MANAGEMENT - CORE DATA MODEL</text>
+    </g>
+    <g class="m-node m-note" id="mcf0a50__note__a1" data-role="annotation">
+      <text x="299.75" y="105.5" class="m-label t-label annotation-text" text-anchor="start">1:N</text>
+    </g>
+    <g class="m-node m-note" id="mcf0a50__note__a2" data-role="annotation">
+      <text x="138.25" y="413.5" class="m-label t-label annotation-text" text-anchor="start">1:N</text>
+    </g>
+    <g class="m-node m-note" id="mcf0a50__note__a3" data-role="annotation">
+      <text x="520.75" y="435.5" class="m-label t-label annotation-text" text-anchor="start">Allocates (Waterfall)</text>
+    </g>
+    <g class="m-node m-note" id="mcf0a50__note__a4" data-role="annotation">
+      <text x="299.75" y="457.5" class="m-label t-label annotation-text" text-anchor="start">1:N</text>
+    </g>
+    <g class="m-node m-note" id="mcf0a50__note__a5" data-role="annotation">
+      <text x="138.25" y="787.5" class="m-label t-label annotation-text" text-anchor="start">Posts Balanced Journal (1:1)</text>
+    </g>
+    <g class="m-node m-note" id="mcf0a50__note__a6" data-role="annotation">
+      <text x="299.75" y="831.5" class="m-label t-label annotation-text" text-anchor="start">1:N</text>
+    </g>
+    <g class="m-node m-note" id="mcf0a50__note__a7" data-role="annotation">
+      <text x="690.75" y="831.5" class="m-label t-label annotation-text" text-anchor="start">N:1</text>
+    </g>
+    <g class="m-node m-note" id="mcf0a50__note__a8" data-role="annotation">
+      <text x="121.25" y="1095.5" class="m-label t-label annotation-text" text-anchor="start">^</text>
+    </g>
+    <g class="m-node m-note" id="mcf0a50__note__a9" data-role="annotation">
+      <text x="138.25" y="1139.5" class="m-label t-label annotation-text" text-anchor="start">Posts Expenditure &amp; Statutory Liabilities</text>
+    </g>
+    <g class="m-node m-note" id="mcf0a50__note__a10" data-role="annotation">
+      <text x="520.75" y="1491.5" class="m-label t-label annotation-text" text-anchor="start">1:N</text>
+    </g>
+    <g class="m-node m-note" id="mcf0a50__note__a11" data-role="annotation">
+      <text x="138.25" y="1535.5" class="m-label t-label annotation-text" text-anchor="start">Liquidates</text>
+    </g>
+  </g>
+</svg>

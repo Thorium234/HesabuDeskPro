@@ -1,5 +1,6 @@
 package com.schaccs.service.student;
 
+import com.schaccs.AuthenticatedTestSession;
 import com.schaccs.config.AppConfig;
 import com.schaccs.config.CurrencyConfig;
 import com.schaccs.enums.AcademicTerm;
@@ -28,6 +29,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class CohortReplayServiceTest {
 
+    private AuthenticatedTestSession authenticatedTestSession;
     private final FeeStructureStore feeStore = FeeStructureStore.getInstance();
     private final StudentTermBalanceStore balanceStore = StudentTermBalanceStore.getInstance();
     private final CohortReplayService replayService = new CohortReplayService();
@@ -35,12 +37,14 @@ class CohortReplayServiceTest {
     @BeforeEach
     void setUp() {
         PersistenceService.getInstance().clearAll();
-        AppConfig.getInstance().setCurrentUserRole("PRINCIPAL");
+        authenticatedTestSession = AuthenticatedTestSession.as(
+                "Test Principal", com.schaccs.enums.UserRole.PRINCIPAL);
     }
 
     @AfterEach
     void tearDown() {
         PersistenceService.getInstance().clearAll();
+        authenticatedTestSession.close();
     }
 
     private void addFeeStructure(int year, BigDecimal t1, BigDecimal t2, BigDecimal t3) {

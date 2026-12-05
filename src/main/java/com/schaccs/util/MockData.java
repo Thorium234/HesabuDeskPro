@@ -23,7 +23,7 @@ import com.schaccs.store.VoucherStore;
 import java.time.LocalDate;
 
 /**
- * Seeds Friends School Kikai Boys 2026 fee structure and sample students.
+ * Seeds a generic 2026 fee structure and sample school records.
  */
 public final class MockData {
 
@@ -42,10 +42,10 @@ public final class MockData {
 
     private static void sampleCreditors() {
         VoucherStore vs = VoucherStore.getInstance();
-        Creditor c1 = new Creditor("Kikai Hardware Suppliers", "0700111222");
+        Creditor c1 = new Creditor("Sample Hardware Supplier", "0700111222");
         c1.setDescription("RMI materials");
         vs.addCreditor(c1);
-        Creditor c2 = new Creditor("Chwele Bookshop", "0700333444");
+        Creditor c2 = new Creditor("Sample Bookshop", "0700333444");
         c2.setDescription("LT&T / stationery");
         vs.addCreditor(c2);
     }
@@ -190,7 +190,7 @@ public final class MockData {
         e1.setNssfNumber("NSSF001");
         e1.setShifNumber("SHIF001");
         e1.setBankName("KCB");
-        e1.setBankBranch("Kikai");
+        e1.setBankBranch("Main Branch");
         e1.setBankAccountNumber("1234567890");
         store.getEmployees().add(e1);
 
@@ -216,7 +216,7 @@ public final class MockData {
         e2.setNssfNumber("NSSF002");
         e2.setShifNumber("SHIF002");
         e2.setBankName("Equity");
-        e2.setBankBranch("Chwele");
+        e2.setBankBranch("Town Branch");
         e2.setBankAccountNumber("2345678901");
         store.getEmployees().add(e2);
 
@@ -241,7 +241,7 @@ public final class MockData {
         e3.setNssfNumber("NSSF003");
         e3.setShifNumber("SHIF003");
         e3.setBankName("KCB");
-        e3.setBankBranch("Kikai");
+        e3.setBankBranch("Main Branch");
         e3.setBankAccountNumber("3456789012");
         store.getEmployees().add(e3);
 

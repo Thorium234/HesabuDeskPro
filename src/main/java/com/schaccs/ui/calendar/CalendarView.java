@@ -281,24 +281,24 @@ public class CalendarView extends VBox implements MainLayout.Refreshable {
         } else {
             TermPeriod p = current.get();
             boolean active = service.periodFor(today).map(x -> x.getId().equals(p.getId())).orElse(false);
-            statusHeading.setText(active ? p.getTerm().getDisplayName() + " â€” In Session"
-                    : p.getTerm().getDisplayName() + " â€” Next Upcoming");
+            statusHeading.setText(active ? p.getTerm().getDisplayName() + " - In Session"
+                    : p.getTerm().getDisplayName() + " - Next Upcoming");
             statusDetail.setText(DateUtil.format(p.getFrom()) + " to " + DateUtil.format(p.getTo())
                     + (active ? " (" + service.daysRemaining(today) + " days remaining)"
                     : " (starts in " + service.daysRemaining(today) + " days)"));
             service.nextTermStart(today)
                     .ifPresentOrElse(n -> statusDetail.setText(statusDetail.getText()
-                            + " Â· Next term starts " + DateUtil.format(n)), () -> {});
+                            + " | Next term starts " + DateUtil.format(n)), () -> {});
         }
 
         AcademicCalendarService.RolloverPreview preview = service.overduePreview(today);
         overdueDetail.setText(preview.studentsOverdue() > 0
-                ? preview.studentsOverdue() + " student(s) past their term end â€” "
+                ? preview.studentsOverdue() + " student(s) past their term end - "
                         + CurrencyUtil.format(preview.totalUnpaid())
                         + " of unpaid fees will roll into arrears."
                 : "No student is past their term end. Arrears will roll automatically when a term ends.");
         lastRunDetail.setText(rolled.studentsRolled() > 0
-                ? "End-of-term transition applied automatically just now â€” "
+                ? "End-of-term transition applied automatically just now - "
                         + rolled.studentsRolled() + " student(s) moved, "
                         + CurrencyUtil.format(rolled.arrearsRolled())
                         + " carried into arrears, " + rolled.classPromotions() + " class(es) promoted."

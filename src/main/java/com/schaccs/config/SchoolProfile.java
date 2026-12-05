@@ -9,21 +9,21 @@ import java.util.LinkedHashSet;
 import java.util.Set;
 
 /**
- * School identity and banking details for Friends School Kikai Boys.
+ * School identity and banking details configured for this installation.
  */
 public final class SchoolProfile {
 
-    private String schoolName = "Friends School Kikai Boys Secondary School";
-    private String location = "P.O. Box 345-50202, Chwele";
-    private String ministry = "Republic of Kenya, Ministry of Education";
-    private String principal = "Mr. Kituyi S.A.";
-    private String bankName = "National Bank Bungoma Branch";
-    private String bankAccount = "0121054619700";
-    private String payBill = "7230546";
-    private String payBillAccount = "1260057495";
-    private String cashPolicy = "NO CASH WILL BE ACCEPTED EXCEPT BANK PAY IN SLIP BY THE SCHOOL PRINCIPAL - MR. KITUYI S.A.";
+    private String schoolName = "School Finance Management";
+    private String location = "";
+    private String ministry = "Ministry of Education";
+    private String principal = "";
+    private String bankName = "";
+    private String bankAccount = "";
+    private String payBill = "";
+    private String payBillAccount = "";
+    private String cashPolicy = "";
     private int academicYear = 2026;
-    private long nextReceiptNumber = 21571;
+    private long nextReceiptNumber = 1001;
     private long nextVoucherNumber = 1001;
     private boolean siblingDiscountEnabled = false;
     private BigDecimal siblingDiscountRate = CurrencyConfig.money("0.10");

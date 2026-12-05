@@ -81,6 +81,7 @@ class PersistenceCoreTest {
         assertNotNull(reloaded.getLogoPath());
         assertNotNull(reloaded.getStampPath());
         assertNotNull(reloaded.getSignaturePath());
-        assertEquals("PersistenceTester", AppConfig.getInstance().getCurrentUser());
+        assertEquals("ChangedUser", AppConfig.getInstance().getCurrentUser(),
+                "Loading school settings must not replace the authenticated session user.");
     }
 }

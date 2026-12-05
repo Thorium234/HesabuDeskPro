@@ -36,6 +36,6 @@ public class TopBar extends HBox {
 
     public void refreshUser() {
         AppConfig cfg = AppConfig.getInstance();
-        userLabel.setText(cfg.getCurrentUser() + "  Â·  AY " + cfg.getAcademicYear());
+        userLabel.setText(cfg.getCurrentUser() + " | AY " + cfg.getAcademicYear());
     }
 }

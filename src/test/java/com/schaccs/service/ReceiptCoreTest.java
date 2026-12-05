@@ -1,5 +1,6 @@
 package com.schaccs.service;
 
+import com.schaccs.AuthenticatedTestSession;
 import com.schaccs.accounting.ReceiptAllocationEngine;
 import com.schaccs.config.AppConfig;
 import com.schaccs.config.CurrencyConfig;
@@ -32,9 +33,13 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class ReceiptCoreTest {
 
+    private AuthenticatedTestSession authenticatedTestSession;
+
     @BeforeEach
     void setUp() {
         PersistenceService.getInstance().clearAll();
+        authenticatedTestSession = AuthenticatedTestSession.as(
+                "Test Bursar", com.schaccs.enums.UserRole.BURSAR);
         FeeStructureStore.getInstance().addVotehead(new Votehead("BOARD", "Boarding", AccountType.SCHOOL_FUND, 1));
         FeeStructureStore.getInstance().addVotehead(new Votehead("ACT", "Activity", AccountType.FSE_OPERATIONS, 2));
         AppConfig.getInstance().getSchoolProfile().setNextReceiptNumber(1000);
@@ -43,6 +48,7 @@ class ReceiptCoreTest {
     @AfterEach
     void tearDown() {
         PersistenceService.getInstance().clearAll();
+        authenticatedTestSession.close();
     }
 
     @Test

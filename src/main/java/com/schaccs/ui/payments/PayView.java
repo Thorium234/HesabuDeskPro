@@ -66,7 +66,7 @@ public class PayView extends VBox implements MainLayout.Refreshable {
 
     private final ComboBox<String> formBox = new ComboBox<>();
     private final ComboBox<String> streamBox = new ComboBox<>();
-    private final SearchBar searchBar = new SearchBar("Search by admission no, name or classâ€¦");
+    private final SearchBar searchBar = new SearchBar("Search by admission no, name or class...");
     private final TableView<Student> table = new TableView<>();
     private final FilteredList<Student> filtered;
 
@@ -472,7 +472,7 @@ public class PayView extends VBox implements MainLayout.Refreshable {
                 "Receipt No. " + receipt.getReceiptNumberDisplay() + " for "
                         + CurrencyUtil.format(receipt.getAmount()) + " posted successfully.");
 
-        boolean printed = PrintUtil.printText("Official Fee Receipt â€” " + receipt.getReceiptNumberDisplay(),
+        boolean printed = PrintUtil.printText("Official Fee Receipt - " + receipt.getReceiptNumberDisplay(),
                 ReceiptPrinter.format(receipt),
                 getScene() != null ? getScene().getWindow() : null);
         if (!printed) {

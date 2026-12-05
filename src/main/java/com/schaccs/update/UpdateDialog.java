@@ -111,6 +111,8 @@ public class UpdateDialog extends Dialog<ButtonType> {
         GitHubRelease.Asset asset = findInstallerAsset(release);
         if (asset == null) {
             statusLabel.setText("No installer asset found for this release.");
+            downloadButton.setDisable(false);
+            cancelButton.setDisable(false);
             return;
         }
 

@@ -3,7 +3,7 @@
 # =============================================================================
 # Architecture:
 #
-#   test ───────▶ build ───────▶ release (tags only)
+#   test ───────▶ build ───────▶ release (main pushes only)
 #
 #   test:    mvn clean test
 #   build:   package (mvn) + jlink (runtime) + jpackage (app-image)
@@ -36,7 +36,6 @@ name: Build HesabuDeskPro Installer
 on:
   push:
     branches: [ main ]
-    tags: [ 'v*' ]
   pull_request:
     branches: [ main ]
   workflow_dispatch:
@@ -51,10 +50,10 @@ on:
           - quick
 
 env:
-  JAVA_VERSION: 21
+  JAVA_VERSION: 25
   JAVA_DISTRIBUTION: temurin
   APP_NAME: HesabuDeskPro
-  APP_VERSION: 1.3.0
+  APP_VERSION: "1.3.${{ github.run_number }}"
   JAVAFX_VERSION: 21.0.6
   APP_VENDOR: Thor Technologies
   APP_MAIN_CLASS: com.schaccs.Launcher
@@ -80,7 +79,7 @@ jobs:
           cache: maven
 
       - name: Run tests
-        run: mvn clean test --batch-mode
+        run: mvn clean test --batch-mode "-Drevision=$env:APP_VERSION"
         timeout-minutes: 30
 
   # ===========================================================================
@@ -120,7 +119,7 @@ jobs:
 
       # ---- Step A: Package application JAR and copy dependencies -----------
       - name: Package application
-        run: mvn package -DskipTests --batch-mode
+        run: mvn package -DskipTests --batch-mode "-Drevision=$env:APP_VERSION"
         timeout-minutes: 15
 
       # ---- Step B: Prepare input directory for jpackage --------------------
@@ -278,26 +277,30 @@ jobs:
           retention-days: 90
 
   # ===========================================================================
-  # Job 3 — Create GitHub Release (tags only)
+  # Job 3 — Publish the successful main-branch build as a GitHub Release
   # ===========================================================================
   release:
     name: Create Release
     needs: build
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - name: Download all artifacts
         uses: actions/download-artifact@v4
+        with:
+          path: release-assets
 
       - name: Display artifacts
-        run: ls -laR HesabuDeskPro-*/
+        run: ls -laR release-assets/
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: HesabuDeskPro ${{ github.ref_name }}
+          tag_name: v${{ env.APP_VERSION }}
+          target_commitish: ${{ github.sha }}
+          name: HesabuDeskPro ${{ env.APP_VERSION }}
           body: |
-            ## HesabuDeskPro Financial System ${{ github.ref_name }}
+            ## HesabuDeskPro Financial System ${{ env.APP_VERSION }}
 
             ### Downloads
             - **Windows Portable (ZIP)**: HesabuDeskPro-Portable-*.zip — No install, no admin rights, most reliable
@@ -316,9 +319,9 @@ jobs:
             HesabuDeskPro_Setup_v*.exe /VERYSILENT /NORESTART
             ```
           files: |
-            HesabuDeskPro-Setup/*.exe
-            HesabuDeskPro-Portable/*.zip
-            HesabuDeskPro-Checksums/*.txt
-            HesabuDeskPro-Checksums/*.sha256
+            release-assets/HesabuDeskPro-Setup/*.exe
+            release-assets/HesabuDeskPro-Portable/*.zip
+            release-assets/HesabuDeskPro-Checksums/*.txt
+            release-assets/HesabuDeskPro-Checksums/*.sha256
           draft: false
           prerelease: false

@@ -1,5 +1,6 @@
 package com.schaccs.service.finance;
 
+import com.schaccs.AuthenticatedTestSession;
 import com.schaccs.accounting.DoubleEntryEngine;
 import com.schaccs.config.AppConfig;
 import com.schaccs.config.CurrencyConfig;
@@ -26,6 +27,7 @@ class FiscalYearServiceTest {
     private FiscalYearService service;
     private AccountStore accountStore;
     private LedgerStore ledgerStore;
+    private AuthenticatedTestSession authenticatedTestSession;
 
     @BeforeEach
     void setUp() {
@@ -35,7 +37,8 @@ class FiscalYearServiceTest {
         ledgerStore = LedgerStore.getInstance();
         ledgerStore.clear();
         service = new FiscalYearService(accountStore, ledgerStore, new DoubleEntryEngine());
-        AppConfig.getInstance().setCurrentUserRole("ADMIN");
+        authenticatedTestSession = AuthenticatedTestSession.as(
+                "Test Admin", com.schaccs.enums.UserRole.ADMIN);
     }
 
     @AfterEach
@@ -43,6 +46,7 @@ class FiscalYearServiceTest {
         PersistenceService.getInstance().clearAll();
         accountStore.clear();
         ledgerStore.clear();
+        authenticatedTestSession.close();
     }
 
     @Test

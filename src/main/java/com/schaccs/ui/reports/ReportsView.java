@@ -426,7 +426,7 @@ private final DatePicker trialToDate = new DatePicker(LocalDate.of(
         Button reverseBtn = new Button("Reverse Selected");
         reverseBtn.getStyleClass().add("danger-button");
         reverseBtn.setOnAction(e -> reverseReceipt());
-        Button reissueBtn = new Button("Reverse & Reissueâ€¦");
+        Button reissueBtn = new Button("Reverse & Reissue...");
         reissueBtn.getStyleClass().add("secondary-button");
         reissueBtn.setOnAction(e -> reverseAndReissue());
         Button verifyBtn = new Button("Verify Selected");
@@ -521,7 +521,7 @@ private final DatePicker trialToDate = new DatePicker(LocalDate.of(
         studentBox.setConverter(new javafx.util.StringConverter<>() {
             @Override
             public String toString(Student s) {
-                return s == null ? "" : s.getAdmissionNumber() + " â€” " + s.getName() + " (" + s.getClassLabel() + ")";
+                return s == null ? "" : s.getAdmissionNumber() + " - " + s.getName() + " (" + s.getClassLabel() + ")";
             }
 
             @Override

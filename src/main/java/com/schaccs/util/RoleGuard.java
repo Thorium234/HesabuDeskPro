@@ -23,17 +23,15 @@ public final class RoleGuard {
 
     private RoleGuard() {}
 
-    /**
-     * Development bypass for destructive-action gates. While the product is
-     * under active development, purge/reset/delete flows are open to every
-     * role so developers and testers are not blocked by role setup. Flip to
-     * {@code false} before the first production release.
-     */
-    static final boolean DEVELOPMENT_BYPASS = true;
-
     private static String currentRole() {
         String role = AppConfig.getInstance().getCurrentUserRole();
-        return role != null ? role.trim().toUpperCase() : "";
+        return role != null ? role.trim().toUpperCase(java.util.Locale.ROOT) : "";
+    }
+
+    private static void requireAuthenticated(String role) {
+        if (role.isBlank() || "UNAUTHENTICATED".equals(role)) {
+            throw new SecurityException("Sign in before performing this action.");
+        }
     }
 
     private static boolean isOneOf(String role, String... targets) {
@@ -49,6 +47,7 @@ public final class RoleGuard {
      */
     public static void requireNotReadOnly() {
         String role = currentRole();
+        requireAuthenticated(role);
         if (isOneOf(role, "VIEWER")) {
             throw new SecurityException("Your role (" + role
                     + ") does not have permission to modify data.");
@@ -58,16 +57,20 @@ public final class RoleGuard {
     /**
      * Requires PRINCIPAL or ADMIN. Use for destructive operations: system
      * purge, user management, fiscal year close, academic year promotion.
-     *
-     * <p>Relaxed for every role while {@link #DEVELOPMENT_BYPASS} is on.
      */
     public static void requireFullAccess() {
-        if (DEVELOPMENT_BYPASS) {
-            return;
-        }
         String role = currentRole();
+        requireAuthenticated(role);
         if (!isOneOf(role, "PRINCIPAL", "ADMIN")) {
             throw new SecurityException("Only a Principal or Administrator can perform this action. Your role: " + role);
+        }
+    }
+
+    public static void requireAdministrator() {
+        String role = currentRole();
+        requireAuthenticated(role);
+        if (!isOneOf(role, "ADMIN")) {
+            throw new SecurityException("Only an Administrator can manage user accounts. Your role: " + role);
         }
     }
 
@@ -78,6 +81,7 @@ public final class RoleGuard {
      */
     public static void requireFinanceAdmin() {
         String role = currentRole();
+        requireAuthenticated(role);
         if (!isOneOf(role, "BURSAR", "PRINCIPAL", "ADMIN")) {
             throw new SecurityException("A Bursar, Principal, or Administrator role is required for this action. Your role: " + role);
         }
@@ -90,6 +94,7 @@ public final class RoleGuard {
      */
     public static void requireDataEntry() {
         String role = currentRole();
+        requireAuthenticated(role);
         if (!isOneOf(role, "CLERK", "BURSAR", "PRINCIPAL", "ADMIN")) {
             throw new SecurityException("A Clerk or higher role is required for data entry. Your role: " + role);
         }

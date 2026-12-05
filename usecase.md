@@ -1,4 +1,4 @@
-To design a truly robust financial system for Friends School Kikai Boys, we have to look past the "happy path" and stress-test the system with real-world scenarios, administrative edge cases, and hard accounting rules.
+To design a robust school finance management system, we have to look past the "happy path" and stress-test it with realistic scenarios, administrative edge cases, and sound accounting rules.
 Here is an extensive breakdown of the exact user personas, real-world interactions, and tough questions HesabuDeskPro must answer.
 ------------------------------
 ## 1. The School Bursar (Daily Core Operations)

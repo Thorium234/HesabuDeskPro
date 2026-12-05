@@ -67,7 +67,6 @@ public class SettingsView extends VBox implements MainLayout.Refreshable {
     private final TextField payBillAcc = new TextField();
     private final TextField academicYear = new TextField();
     private final TextField nextReceipt = new TextField();
-    private final TextField currentUser = new TextField();
     private final TextArea cashPolicy = new TextArea();
     private final TextField logoPath = new TextField();
     private final TextField stampPath = new TextField();
@@ -129,8 +128,6 @@ public class SettingsView extends VBox implements MainLayout.Refreshable {
         grid.add(academicYear, 1, r++);
         grid.add(new Label("Next Receipt No"), 0, r);
         grid.add(nextReceipt, 1, r++);
-        grid.add(new Label("Current User"), 0, r);
-        grid.add(currentUser, 1, r++);
         grid.add(new Label("Cash Policy"), 0, r);
         cashPolicy.setPrefRowCount(3);
         cashPolicy.setWrapText(true);
@@ -325,7 +322,7 @@ public class SettingsView extends VBox implements MainLayout.Refreshable {
         Label sub = new Label("The main HesabuDeskpro database file holds all your data. In the portable/installed "
                 + "app it lives in a 'database' folder next to the application; in developer mode it lives "
                 + "under ~/.schaccs. Export it regularly to a safe place (flash drive, shared or cloud folder) "
-                + "so it can be restored if the computer fails â€” restoring is just replacing the database file "
+                + "so it can be restored if the computer fails - restoring is just replacing the database file "
                 + "in that folder with the exported one while HesabuDeskpro is closed.");
         sub.setWrapText(true);
         sub.getStyleClass().add("muted");
@@ -568,7 +565,6 @@ public class SettingsView extends VBox implements MainLayout.Refreshable {
         payBillAcc.setText(p.getPayBillAccount());
         academicYear.setText(String.valueOf(p.getAcademicYear()));
         nextReceipt.setText(String.valueOf(p.getNextReceiptNumber()));
-        currentUser.setText(AppConfig.getInstance().getCurrentUser());
         cashPolicy.setText(p.getCashPolicy());
         pdfStampToggle.setSelected(p.isPdfStampEnabled());
         logoPath.setText(p.getLogoPath() == null ? "" : p.getLogoPath());
@@ -870,7 +866,6 @@ public class SettingsView extends VBox implements MainLayout.Refreshable {
             p.setStampPath(stampPath.getText().trim().isEmpty() ? null : stampPath.getText().trim());
             p.setSignaturePath(signaturePath.getText().trim().isEmpty() ? null : signaturePath.getText().trim());
             savePaymentModes();
-            AppConfig.getInstance().setCurrentUser(currentUser.getText().trim());
             refreshReceiptBrandingMockup();
             PersistenceService.getInstance().saveAll();
             AlertUtil.info("Saved", "Settings updated and stored in "

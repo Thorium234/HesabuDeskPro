@@ -47,7 +47,7 @@ import java.util.stream.Collectors;
 /**
  * Persistent Clean Data: import rows that carried mistakes were held back
  * instead of being committed. Students are shown in an editable table that
- * explains exactly what is wrong and how to correct it â€” the wrong cells are
+ * explains exactly what is wrong and how to correct it - the wrong cells are
  * highlighted red and the "Errors & How to Fix" column describes the fix. The
  * moment a student's mistakes are cleared it is added to the student list and
  * leaves this table. Fees-balance rows keep their review dialog, and any row
@@ -114,7 +114,7 @@ public class CleanDataDialog extends Dialog<ButtonType> {
         toolbar.setAlignment(Pos.CENTER_LEFT);
 
         Label hint = new Label("The red cells hold the wrong information from the import. "
-                + "Double-click a red cell and type/choose the correct value â€” the \"Errors & How to Fix\" column "
+                + "Double-click a red cell and type/choose the correct value - the \"Errors & How to Fix\" column "
                 + "explains what is wrong and what to correct. The moment all mistakes are cleared, the student is "
                 + "added to the student list and leaves this table.");
         hint.getStyleClass().add("muted");
@@ -320,7 +320,7 @@ public class CleanDataDialog extends Dialog<ButtonType> {
                 getStyleClass().removeAll("import-error-text", "import-ok-text");
                 setTooltip(null);
                 if (empty || item == null || item.isBlank()) {
-                    setText(empty ? null : "OK â€” ready to import");
+                    setText(empty ? null : "OK - ready to import");
                     if (!empty) {
                         getStyleClass().add("import-ok-text");
                     }
@@ -448,7 +448,7 @@ public class CleanDataDialog extends Dialog<ButtonType> {
         if (messages != null && !messages.isEmpty()) {
             cell.getStyleClass().add("import-error-cell");
             cell.setTooltip(new Tooltip(messages.stream()
-                    .map(m -> m + "\nâ†’ " + fixHint(field, m))
+                    .map(m -> m + "\n-> " + fixHint(field, m))
                     .collect(Collectors.joining("\n"))));
         }
     }
@@ -500,19 +500,19 @@ public class CleanDataDialog extends Dialog<ButtonType> {
         }
         return byField.entrySet().stream()
                 .flatMap(e -> e.getValue().stream()
-                        .map(m -> m + " â†’ " + fixHint(e.getKey(), m)))
+                        .map(m -> m + " -> " + fixHint(e.getKey(), m)))
                 .distinct()
-                .collect(Collectors.joining(" â€¢ "));
+                .collect(Collectors.joining(" * "));
     }
 
     private String tooltipErrors(Student student) {
         Map<String, List<String>> byField = errorsByStudent.get(student);
         if (byField == null || byField.isEmpty()) {
-            return "This row is valid â€” it will be added to the student list.";
+            return "This row is valid - it will be added to the student list.";
         }
         return byField.entrySet().stream()
                 .flatMap(e -> e.getValue().stream()
-                        .map(m -> "â€¢ " + m + "\n  " + fixHint(e.getKey(), m)))
+                        .map(m -> "* " + m + "\n  " + fixHint(e.getKey(), m)))
                 .collect(Collectors.joining("\n"));
     }
 
@@ -529,11 +529,11 @@ public class CleanDataDialog extends Dialog<ButtonType> {
 
     private void updateStudentSummary() {
         if (stagedStudents.isEmpty()) {
-            studentSummary.setText("No student rows to clean â€” students fixed here are added to the student list.");
+            studentSummary.setText("No student rows to clean - students fixed here are added to the student list.");
         } else {
             studentSummary.setText(stagedStudents.size() + " student row(s) need fixing"
                     + (imported > 0 ? " (" + imported + " fixed and added to the student list)" : "")
-                    + ". Edit the red cells â€” each row is added to the student list the moment it validates.");
+                    + ". Edit the red cells - each row is added to the student list the moment it validates.");
         }
         studentSummary.setAlignment(Pos.CENTER_LEFT);
     }

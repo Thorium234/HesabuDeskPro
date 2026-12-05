@@ -1,5 +1,6 @@
 package com.schaccs.service;
 
+import com.schaccs.AuthenticatedTestSession;
 import com.schaccs.accounting.AccountingEngine;
 import com.schaccs.accounting.ReceiptAllocationEngine;
 import com.schaccs.config.AppConfig;
@@ -46,6 +47,8 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class ReceiptSystemAuditTest {
 
+    private AuthenticatedTestSession authenticatedTestSession;
+
     private static ReceiptService createTestReceiptService() {
         return new ReceiptService(
                 ReceiptStore.getInstance(), StudentStore.getInstance(), FeeStructureStore.getInstance(),
@@ -56,6 +59,8 @@ class ReceiptSystemAuditTest {
     @BeforeEach
     void setUp() {
         PersistenceService.getInstance().clearAll();
+        authenticatedTestSession = AuthenticatedTestSession.as(
+                "Test Bursar", com.schaccs.enums.UserRole.BURSAR);
         FeeStructureStore.getInstance().addVotehead(new Votehead("BOARD", "Boarding", AccountType.SCHOOL_FUND, 1));
         FeeStructureStore.getInstance().addVotehead(new Votehead("ACT", "Activity", AccountType.FSE_OPERATIONS, 2));
         FeeStructureStore.getInstance().addVotehead(new Votehead("TUITION", "Tuition", AccountType.TUITION_FEES, 3));
@@ -65,6 +70,7 @@ class ReceiptSystemAuditTest {
     @AfterEach
     void tearDown() {
         PersistenceService.getInstance().clearAll();
+        authenticatedTestSession.close();
     }
 
     private Student createTestStudent(String adm, BoardingStatus boarding) {

@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Offline user guide and developer handover for HesabuDeskPro.">
+  <title>HesabuDeskPro | Help Centre</title>
+  <link rel="stylesheet" href="site.css">
+  <script src="site.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="#top" aria-label="HesabuDeskPro Help Centre home">
+      <span class="brand-mark" aria-hidden="true">H</span>
+      <span>HesabuDeskPro <small>Help Centre</small></span>
+    </a>
+    <div class="header-actions">
+      <span class="offline-label"><span aria-hidden="true"></span> Available offline</span>
+      <button class="button button-quiet" id="theme-toggle" type="button" aria-label="Switch color theme">Dark mode</button>
+      <button class="button button-quiet print-button" type="button" onclick="window.print()">Print</button>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">School finance, made clearer</p>
+        <h1>Help when you need it.</h1>
+        <p class="hero-lede">Practical instructions for everyday school office tasks, account security, and keeping your HesabuDeskPro installation healthy.</p>
+        <label class="search-box">
+          <span class="sr-only">Search this guide</span>
+          <span aria-hidden="true">⌕</span>
+          <input id="guide-search" type="search" placeholder="Search payments, accounts, reports..." autocomplete="off">
+          <kbd>Ctrl K</kbd>
+        </label>
+      </div>
+      <div class="hero-card">
+        <span class="hero-icon" aria-hidden="true">✓</span>
+        <strong>Work safely</strong>
+        <p>Check details before saving financial transactions. If a result is uncertain, verify it before trying again.</p>
+      </div>
+    </section>
+
+    <div class="layout">
+      <nav class="side-nav" aria-label="Help topics">
+        <p class="nav-caption">IN THIS GUIDE</p>
+        <a href="#user-guide">User guide</a>
+        <a href="#first-launch">First launch &amp; sign-in</a>
+        <a href="#daily-tasks">Daily tasks</a>
+        <a href="#troubleshooting">Troubleshooting</a>
+        <a href="#protect-records">Protect school records</a>
+        <a href="#developer-guide">Developer handover</a>
+        <a href="#system-map">System modules</a>
+        <a href="#support">Support &amp; releases</a>
+      </nav>
+
+      <article class="guide-content">
+        <section class="guide-section" id="user-guide">
+          <p class="eyebrow">For school staff</p>
+          <h2>User guide</h2>
+          <p class="lead">You do not need Java or command-line tools to use the installed application. Sign in with your own account, open the relevant area from the sidebar, and follow the on-screen prompts.</p>
+        </section>
+
+        <section class="guide-section" id="first-launch">
+          <h2>First launch and sign-in</h2>
+          <div class="callout callout-info">
+            <strong>First account setup</strong>
+            <p>On a new installation, the first person to open HesabuDeskPro creates the installation's initial Administrator account. This setup is available only while no account exists. Choose a unique username and a password of at least 12 characters.</p>
+          </div>
+          <ol class="steps">
+            <li><span>1</span><div><strong>Create the initial administrator</strong><p>Enter the administrator's name, username, password, and password confirmation. The first account is assigned the Administrator role.</p></div></li>
+            <li><span>2</span><div><strong>Sign in on later launches</strong><p>Enter the username and password for your own account. Usernames are not case-sensitive; passwords are.</p></div></li>
+            <li><span>3</span><div><strong>Have the Administrator create staff accounts</strong><p>Open <b>User Accounts</b> and create an individual account for each staff member. Assign only the role needed for that person's work. Never share administrator credentials.</p></div></li>
+          </ol>
+          <h3>Available roles</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Role</th><th>Typical access</th></tr></thead>
+              <tbody>
+                <tr><td>Administrator</td><td>Manage user accounts and protected system administration.</td></tr>
+                <tr><td>Principal</td><td>Full access to protected school operations, approvals, and fiscal-year controls; user-account management remains Administrator-only.</td></tr>
+                <tr><td>Bursar</td><td>Financial operations, receipts, payments, vouchers, bank reconciliation, budgets, and payroll posting.</td></tr>
+                <tr><td>Clerk</td><td>Student and fee data entry and enrollment; not payment approvals or destructive actions.</td></tr>
+                <tr><td>Viewer</td><td>Read-only access where permitted.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="fine-print">Access is enforced by the application for protected operations. A role does not replace the school's approval procedures.</p>
+        </section>
+
+        <section class="guide-section" id="daily-tasks">
+          <h2>Daily tasks</h2>
+          <details class="topic" open>
+            <summary>Add or import students</summary>
+            <ol>
+              <li>Open <b>Students</b>, then choose <b>Add Student</b> to enter one record.</li>
+              <li>For a spreadsheet, download the provided template, fill in required values, then choose <b>Import CSV/XLSX</b>.</li>
+              <li>Review the preview before confirming. If rows are rejected, use the Errors column or <b>Clean Data</b> to find and correct them.</li>
+              <li>Use <b>Import Fees Balance</b> only for the existing-fees-balance workbook; verify its academic year and class first.</li>
+            </ol>
+          </details>
+          <details class="topic">
+            <summary>Set up fees</summary>
+            <ol>
+              <li>Confirm the academic year in Settings.</li>
+              <li>In <b>Fee Structure</b>, choose the year, class, boarding status, and term.</li>
+              <li>Review voteheads and amounts before saving; then confirm balances in Reports.</li>
+            </ol>
+          </details>
+          <details class="topic">
+            <summary>Receive a student payment</summary>
+            <ol>
+              <li>Open <b>Pay</b> or <b>Receipting</b>; confirm the student's name, admission number, and balance.</li>
+              <li>Enter the amount, payment method, reference, and date shown on the supporting evidence.</li>
+              <li>Review the allocation and save once. Print the receipt or find it later in Reports.</li>
+            </ol>
+            <p class="callout callout-warning"><strong>Unsure if it saved?</strong> Do not submit the payment again. Check the receipt list and Audit Log first.</p>
+          </details>
+          <details class="topic">
+            <summary>Record supplier commitments and vouchers</summary>
+            <ol>
+              <li>Confirm the supplier exists, then create the approved commitment in the relevant procurement workflow.</li>
+              <li>Open <b>Payment Vouchers</b> and record the commitment, votehead, and approved amount.</li>
+              <li>Record a payment against the commitment, then check the voucher and accounting report.</li>
+            </ol>
+          </details>
+          <details class="topic">
+            <summary>Run and export a report</summary>
+            <p>Open <b>Reports</b>, select a report, set the date range, academic year, and any relevant filters, then refresh. Check the period and filters before exporting or printing. If the trial balance does not balance, stop and ask an authorized administrator to investigate.</p>
+          </details>
+        </section>
+
+        <section class="guide-section" id="troubleshooting">
+          <h2>Troubleshooting</h2>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>What happened</th><th>What to check or do</th></tr></thead>
+              <tbody>
+                <tr><td>Sign-in rejected</td><td>Check username spelling and Caps Lock. Ask the Administrator to confirm your account; do not repeatedly guess passwords.</td></tr>
+                <tr><td>List or report is empty</td><td>Check the search text, dates, academic year, class, and filters. Clear filters and refresh.</td></tr>
+                <tr><td>Import rejected rows</td><td>Read the Errors column, correct required fields, duplicates, or date formats, then preview the import again.</td></tr>
+                <tr><td>Payment or receipt is missing</td><td>Check the receipt list and Audit Log. Do not enter it again until an authorized person confirms whether it posted.</td></tr>
+                <tr><td>Amount or allocation looks wrong</td><td>Do not try to repair it with another payment. Ask an authorized finance administrator to follow the correction process.</td></tr>
+                <tr><td>Application will not open</td><td>Restart once and record the exact message. Do not delete, rename, or replace the database.</td></tr>
+                <tr><td>Update check fails</td><td>Check internet access and try again later. Only install updates supplied through the application's verified release process.</td></tr>
+                <tr><td>Manual does not open</td><td>Confirm a default browser is installed. Open the local manual file from the application data folder if needed.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="callout callout-warning"><strong>Protect financial records</strong><p>If you suspect incorrect financial data, stop posting new transactions and contact the Administrator or Bursar. Never delete the database to fix a problem.</p></div>
+        </section>
+
+        <section class="guide-section" id="protect-records">
+          <h2>Protect school records</h2>
+          <ul class="check-list">
+            <li>Close the application normally; do not interrupt it while it is saving or migrating.</li>
+            <li>Keep backups in an approved restricted location and periodically verify that a copy can be restored.</li>
+            <li>Limit access to the computer and application data folder to authorized staff.</li>
+            <li>Do not send passwords, student data, bank credentials, or database files through public channels.</li>
+            <li>Use a separate account for every staff member and report suspected account misuse promptly.</li>
+          </ul>
+        </section>
+
+        <section class="guide-section" id="developer-guide">
+          <p class="eyebrow">For the person maintaining the application</p>
+          <h2>Developer handover</h2>
+          <p class="lead">HesabuDeskPro is a Java desktop application. School users should not need a JDK, Maven, or source-code access. Maintainers should work from the repository root containing <code>pom.xml</code>.</p>
+          <div class="info-grid">
+            <div class="info-card"><span>Runtime</span><strong>Java 25 LTS</strong><p>JavaFX 21 desktop UI</p></div>
+            <div class="info-card"><span>Build</span><strong>Maven</strong><p>Automated tests and packaging</p></div>
+            <div class="info-card"><span>Data</span><strong>SQLite</strong><p>Local database and versioned migrations</p></div>
+            <div class="info-card"><span>Security</span><strong>PBKDF2</strong><p>Salted password hashes and role checks</p></div>
+          </div>
+          <h3>Build and validate on Windows</h3>
+          <pre><code>java -version
+mvn -version
+mvn clean test
+mvn javafx:run</code></pre>
+          <p>Install JDK 25 and Maven first. Open the repository root in the IDE and allow Maven dependencies to finish importing. For the VS Code Java launcher, use <code>com.schaccs.MainApp</code>; do not run the JavaFX subclass with a bare Java command that omits JavaFX.</p>
+          <h3>Authentication implementation</h3>
+          <ul>
+            <li>Schema migration V33 creates the local <code>app_users</code> table.</li>
+            <li>The first-run flow can create exactly one initial Administrator account; later launches require sign-in.</li>
+            <li>Passwords are salted and hashed with PBKDF2-HMAC-SHA256 (600,000 iterations); plaintext passwords are not stored.</li>
+            <li>Usernames are unique without case sensitivity. Passwords must be at least 12 characters.</li>
+            <li>Administrator-managed roles are Principal, Bursar, Clerk, Administrator, and Viewer. Authorization checks are enforced in protected services.</li>
+            <li>Back up the database before recovery work; never reset accounts by inserting plaintext credentials or disabling role checks.</li>
+          </ul>
+          <h3>Release and update process</h3>
+          <p>The GitHub Actions workflow tests and builds Windows packages after pushes to <code>main</code>. A successful build is configured to publish an installer, portable ZIP, and checksum files as a stable release. The updater reads the latest stable release and checks the published SHA-256 asset digest before accepting the installer.</p>
+          <p>After a push, inspect the repository's Actions page and confirm the test, build, and release jobs completed successfully. Verify the release assets exist before expecting the in-app updater to find a new version.</p>
+          <h3>Data location and first-line diagnostics</h3>
+          <p>On Windows, the default database folder is <code>%APPDATA%\HesabuDeskPro\database</code>. A packaged application may use a writable <code>database</code> folder beside its executable instead. Confirm the actual path in the startup log before making a backup.</p>
+          <p>The startup log is <code>%USERPROFILE%\.hesabudeskpro\logs\startup.log</code>. The offline manual is copied to <code>%USERPROFILE%\.hesabudeskpro\manual\index.html</code> when opened from the application.</p>
+          <ul>
+            <li>Use <b>Settings</b> or startup logs to confirm the actual database directory for the machine.</li>
+            <li>Before recovery, close the app and preserve a complete copy of the database directory.</li>
+            <li>Use schema migrations for database changes and include migration upgrade tests.</li>
+            <li>For failed tests, inspect Maven output and <code>target/surefire-reports</code>; do not weaken financial or role assertions.</li>
+            <li>For updater failures, confirm a stable release exists, includes the Windows installer and SHA-256 digest, and has a version newer than the installed app.</li>
+            <li>Do not edit production SQLite tables directly; reproduce a problem against a backed-up copy and use application workflows or reviewed migrations.</li>
+          </ul>
+        </section>
+
+        <section class="guide-section" id="system-map">
+          <h2>System modules</h2>
+          <div class="module-grid">
+            <div><b>Students &amp; fees</b><span>Student records, class changes, enrollment, fee structures, balances, imports, and reminders.</span></div>
+            <div><b>Income &amp; payments</b><span>Payment entry, receipts, votehead allocation, receipt reprints, and audit history.</span></div>
+            <div><b>Finance</b><span>Accounts, double-entry ledger, vouchers, commitments, fiscal years, reports, and bank reconciliation.</span></div>
+            <div><b>Staff &amp; payroll</b><span>Employee records, salary configuration, payroll runs, statutory deductions, and payslips.</span></div>
+            <div><b>Procurement</b><span>Suppliers, purchase requests, tenders, bids, awards, contracts, and milestones.</span></div>
+            <div><b>Administration</b><span>Authentication, user roles, school settings, calendar, recycle bin, synchronization, and fixed assets.</span></div>
+          </div>
+          <p class="fine-print">The modules available to an account depend on its role and the installation's configuration.</p>
+        </section>
+
+        <section class="guide-section" id="support">
+          <h2>Support and releases</h2>
+          <p>When asking for support, provide the page name, date and time, the action you took, what you expected, and the exact message. Exclude passwords, personal student information, bank credentials, and database files.</p>
+          <p>For new installers and release notes, use <a href="https://github.com/sifunabramuel3-ui/HesabuDeskPro/releases">the official HesabuDeskPro release page</a>. Application usage and developer instructions in this Help Centre are included with the installation and available offline.</p>
+        </section>
+        <footer class="site-footer"><span>HesabuDeskPro Help Centre</span><span>Local documentation · Works offline</span></footer>
+      </article>
+    </div>
+  </main>
+</body>
+</html>
