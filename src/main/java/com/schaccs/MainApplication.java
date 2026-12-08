@@ -4,10 +4,12 @@ import com.schaccs.config.AppConfig;
 import com.schaccs.config.ThemeManager;
 import com.schaccs.repository.AppBootstrap;
 import com.schaccs.repository.Database;
+import com.schaccs.repository.PersistenceService;
 import com.schaccs.service.auth.AuthenticationService;
 import com.schaccs.service.auth.AuthenticationService.AuthenticatedUser;
 import com.schaccs.update.UpdateScheduler;
 import com.schaccs.update.UpdateService;
+import com.schaccs.util.AlertUtil;
 import com.schaccs.ui.auth.AuthenticationView;
 import com.schaccs.ui.dashboard.DashboardView;
 import com.schaccs.ui.dashboard.FeeReminderView;
@@ -174,6 +176,7 @@ public class MainApplication extends Application {
         layout.register(Sidebar.HELP, Sidebar.HELP, HelpView::new);
         layout.getSidebar().setNavigationVisible(
                 Sidebar.USERS, AppConfig.getInstance().getCurrentUserRole().equals("ADMIN"));
+        layout.setOnLogout(this::logout);
         layout.show(Sidebar.DASHBOARD);
         layout.setTop(null);
 
@@ -191,6 +194,33 @@ public class MainApplication extends Application {
         primaryStage.setHeight(800);
         primaryStage.setScene(scene);
         primaryStage.show();
+    }
+
+    /**
+     * Signs the current user out and returns to the sign-in screen. Data is saved first,
+     * background update checks are stopped, and the in-memory session is cleared. The
+     * database connection and application data stay loaded so the next sign-in is instant.
+     */
+    private void logout() {
+        if (!AlertUtil.confirm("Log Out",
+                "Are you sure you want to log out of HesabuDeskPro?")) {
+            return;
+        }
+        try {
+            PersistenceService.getInstance().saveAll();
+        } catch (Exception e) {
+            LOG.warning("Could not save application data during logout: " + e.getMessage());
+        }
+        if (updateScheduler != null) {
+            updateScheduler.stop();
+            updateScheduler = null;
+        }
+        AppConfig.getInstance().clearAuthenticatedUser();
+
+        showAuthentication(primaryStage);
+        primaryStage.setWidth(560);
+        primaryStage.setHeight(480);
+        primaryStage.centerOnScreen();
     }
 
     private Scene createScene(javafx.scene.Parent root, double width, double height) {
