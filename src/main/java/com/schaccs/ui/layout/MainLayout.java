@@ -98,6 +98,11 @@ public class MainLayout extends BorderPane {
         return false;
     }
 
+    /** Registers the action run when the user clicks Log Out in the sidebar. */
+    public void setOnLogout(Runnable onLogout) {
+        sidebar.setOnLogout(onLogout);
+    }
+
     public Sidebar getSidebar() {
         return sidebar;
     }

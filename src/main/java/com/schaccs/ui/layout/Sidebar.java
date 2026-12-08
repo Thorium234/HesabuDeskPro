@@ -48,6 +48,7 @@ public class Sidebar extends VBox {
 
     private final Map<String, Button> buttons = new LinkedHashMap<>();
     private Consumer<String> onNavigate;
+    private Runnable onLogout;
     private String active = DASHBOARD;
 
     public Sidebar() {
@@ -106,6 +107,24 @@ public class Sidebar extends VBox {
         footer.getStyleClass().add("sidebar-footer");
         addNav(footer, HELP, HELP, FontAwesomeSolid.QUESTION_CIRCLE);
 
+        AppConfig config = AppConfig.getInstance();
+        Label signedIn = new Label("Signed in as " + config.getCurrentUser()
+                + " (" + config.getCurrentUserRole() + ")");
+        signedIn.getStyleClass().add("sidebar-sub");
+        signedIn.setWrapText(true);
+        signedIn.setPadding(new Insets(8, 16, 2, 16));
+
+        Button logoutButton = new Button("Log Out");
+        logoutButton.setGraphic(new FontIcon(FontAwesomeSolid.SIGN_OUT_ALT));
+        logoutButton.getStyleClass().addAll("nav-button", "nav-button-logout");
+        logoutButton.setMaxWidth(Double.MAX_VALUE);
+        logoutButton.setOnAction(e -> {
+            if (onLogout != null) {
+                onLogout.run();
+            }
+        });
+        footer.getChildren().addAll(signedIn, logoutButton);
+
         Label version = new Label("Version " + loadVersion());
         version.getStyleClass().add("sidebar-sub");
         version.setPadding(new Insets(8, 16, 10, 16));
@@ -152,6 +171,10 @@ public class Sidebar extends VBox {
 
     public void setOnNavigate(Consumer<String> onNavigate) {
         this.onNavigate = onNavigate;
+    }
+
+    public void setOnLogout(Runnable onLogout) {
+        this.onLogout = onLogout;
     }
 
     public void setActive(String key) {

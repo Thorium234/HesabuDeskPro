@@ -764,3 +764,21 @@
 .theme-toggle .ikonli-font-icon {
     -fx-icon-size: 16;
 }
+
+/* --- Log Out button (added by logout feature) --- */
+.nav-button-logout {
+    -fx-text-fill: #F5B7B1;
+}
+
+.nav-button-logout .ikonli-font-icon {
+    -fx-icon-color: #F5B7B1;
+}
+
+.nav-button-logout:hover {
+    -fx-background-color: #C0392B;
+    -fx-text-fill: white;
+}
+
+.nav-button-logout:hover .ikonli-font-icon {
+    -fx-icon-color: white;
+}
