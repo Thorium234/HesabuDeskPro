@@ -54,6 +54,13 @@ public class FeeStructureDialog extends Stage {
         nameField.setPromptText("e.g. Boarding Fee Structure 2026");
         yearField.setText(String.valueOf(AppConfig.getInstance().getAcademicYear()));
         formClassBox.getItems().add("ALL");
+        com.schaccs.store.SchoolCustomStore customStore = com.schaccs.store.SchoolCustomStore.getInstance();
+        if (!customStore.getFormClasses().isEmpty()) {
+            customStore.getFormClasses().forEach(fc -> formClassBox.getItems().add(fc.getName()));
+        } else {
+            formClassBox.getItems().addAll("Form 1", "Form 2", "Form 3", "Form 4", "Form 5", "Form 6",
+                    "Grade 8", "Grade 9", "Grade 10", "Grade 11", "Grade 12");
+        }
         formClassBox.setValue("ALL");
         formClassBox.setEditable(true);
 

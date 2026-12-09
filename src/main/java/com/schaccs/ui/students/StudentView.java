@@ -82,6 +82,8 @@ public class StudentView extends VBox implements MainLayout.Refreshable {
     private final ComboBox<String> streamBox = new ComboBox<>();
     private final ComboBox<String> genderBox = new ComboBox<>();
     private final ComboBox<BoardingStatus> boardingBox = new ComboBox<>();
+    private final ComboBox<Integer> academicYearBox = new ComboBox<>();
+    private final ComboBox<StudentStatus> statusBox = new ComboBox<>();
     private final TextField phoneField = new TextField();
     private final TextField parentNameField = new TextField();
     private final Label feeStructureLabel = new Label();
@@ -178,6 +180,12 @@ public class StudentView extends VBox implements MainLayout.Refreshable {
         genderBox.setValue("Male");
         boardingBox.getItems().addAll(BoardingStatus.values());
         boardingBox.setValue(BoardingStatus.BOARDING);
+        int curYear = com.schaccs.config.AppConfig.getInstance().getAcademicYear();
+        academicYearBox.getItems().addAll(curYear - 1, curYear, curYear + 1);
+        academicYearBox.setEditable(true);
+        academicYearBox.setValue(curYear);
+        statusBox.getItems().addAll(StudentStatus.values());
+        statusBox.setValue(StudentStatus.ACTIVE);
 
         admField.setPromptText("Admission number (e.g. 2026/009)");
         nameField.setPromptText("Full name");
@@ -219,9 +227,11 @@ public class StudentView extends VBox implements MainLayout.Refreshable {
         grid.add(labeled("Gender", genderBox), 0, 4);
         grid.add(labeled("Boarding Status", boardingBox), 0, 5);
 
-        // Column 2 - Contact & Parent/Guardian
+        // Column 2 - Contact, Parent/Guardian & Lifecycle
         grid.add(labeled("Phone", phoneField), 1, 0);
         grid.add(labeled("Parent / Guardian Name", parentNameField), 1, 1);
+        grid.add(labeled("Academic Year", academicYearBox), 1, 2);
+        grid.add(labeled("Status", statusBox), 1, 3);
 
         HBox durationRow = new HBox(10,
                 labeled("Course Duration (amount)", durationValueField),
@@ -240,6 +250,8 @@ public class StudentView extends VBox implements MainLayout.Refreshable {
 
         feeStructureLabel.getStyleClass().add("muted");
         boardingBox.setOnAction(e -> updateFeeStructureLabel());
+        classBox.setOnAction(e -> updateFeeStructureLabel());
+        academicYearBox.setOnAction(e -> updateFeeStructureLabel());
         updateFeeStructureLabel();
 
         VBox card = new VBox(14, grid, feeStructureLabel, actions);
@@ -366,16 +378,29 @@ public class StudentView extends VBox implements MainLayout.Refreshable {
     private void updateFeeStructureLabel() {
         BoardingStatus bs = boardingBox.getValue();
         if (bs == null) return;
-        int year = com.schaccs.config.AppConfig.getInstance().getAcademicYear();
+        int year = resolveAcademicYear();
+        String cls = classBox.getValue();
         com.schaccs.store.FeeStructureStore fsStore = com.schaccs.store.FeeStructureStore.getInstance();
-        fsStore.findStructure(year, bs).ifPresentOrElse(
+        fsStore.findStructure(year, cls, bs).ifPresentOrElse(
                 fs -> {
                     java.math.BigDecimal termTotal = fs.totalForTerm(AcademicTerm.TERM_1);
                     feeStructureLabel.setText("Fee structure: " + fs.getName()
+                            + " (" + fs.getFormClass() + ")"
                             + " | Term 1 total: KES " + com.schaccs.util.CurrencyUtil.formatPlain(termTotal));
                 },
                 () -> feeStructureLabel.setText("No fee structure found for " + bs.getDisplayName() + " in " + year)
         );
+    }
+
+    private int resolveAcademicYear() {
+        Object val = academicYearBox.getValue();
+        if (val instanceof Integer i) return i;
+        if (val != null) {
+            try {
+                return Integer.parseInt(val.toString().trim());
+            } catch (NumberFormatException ignored) { }
+        }
+        return com.schaccs.config.AppConfig.getInstance().getAcademicYear();
     }
 
     private void clearForm() {
@@ -386,6 +411,8 @@ public class StudentView extends VBox implements MainLayout.Refreshable {
         streamBox.setValue(null);
         genderBox.setValue("Male");
         boardingBox.setValue(BoardingStatus.BOARDING);
+        academicYearBox.setValue(com.schaccs.config.AppConfig.getInstance().getAcademicYear());
+        statusBox.setValue(StudentStatus.ACTIVE);
         phoneField.clear();
         parentNameField.clear();
         courseCodeField.clear();
@@ -407,6 +434,9 @@ public class StudentView extends VBox implements MainLayout.Refreshable {
         streamBox.setValue(s.getStream());
         genderBox.setValue(s.getGender() != null ? s.getGender() : "Male");
         boardingBox.setValue(s.getBoardingStatus() != null ? s.getBoardingStatus() : BoardingStatus.BOARDING);
+        academicYearBox.setValue(s.getAcademicYear() != null
+                ? s.getAcademicYear() : com.schaccs.config.AppConfig.getInstance().getAcademicYear());
+        statusBox.setValue(s.getStatus() != null ? s.getStatus() : StudentStatus.ACTIVE);
         phoneField.setText(safe(s.getPhone()));
         parentNameField.setText(safe(s.getParentName()));
         courseCodeField.setText(safe(s.getCourseCode()));
@@ -472,8 +502,8 @@ public class StudentView extends VBox implements MainLayout.Refreshable {
         if (editing == null) {
             Student s = new Student(adm, name, formClass, stream, boarding, phone);
             s.setGender(gender);
-            s.setStatus(StudentStatus.ACTIVE);
-            s.setAcademicYear(com.schaccs.config.AppConfig.getInstance().getAcademicYear());
+            s.setStatus(statusBox.getValue() != null ? statusBox.getValue() : StudentStatus.ACTIVE);
+            s.setAcademicYear(resolveAcademicYear());
             s.setParentName(parentName);
             applyCourseFields(s);
             List<String> errors = studentService.addStudent(s);
@@ -493,6 +523,11 @@ public class StudentView extends VBox implements MainLayout.Refreshable {
             editing.setGender(gender);
             editing.setPhone(phone);
             editing.setParentName(parentName);
+            editing.setAcademicYear(resolveAcademicYear());
+            if (statusBox.getValue() != null) {
+                editing.setStatus(statusBox.getValue());
+                editing.setLifecycleStatus(statusBox.getValue().name());
+            }
             applyCourseFields(editing);
             if (previousStatus != boarding) {
                 StudentFeeLedger ledger = StudentStore.getInstance().getLedger(editing.getId());

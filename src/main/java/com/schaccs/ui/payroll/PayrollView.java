@@ -1,47 +1,62 @@
 package com.schaccs.ui.payroll;
 
 import com.schaccs.config.CurrencyConfig;
+import com.schaccs.enums.AccountType;
+import com.schaccs.model.payroll.Employee;
 import com.schaccs.model.payroll.PayrollItem;
 import com.schaccs.model.payroll.PayrollRun;
 import com.schaccs.service.Services;
+import com.schaccs.service.export.PdfExportService;
 import com.schaccs.service.payroll.PayrollService;
 import com.schaccs.ui.layout.MainLayout;
+import com.schaccs.util.FileDialogMemory;
+import com.schaccs.util.FileNamingUtil;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
+import javafx.scene.control.TextField;
+import javafx.scene.control.TextInputDialog;
 import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
+import javafx.stage.FileChooser;
 
+import java.io.File;
+import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.time.LocalDate;
 import java.time.Month;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
-/**
- * Payroll workspace. The workflow is:
- * 1. Generate a Draft run for a month/year.
- * 2. Approve the draft.
- * 3. Post the approved run to the General Ledger.
- * 4. Reverse a posted run to undo it.
- * Double-click a run (or press "View Items") to see each employee's line item.
- */
 public class PayrollView extends VBox implements MainLayout.Refreshable {
 
     private final PayrollService service;
+    private final PdfExportService pdfExportService = new PdfExportService();
     private final TabPane tabPane = new TabPane();
     private final TableView<PayrollRun> runsTable = new TableView<>();
     private final TableView<PayrollItem> itemsTable = new TableView<>();
+    private final Label overrunBanner = new Label();
+    private PayrollRun activeItemsRun;
 
     public PayrollView() {
         this(Services.getInstance().payroll());
@@ -56,15 +71,19 @@ public class PayrollView extends VBox implements MainLayout.Refreshable {
         title.getStyleClass().add("section-title");
 
         Label sub = new Label("Pick a month and year, generate the payroll (Draft), approve it, then post it "
-                + "to the General Ledger. Use Reverse to undo a posted run.");
+                + "to the General Ledger. Export payslips or bank remittance once posted.");
         sub.getStyleClass().add("muted");
         sub.setWrapText(true);
+
+        overrunBanner.setWrapText(true);
+        overrunBanner.setManaged(false);
+        overrunBanner.setVisible(false);
 
         tabPane.getTabs().addAll(createProcessingTab(), createItemsTab());
         tabPane.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
         VBox.setVgrow(tabPane, Priority.ALWAYS);
 
-        getChildren().addAll(title, sub, tabPane);
+        getChildren().addAll(title, sub, overrunBanner, tabPane);
     }
 
     private Tab createProcessingTab() {
@@ -90,6 +109,7 @@ public class PayrollView extends VBox implements MainLayout.Refreshable {
         periodBox.setAlignment(Pos.CENTER_LEFT);
 
         setupRunsTable();
+        runsTable.getSelectionModel().selectedItemProperty().addListener((obs, o, n) -> updateOverrunBanner(n));
 
         Button approveBtn = new Button("Approve Selected");
         approveBtn.getStyleClass().add("success-button");
@@ -114,12 +134,25 @@ public class PayrollView extends VBox implements MainLayout.Refreshable {
             try {
                 service.postPayroll(run.getId());
                 refresh();
+                updateOverrunBanner(run);
                 showAlert(Alert.AlertType.INFORMATION, "Posted",
                         "Payroll " + run.getRunNumber() + " posted to General Ledger.");
             } catch (Exception ex) {
                 showAlert(Alert.AlertType.ERROR, "Error", ex.getMessage());
             }
         });
+
+        Button authorizeOverrunBtn = new Button("Authorize Budget Overrun");
+        authorizeOverrunBtn.getStyleClass().add("secondary-button");
+        authorizeOverrunBtn.setOnAction(e -> authorizeBudgetOverrun());
+
+        Button remittanceBtn = new Button("Bank Remittance (CSV)");
+        remittanceBtn.getStyleClass().add("secondary-button");
+        remittanceBtn.setOnAction(e -> exportBankRemittance());
+
+        Button batchPayslipsBtn = new Button("Batch Payslips (PDF)");
+        batchPayslipsBtn.getStyleClass().add("secondary-button");
+        batchPayslipsBtn.setOnAction(e -> exportBatchPayslips());
 
         Button reverseBtn = new Button("Reverse");
         reverseBtn.getStyleClass().add("danger-button");
@@ -167,7 +200,8 @@ public class PayrollView extends VBox implements MainLayout.Refreshable {
             tabPane.getSelectionModel().select(1);
         });
 
-        FlowPane actions = new FlowPane(8, 8, approveBtn, postBtn, reverseBtn, recalcBtn, viewItemsBtn);
+        FlowPane actions = new FlowPane(8, 8, approveBtn, postBtn, authorizeOverrunBtn,
+                remittanceBtn, batchPayslipsBtn, reverseBtn, recalcBtn, viewItemsBtn);
         actions.setAlignment(Pos.CENTER_LEFT);
 
         VBox content = new VBox(12, periodBox, runsTable, actions);
@@ -181,11 +215,184 @@ public class PayrollView extends VBox implements MainLayout.Refreshable {
     private Tab createItemsTab() {
         Tab tab = new Tab("Payroll Items");
         setupItemsTable();
-        VBox box = new VBox(12, itemsTable);
+
+        Button unpaidLeaveBtn = new Button("Set Unpaid Leave Days");
+        unpaidLeaveBtn.getStyleClass().add("secondary-button");
+        unpaidLeaveBtn.setOnAction(e -> setUnpaidLeaveForSelected());
+
+        Button payslipBtn = new Button("Export Payslip (PDF)");
+        payslipBtn.getStyleClass().add("primary-button");
+        payslipBtn.setOnAction(e -> exportSinglePayslip());
+
+        HBox itemActions = new HBox(10, unpaidLeaveBtn, payslipBtn);
+        itemActions.setAlignment(Pos.CENTER_LEFT);
+
+        VBox box = new VBox(12, itemsTable, itemActions);
         box.setPadding(new Insets(12));
         VBox.setVgrow(itemsTable, Priority.ALWAYS);
         tab.setContent(box);
         return tab;
+    }
+
+    private void updateOverrunBanner(PayrollRun run) {
+        if (run != null && run.isBudgetOverrun() && !run.isBudgetAuthorized()) {
+            overrunBanner.setText("PE Budget Overrun: Gross payroll (" + CurrencyConfig.format(run.getTotalGrossPay())
+                    + ") exceeds PE votehead balance (" + CurrencyConfig.format(run.getPeAvailableBalance())
+                    + ") by " + CurrencyConfig.format(run.getOverrunVariance())
+                    + ". Click 'Authorize Budget Overrun' before generating bank remittance.");
+            overrunBanner.setStyle("-fx-background-color: #fef3c7; -fx-text-fill: #92400e; -fx-padding: 8 12; -fx-background-radius: 6;");
+            overrunBanner.setManaged(true);
+            overrunBanner.setVisible(true);
+        } else {
+            overrunBanner.setManaged(false);
+            overrunBanner.setVisible(false);
+        }
+    }
+
+    private void authorizeBudgetOverrun() {
+        PayrollRun run = selectedRun();
+        if (run == null) return;
+        service.checkBudgetOverrun(run.getId());
+        if (!run.isBudgetOverrun()) {
+            showAlert(Alert.AlertType.INFORMATION, "No Overrun", "This payroll run is within the PE votehead budget.");
+            return;
+        }
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setTitle("Inter-Votehead Authorization");
+        dialog.setHeaderText("Authorize PE budget overrun of " + CurrencyConfig.format(run.getOverrunVariance()));
+
+        ComboBox<AccountType> sourceBox = new ComboBox<>();
+        sourceBox.getItems().addAll(AccountType.SCHOOL_FUND, AccountType.TUITION_FEES, AccountType.BOARDING_FEES, AccountType.OTHER_INCOME);
+        sourceBox.setValue(AccountType.SCHOOL_FUND);
+
+        TextField amountField = new TextField(run.getOverrunVariance().toPlainString());
+        TextField noteField = new TextField("BOM approved inter-votehead transfer for " + run.getPeriodLabel());
+
+        GridPane grid = new GridPane();
+        grid.setHgap(10);
+        grid.setVgap(8);
+        grid.setPadding(new Insets(12));
+        grid.add(new Label("Source Account:"), 0, 0);
+        grid.add(sourceBox, 1, 0);
+        grid.add(new Label("Amount (KES):"), 0, 1);
+        grid.add(amountField, 1, 1);
+        grid.add(new Label("Authorization Note:"), 0, 2);
+        grid.add(noteField, 1, 2);
+
+        dialog.getDialogPane().setContent(grid);
+        ButtonType okBtn = new ButtonType("Authorize", ButtonBar.ButtonData.OK_DONE);
+        dialog.getDialogPane().getButtonTypes().addAll(okBtn, ButtonType.CANCEL);
+
+        dialog.showAndWait().ifPresent(btn -> {
+            if (btn == okBtn) {
+                try {
+                    BigDecimal amt = CurrencyConfig.money(amountField.getText().trim());
+                    String jId = service.authorizeBudgetOverrun(run.getId(), sourceBox.getValue(), amt, noteField.getText());
+                    refresh();
+                    updateOverrunBanner(run);
+                    showAlert(Alert.AlertType.INFORMATION, "Authorized",
+                            "Inter-Votehead Authorization logged (Journal ID: " + jId + ").");
+                } catch (Exception ex) {
+                    showAlert(Alert.AlertType.ERROR, "Authorization Failed", ex.getMessage());
+                }
+            }
+        });
+    }
+
+    private void exportBankRemittance() {
+        PayrollRun run = selectedRun();
+        if (run == null) return;
+        try {
+            String csv = service.generateBankRemittance(run.getId());
+            FileChooser chooser = new FileChooser();
+            FileDialogMemory.applyTo(chooser);
+            chooser.setTitle("Save Bank Remittance CSV");
+            chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("CSV files", "*.csv"));
+            chooser.setInitialFileName(FileNamingUtil.suggest("remittance-" + run.getRunNumber() + ".csv"));
+            File file = chooser.showSaveDialog(getScene() != null ? getScene().getWindow() : null);
+            if (file == null) return;
+            FileDialogMemory.remember(file);
+            Files.writeString(file.toPath(), csv, StandardCharsets.UTF_8);
+            showAlert(Alert.AlertType.INFORMATION, "Exported", "Bank remittance saved to:\n" + file.getAbsolutePath());
+        } catch (Exception ex) {
+            showAlert(Alert.AlertType.ERROR, "Remittance Blocked", ex.getMessage());
+        }
+    }
+
+    private void exportBatchPayslips() {
+        PayrollRun run = selectedRun();
+        if (run == null) return;
+        List<PayrollItem> items = service.findItemsByRunId(run.getId());
+        if (items.isEmpty()) {
+            showAlert(Alert.AlertType.WARNING, "No Items", "No payroll items found in this run.");
+            return;
+        }
+        FileChooser chooser = new FileChooser();
+        FileDialogMemory.applyTo(chooser);
+        chooser.setTitle("Export Batch Payslips PDF");
+        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("PDF files", "*.pdf"));
+        chooser.setInitialFileName(FileNamingUtil.suggest("payslips-" + run.getRunNumber() + ".pdf"));
+        File file = chooser.showSaveDialog(getScene() != null ? getScene().getWindow() : null);
+        if (file == null) return;
+        FileDialogMemory.remember(file);
+        try {
+            Map<String, Employee> empMap = Services.getInstance().employee().getStore().getEmployees().stream()
+                    .collect(Collectors.toMap(Employee::getId, Function.identity(), (a, b) -> a));
+            pdfExportService.exportPayslipsBatch(file.toPath(), run, items, empMap);
+            showAlert(Alert.AlertType.INFORMATION, "Exported",
+                    "Generated " + items.size() + " payslip(s) to:\n" + file.getAbsolutePath());
+        } catch (Exception ex) {
+            showAlert(Alert.AlertType.ERROR, "Export Failed", ex.getMessage());
+        }
+    }
+
+    private void setUnpaidLeaveForSelected() {
+        if (activeItemsRun == null) return;
+        PayrollItem item = itemsTable.getSelectionModel().getSelectedItem();
+        if (item == null) {
+            showAlert(Alert.AlertType.WARNING, "No Selection", "Select an employee row first.");
+            return;
+        }
+        TextInputDialog dialog = new TextInputDialog(
+                item.getUnpaidLeaveDays() != null ? item.getUnpaidLeaveDays().toPlainString() : "0");
+        dialog.setTitle("Unpaid Leave Adjustment");
+        dialog.setHeaderText("Set unpaid leave days for " + item.getEmployeeName());
+        dialog.setContentText("Days (0 to clear):");
+        Optional<String> res = dialog.showAndWait();
+        if (res.isEmpty()) return;
+        try {
+            BigDecimal days = new BigDecimal(res.get().trim());
+            service.applyUnpaidLeave(activeItemsRun.getId(), item.getEmployeeId(), days);
+            loadItems(activeItemsRun);
+            refresh();
+        } catch (Exception ex) {
+            showAlert(Alert.AlertType.ERROR, "Adjustment Failed", ex.getMessage());
+        }
+    }
+
+    private void exportSinglePayslip() {
+        if (activeItemsRun == null) return;
+        PayrollItem item = itemsTable.getSelectionModel().getSelectedItem();
+        if (item == null) {
+            showAlert(Alert.AlertType.WARNING, "No Selection", "Select an employee row first.");
+            return;
+        }
+        FileChooser chooser = new FileChooser();
+        FileDialogMemory.applyTo(chooser);
+        chooser.setTitle("Export Payslip PDF");
+        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("PDF files", "*.pdf"));
+        chooser.setInitialFileName(FileNamingUtil.suggest(
+                "payslip-" + item.getEmployeeNumber() + "-" + activeItemsRun.getRunNumber() + ".pdf"));
+        File file = chooser.showSaveDialog(getScene() != null ? getScene().getWindow() : null);
+        if (file == null) return;
+        FileDialogMemory.remember(file);
+        try {
+            Employee emp = Services.getInstance().employee().findById(item.getEmployeeId()).orElse(null);
+            pdfExportService.exportPayslip(file.toPath(), activeItemsRun, item, emp);
+            showAlert(Alert.AlertType.INFORMATION, "Exported", "Payslip saved to:\n" + file.getAbsolutePath());
+        } catch (Exception ex) {
+            showAlert(Alert.AlertType.ERROR, "Export Failed", ex.getMessage());
+        }
     }
 
     private void setupRunsTable() {
@@ -245,50 +452,54 @@ public class PayrollView extends VBox implements MainLayout.Refreshable {
     private void setupItemsTable() {
         TableColumn<PayrollItem, String> empNoCol = new TableColumn<>("Emp #");
         empNoCol.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getEmployeeNumber()));
-        empNoCol.setPrefWidth(90);
+        empNoCol.setPrefWidth(85);
 
         TableColumn<PayrollItem, String> nameCol = new TableColumn<>("Employee");
         nameCol.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getEmployeeName()));
-        nameCol.setPrefWidth(160);
+        nameCol.setPrefWidth(150);
 
         TableColumn<PayrollItem, String> deptCol = new TableColumn<>("Department");
         deptCol.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getDepartment()));
-        deptCol.setPrefWidth(120);
+        deptCol.setPrefWidth(110);
 
         TableColumn<PayrollItem, String> basicCol = new TableColumn<>("Basic Salary");
         basicCol.setCellValueFactory(d -> new SimpleStringProperty(CurrencyConfig.format(d.getValue().getBasicSalary())));
-        basicCol.setPrefWidth(120);
+        basicCol.setPrefWidth(115);
 
         TableColumn<PayrollItem, String> allowancesCol = new TableColumn<>("Allowances");
         allowancesCol.setCellValueFactory(d -> new SimpleStringProperty(CurrencyConfig.format(d.getValue().getTotalAllowances())));
-        allowancesCol.setPrefWidth(120);
+        allowancesCol.setPrefWidth(110);
 
         TableColumn<PayrollItem, String> grossCol = new TableColumn<>("Gross Pay");
         grossCol.setCellValueFactory(d -> new SimpleStringProperty(CurrencyConfig.format(d.getValue().getGrossPay())));
-        grossCol.setPrefWidth(120);
+        grossCol.setPrefWidth(115);
 
         TableColumn<PayrollItem, String> payeCol = new TableColumn<>("PAYE");
         payeCol.setCellValueFactory(d -> new SimpleStringProperty(CurrencyConfig.format(d.getValue().getPaye())));
-        payeCol.setPrefWidth(100);
+        payeCol.setPrefWidth(95);
 
         TableColumn<PayrollItem, String> nssfCol = new TableColumn<>("NSSF");
         nssfCol.setCellValueFactory(d -> new SimpleStringProperty(CurrencyConfig.format(d.getValue().getNssf())));
-        nssfCol.setPrefWidth(100);
+        nssfCol.setPrefWidth(95);
 
         TableColumn<PayrollItem, String> shifCol = new TableColumn<>("SHIF");
         shifCol.setCellValueFactory(d -> new SimpleStringProperty(CurrencyConfig.format(d.getValue().getShif())));
-        shifCol.setPrefWidth(100);
+        shifCol.setPrefWidth(95);
+
+        TableColumn<PayrollItem, String> ahlCol = new TableColumn<>("AHL");
+        ahlCol.setCellValueFactory(d -> new SimpleStringProperty(CurrencyConfig.format(d.getValue().getAhl())));
+        ahlCol.setPrefWidth(90);
 
         TableColumn<PayrollItem, String> totalDedCol = new TableColumn<>("Total Deductions");
         totalDedCol.setCellValueFactory(d -> new SimpleStringProperty(CurrencyConfig.format(d.getValue().getTotalDeductions())));
-        totalDedCol.setPrefWidth(130);
+        totalDedCol.setPrefWidth(125);
 
         TableColumn<PayrollItem, String> netCol = new TableColumn<>("Net Pay");
         netCol.setCellValueFactory(d -> new SimpleStringProperty(CurrencyConfig.format(d.getValue().getNetPay())));
-        netCol.setPrefWidth(130);
+        netCol.setPrefWidth(125);
 
         itemsTable.getColumns().addAll(empNoCol, nameCol, deptCol, basicCol, allowancesCol,
-                grossCol, payeCol, nssfCol, shifCol, totalDedCol, netCol);
+                grossCol, payeCol, nssfCol, shifCol, ahlCol, totalDedCol, netCol);
         itemsTable.setPlaceholder(new Label("Select a payroll run and press \"View Items\" to see line items."));
     }
 
@@ -305,6 +516,7 @@ public class PayrollView extends VBox implements MainLayout.Refreshable {
         try {
             PayrollRun run = service.generatePayroll(month.getValue(), year);
             refresh();
+            updateOverrunBanner(run);
             showAlert(Alert.AlertType.INFORMATION, "Success",
                     "Payroll generated: " + run.getRunNumber()
                             + "\nEmployees: " + run.getEmployeeCount()
@@ -315,6 +527,7 @@ public class PayrollView extends VBox implements MainLayout.Refreshable {
     }
 
     private void loadItems(PayrollRun run) {
+        activeItemsRun = run;
         itemsTable.setItems(FXCollections.observableArrayList(service.findItemsByRunId(run.getId())));
     }
 

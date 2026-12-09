@@ -63,7 +63,9 @@ public class AuditLogView extends VBox implements MainLayout.Refreshable {
         oldCol.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getOldValue()));
         TableColumn<AuditLog, String> newCol = new TableColumn<>("New Value");
         newCol.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getNewValue()));
-        table.getColumns().addAll(tsCol, actionCol, entityCol, entityIdCol, fieldCol, oldCol, newCol, byCol);
+        TableColumn<AuditLog, String> detailsCol = new TableColumn<>("Action Details");
+        detailsCol.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getDetailsJson()));
+        table.getColumns().addAll(tsCol, actionCol, entityCol, entityIdCol, fieldCol, oldCol, newCol, detailsCol, byCol);
         table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
         VBox.setVgrow(table, Priority.ALWAYS);
 
@@ -97,7 +99,9 @@ public class AuditLogView extends VBox implements MainLayout.Refreshable {
     private void applyFilter() {
         String q = filterField.getText().toLowerCase().trim();
         if (q.isEmpty()) {
-            table.setItems(store.getEntries());
+            var ordered = javafx.collections.FXCollections.observableArrayList(store.getEntries());
+        ordered.sort(java.util.Comparator.comparing(AuditLog::getTimestamp, java.util.Comparator.nullsFirst(java.util.Comparator.naturalOrder())));
+        table.setItems(ordered);
         } else {
             table.setItems(store.getEntries().filtered(e ->
                     e.getActionType().toLowerCase().contains(q)
@@ -166,7 +170,9 @@ public class AuditLogView extends VBox implements MainLayout.Refreshable {
 
     @Override
     public void refresh() {
-        table.setItems(store.getEntries());
+        var ordered = javafx.collections.FXCollections.observableArrayList(store.getEntries());
+        ordered.sort(java.util.Comparator.comparing(AuditLog::getTimestamp, java.util.Comparator.nullsFirst(java.util.Comparator.naturalOrder())));
+        table.setItems(ordered);
         applyFilter();
     }
 }

@@ -174,8 +174,9 @@ public class MainApplication extends Application {
         layout.register(Sidebar.CONTRACTS, Sidebar.CONTRACTS, ContractView::new);
         layout.register(Sidebar.SETTINGS, Sidebar.SETTINGS, () -> new SettingsView(updateService));
         layout.register(Sidebar.HELP, Sidebar.HELP, HelpView::new);
-        layout.getSidebar().setNavigationVisible(
-                Sidebar.USERS, AppConfig.getInstance().getCurrentUserRole().equals("ADMIN"));
+        boolean isAdminUser = "ADMIN".equalsIgnoreCase(AppConfig.getInstance().getCurrentUserRole());
+        layout.getSidebar().setNavigationVisible(Sidebar.USERS, isAdminUser);
+        layout.getSidebar().setNavigationVisible(Sidebar.AUDIT_LOG, isAdminUser);
         layout.setOnLogout(this::logout);
         layout.show(Sidebar.DASHBOARD);
         layout.setTop(null);

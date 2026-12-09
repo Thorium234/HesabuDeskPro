@@ -895,4 +895,98 @@ public class PdfExportService {
             document.save(path.toFile());
         }
     }
+
+    public void exportPayslip(Path path,
+                              com.schaccs.model.payroll.PayrollRun run,
+                              com.schaccs.model.payroll.PayrollItem item,
+                              com.schaccs.model.payroll.Employee employee) throws IOException {
+        exportPayslipsBatch(path, run, List.of(item),
+                employee != null ? Map.of(employee.getId(), employee) : Map.of());
+    }
+
+    public void exportPayslipsBatch(Path path,
+                                    com.schaccs.model.payroll.PayrollRun run,
+                                    List<com.schaccs.model.payroll.PayrollItem> items,
+                                    Map<String, com.schaccs.model.payroll.Employee> employeesById) throws IOException {
+        try (PDDocument document = new PDDocument()) {
+            PDType1Font bold = new PDType1Font(Standard14Fonts.FontName.HELVETICA_BOLD);
+            PDType1Font regular = new PDType1Font(Standard14Fonts.FontName.HELVETICA);
+            SchoolProfile school = AppConfig.getInstance().getSchoolProfile();
+
+            for (com.schaccs.model.payroll.PayrollItem item : items) {
+                PDPage page = new PDPage(PDRectangle.A4);
+                document.addPage(page);
+                PDRectangle box = page.getMediaBox();
+                float width = box.getWidth() - (2 * MARGIN);
+                float y = box.getHeight() - MARGIN;
+
+                com.schaccs.model.payroll.Employee emp = employeesById.get(item.getEmployeeId());
+
+                try (PDPageContentStream content = new PDPageContentStream(document, page)) {
+                    y = drawSchoolHeader(document, content, school, box, y);
+                    y = drawTitle(content, bold,
+                            "EMPLOYEE PAYSLIP - " + safe(run.getPeriodLabel()) + " (" + safe(run.getRunNumber()) + ")", y);
+
+                    float[] metaWidths = new float[]{width * 0.5f, width * 0.5f};
+                    y = drawRow(content, regular, List.of(
+                            "Employee: " + safe(item.getEmployeeName()) + " (" + safe(item.getEmployeeNumber()) + ")",
+                            "Department: " + safe(item.getDepartment())), metaWidths, y);
+                    y = drawRow(content, regular, List.of(
+                            "KRA PIN: " + (emp != null ? safe(emp.getKraPin()) : "-"),
+                            "NSSF / SHIF: " + (emp != null ? safe(emp.getNssfNumber()) + " / " + safe(emp.getShifNumber()) : "-")),
+                            metaWidths, y);
+                    y = drawRow(content, regular, List.of(
+                            "Bank: " + (emp != null ? safe(emp.getBankName()) + " " + safe(emp.getBankBranch()) : "-"),
+                            "Account No: " + (emp != null ? safe(emp.getBankAccountNumber()) : "-")),
+                            metaWidths, y);
+                    y -= 10f;
+
+                    float[] cols = new float[]{width * 0.65f, width * 0.35f};
+                    y = drawHeader(content, bold, List.of("EARNINGS", "Amount (KES)"), cols, y);
+                    y = drawRow(content, regular, List.of("Basic Salary", CurrencyUtil.formatPlain(item.getBasicSalary())), cols, y);
+                    if (item.getHouseAllowance().compareTo(BigDecimal.ZERO) > 0)
+                        y = drawRow(content, regular, List.of("House Allowance", CurrencyUtil.formatPlain(item.getHouseAllowance())), cols, y);
+                    if (item.getResponsibilityAllowance().compareTo(BigDecimal.ZERO) > 0)
+                        y = drawRow(content, regular, List.of("Responsibility Allowance", CurrencyUtil.formatPlain(item.getResponsibilityAllowance())), cols, y);
+                    if (item.getTransportAllowance().compareTo(BigDecimal.ZERO) > 0)
+                        y = drawRow(content, regular, List.of("Transport Allowance", CurrencyUtil.formatPlain(item.getTransportAllowance())), cols, y);
+                    if (item.getOvertime().compareTo(BigDecimal.ZERO) > 0)
+                        y = drawRow(content, regular, List.of("Overtime", CurrencyUtil.formatPlain(item.getOvertime())), cols, y);
+                    if (item.getBonus().compareTo(BigDecimal.ZERO) > 0)
+                        y = drawRow(content, regular, List.of("Bonus", CurrencyUtil.formatPlain(item.getBonus())), cols, y);
+                    if (item.getOtherEarnings().compareTo(BigDecimal.ZERO) > 0)
+                        y = drawRow(content, regular, List.of("Other Earnings", CurrencyUtil.formatPlain(item.getOtherEarnings())), cols, y);
+                    if (item.getUnpaidLeaveDeduction().compareTo(BigDecimal.ZERO) > 0)
+                        y = drawRow(content, regular, List.of("Unpaid Leave Deduction", "-" + CurrencyUtil.formatPlain(item.getUnpaidLeaveDeduction())), cols, y);
+                    y = drawRow(content, bold, List.of("GROSS PAY", CurrencyUtil.formatPlain(item.getGrossPay())), cols, y);
+                    y -= 8f;
+
+                    y = drawHeader(content, bold, List.of("DEDUCTIONS", "Amount (KES)"), cols, y);
+                    y = drawRow(content, regular, List.of("PAYE (Income Tax)", CurrencyUtil.formatPlain(item.getPaye())), cols, y);
+                    y = drawRow(content, regular, List.of("NSSF (Employee)", CurrencyUtil.formatPlain(item.getNssf())), cols, y);
+                    y = drawRow(content, regular, List.of("SHIF (2.75%)", CurrencyUtil.formatPlain(item.getShif())), cols, y);
+                    y = drawRow(content, regular, List.of("Affordable Housing Levy (1.5%)", CurrencyUtil.formatPlain(item.getAhl())), cols, y);
+                    if (item.getPension().compareTo(BigDecimal.ZERO) > 0)
+                        y = drawRow(content, regular, List.of("Pension Contribution", CurrencyUtil.formatPlain(item.getPension())), cols, y);
+                    if (item.getStaffLoanRepayment().compareTo(BigDecimal.ZERO) > 0)
+                        y = drawRow(content, regular, List.of("Staff Loan Repayment", CurrencyUtil.formatPlain(item.getStaffLoanRepayment())), cols, y);
+                    if (item.getSalaryAdvanceRecovery().compareTo(BigDecimal.ZERO) > 0)
+                        y = drawRow(content, regular, List.of("Salary Advance Recovery", CurrencyUtil.formatPlain(item.getSalaryAdvanceRecovery())), cols, y);
+                    if (item.getWelfareContribution().compareTo(BigDecimal.ZERO) > 0)
+                        y = drawRow(content, regular, List.of("Welfare Contribution", CurrencyUtil.formatPlain(item.getWelfareContribution())), cols, y);
+                    if (item.getCustomDeductions().compareTo(BigDecimal.ZERO) > 0)
+                        y = drawRow(content, regular, List.of(
+                                item.getCustomDeductionName() != null && !item.getCustomDeductionName().isBlank()
+                                        ? item.getCustomDeductionName() : "Other Deductions",
+                                CurrencyUtil.formatPlain(item.getCustomDeductions())), cols, y);
+                    y = drawRow(content, bold, List.of("TOTAL DEDUCTIONS", CurrencyUtil.formatPlain(item.getTotalDeductions())), cols, y);
+
+
+                    PdfStampWatermarkOverlay.drawVerificationStamp(document, page, content,
+                            safe(item.getEmployeeNumber()), safe(item.getEmployeeName()));
+                }
+            }
+            document.save(path.toFile());
+        }
+    }
 }

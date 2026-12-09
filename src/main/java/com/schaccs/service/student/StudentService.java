@@ -5,7 +5,9 @@ import com.schaccs.enums.StudentStatus;
 import com.schaccs.model.student.Student;
 import com.schaccs.model.student.DeletedStudent;
 import com.schaccs.model.student.StudentFeeLedger;
+import com.schaccs.config.AppConfig;
 import com.schaccs.repository.PersistenceService;
+import com.schaccs.service.audit.AuditService;
 import com.schaccs.store.RecycleBinStore;
 import com.schaccs.store.StudentStore;
 import com.schaccs.util.RoleGuard;
@@ -20,6 +22,7 @@ public class StudentService {
 
     private final StudentStore store;
     private final StudentValidator validator;
+    private final AuditService auditService = new AuditService();
 
     public StudentService() {
         this(StudentStore.getInstance(), new StudentValidator());
@@ -48,6 +51,8 @@ public class StudentService {
         if (errors.isEmpty()) {
             try {
                 store.add(student);
+                auditService.log("CREATE", "Student", student.getAdmissionNumber(),
+                        "Created student " + student.getName() + " (" + student.getFormClass() + ", " + student.getBoardingStatus() + ")");
                 PersistenceService.getInstance().saveAll();
             } catch (IllegalArgumentException e) {
                 errors.add(e.getMessage());
@@ -67,6 +72,8 @@ public class StudentService {
             });
         }
         if (errors.isEmpty()) {
+            auditService.log("UPDATE", "Student", student.getAdmissionNumber(),
+                    "Updated student record for " + student.getName() + " (" + student.getFormClass() + ", " + student.getBoardingStatus() + ")");
             PersistenceService.getInstance().saveAll();
         }
         return errors;
@@ -93,6 +100,8 @@ public class StudentService {
             }
             s.markDeleted(reason);
             RecycleBinStore.getInstance().add(DeletedStudent.from(s));
+            auditService.log("DELETE", "Student", s.getAdmissionNumber(),
+                    "Moved student " + s.getName() + " to Recycle Bin" + (reason != null ? ": " + reason : ""));
         }
         PersistenceService.getInstance().saveAll();
         return errors;

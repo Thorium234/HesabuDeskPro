@@ -47,7 +47,7 @@ public class FeeCalculationService {
         int year = student.getAcademicYear() != null
                 ? student.getAcademicYear()
                 : AppConfig.getInstance().getAcademicYear();
-        return feeStore.findStructure(year, student.getBoardingStatus());
+        return feeStore.findStructure(year, student.getFormClass(), student.getBoardingStatus());
     }
 
     /**
@@ -143,7 +143,7 @@ public class FeeCalculationService {
         int year = student.getAcademicYear() != null
                 ? student.getAcademicYear()
                 : AppConfig.getInstance().getAcademicYear();
-        feeStore.findStructure(year, status).ifPresent(structure -> {
+        feeStore.findStructure(year, student.getFormClass(), status).ifPresent(structure -> {
             BigDecimal factor = siblingDiscountFactor(student);
             for (FeeStructureItem item : structure.itemsForTerm(term)) {
                 amounts.merge(item.getVoteheadCode(),

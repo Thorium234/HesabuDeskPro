@@ -204,6 +204,9 @@ public class SettingsView extends VBox implements MainLayout.Refreshable {
 
         UpdateSettingsView updateCard = new UpdateSettingsView(updateService);
 
+        boolean isAdmin = "ADMIN".equalsIgnoreCase(AppConfig.getInstance().getCurrentUserRole());
+        purgeCard.setVisible(isAdmin);
+        purgeCard.setManaged(isAdmin);
         VBox allContent = new VBox(14, heading, card, paymentModesCard, historyCard, dbCard, dbStorageCard, purgeCard, updateCard);
         allContent.setPadding(new Insets(0, 0, 60, 0));
         ScrollPane mainScroll = new ScrollPane(allContent);
@@ -760,7 +763,7 @@ public class SettingsView extends VBox implements MainLayout.Refreshable {
 
         purgeBtn.setOnAction(e -> {
             try {
-                com.schaccs.util.RoleGuard.requireFullAccess();
+                com.schaccs.util.RoleGuard.requireAdministrator();
             } catch (SecurityException ex) {
                 AlertUtil.error("Access Denied", ex.getMessage());
                 return;

@@ -12,6 +12,12 @@ import javafx.collections.transformation.FilteredList;
 import javafx.collections.transformation.SortedList;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import com.schaccs.service.importer.EmployeeImportService;
+import com.schaccs.util.FileDialogMemory;
+import com.schaccs.util.FileNamingUtil;
+import javafx.stage.FileChooser;
+import java.io.File;
+import java.util.stream.Collectors;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
 
@@ -105,7 +111,15 @@ public class EmployeeView extends VBox implements MainLayout.Refreshable {
         addBtn.getStyleClass().add("primary-button");
         addBtn.setOnAction(e -> { clearForm(); switchToForm(); });
 
-        HBox toolbar = new HBox(12, searchField, addBtn);
+        Button importBtn = new Button("Import CSV / Excel");
+        importBtn.getStyleClass().add("secondary-button");
+        importBtn.setOnAction(e -> openImportDialog());
+
+        Button templateBtn = new Button("Download Template");
+        templateBtn.getStyleClass().add("secondary-button");
+        templateBtn.setOnAction(e -> downloadImportTemplate());
+
+        HBox toolbar = new HBox(10, searchField, templateBtn, importBtn, addBtn);
         toolbar.setAlignment(Pos.CENTER_LEFT);
         HBox.setHgrow(searchField, Priority.ALWAYS);
 
@@ -572,4 +586,81 @@ public class EmployeeView extends VBox implements MainLayout.Refreshable {
     public void refresh() {
         table.refresh();
     }
+
+    private void downloadImportTemplate() {
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle("Save Employee Import Template");
+        chooser.getExtensionFilters().addAll(
+                new FileChooser.ExtensionFilter("Excel Workbook (*.xlsx)", "*.xlsx"),
+                new FileChooser.ExtensionFilter("CSV File (*.csv)", "*.csv")
+        );
+        chooser.setInitialFileName(FileNamingUtil.suggest("employee-import-template.xlsx"));
+        File file = chooser.showSaveDialog(getScene() != null ? getScene().getWindow() : null);
+        if (file == null) return;
+        FileDialogMemory.remember(file);
+        try {
+            new EmployeeImportService(service).exportTemplate(file.toPath());
+            AlertUtil.info("Template Saved", "Employee import template saved to:\n" + file.getAbsolutePath());
+        } catch (Exception ex) {
+            AlertUtil.error("Export Failed", ex.getMessage());
+        }
+    }
+
+    private void openImportDialog() {
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle("Select Employee Spreadsheet (.csv or .xlsx)");
+        chooser.getExtensionFilters().addAll(
+                new FileChooser.ExtensionFilter("Spreadsheets (*.xlsx, *.csv)", "*.xlsx", "*.csv"),
+                new FileChooser.ExtensionFilter("Excel Workbook (*.xlsx)", "*.xlsx"),
+                new FileChooser.ExtensionFilter("CSV File (*.csv)", "*.csv")
+        );
+        File file = chooser.showOpenDialog(getScene() != null ? getScene().getWindow() : null);
+        if (file == null) return;
+        FileDialogMemory.remember(file);
+
+        Alert modePrompt = new Alert(
+                Alert.AlertType.CONFIRMATION,
+                "If an employee number in the file already exists in the system, how should it be handled?",
+                new ButtonType("Update Existing Records"),
+                new ButtonType("Skip Existing Records"),
+                ButtonType.CANCEL
+        );
+        modePrompt.setTitle("Employee Import Mode");
+        modePrompt.setHeaderText("Importing: " + file.getName());
+        Optional<ButtonType> choice = modePrompt.showAndWait();
+        if (choice.isEmpty() || choice.get() == ButtonType.CANCEL) {
+            return;
+        }
+        boolean updateExisting = "Update Existing Records".equals(choice.get().getText());
+
+        try {
+            EmployeeImportService.ImportSummary summary =
+                    new EmployeeImportService(service).importFile(file.toPath(), updateExisting);
+            refresh();
+
+            StringBuilder msg = new StringBuilder();
+            msg.append("Created: ").append(summary.created()).append("\n");
+            msg.append("Updated: ").append(summary.updated()).append("\n");
+            msg.append("Salary Structures Assigned: ").append(summary.salaryStructuresAssigned()).append("\n");
+            msg.append("Skipped / Failed: ").append(summary.skipped());
+
+            if (!summary.errors().isEmpty()) {
+                String details = summary.errors().stream()
+                        .limit(15)
+                        .map(err -> "Row " + err.rowNumber()
+                                + (err.employeeNumber().isBlank() ? "" : " [" + err.employeeNumber() + "]")
+                                + ": " + err.message())
+                        .collect(Collectors.joining("\n"));
+                if (summary.errors().size() > 15) {
+                    details += "\n... and " + (summary.errors().size() - 15) + " more.";
+                }
+                AlertUtil.warn("Import Completed with Warnings", msg + "\n\nIssues:\n" + details);
+            } else {
+                AlertUtil.info("Import Successful", msg.toString());
+            }
+        } catch (Exception ex) {
+            AlertUtil.error("Import Failed", ex.getMessage());
+        }
+    }
+
 }

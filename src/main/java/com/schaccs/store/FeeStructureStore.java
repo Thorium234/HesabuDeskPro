@@ -89,9 +89,42 @@ public final class FeeStructureStore {
     }
 
     public Optional<FeeStructure> findStructure(int year, BoardingStatus status) {
+        return findStructure(year, null, status);
+    }
+
+    public Optional<FeeStructure> findStructure(int year, String formClass, BoardingStatus status) {
+        if (formClass != null && !formClass.isBlank() && !"ALL".equalsIgnoreCase(formClass.trim())) {
+            String normalized = formClass.trim().toLowerCase();
+            Optional<FeeStructure> exact = structures.stream()
+                    .filter(s -> s.getAcademicYear() == year
+                            && s.getBoardingStatus() == status
+                            && s.getFormClass() != null
+                            && s.getFormClass().trim().toLowerCase().equals(normalized))
+                    .findFirst();
+            if (exact.isPresent()) {
+                return exact;
+            }
+            // Match base class (e.g. "Form 1 A" -> "Form 1")
+            Optional<FeeStructure> prefixMatch = structures.stream()
+                    .filter(s -> s.getAcademicYear() == year
+                            && s.getBoardingStatus() == status
+                            && s.getFormClass() != null
+                            && !"all".equalsIgnoreCase(s.getFormClass().trim())
+                            && normalized.startsWith(s.getFormClass().trim().toLowerCase()))
+                    .findFirst();
+            if (prefixMatch.isPresent()) {
+                return prefixMatch;
+            }
+        }
         return structures.stream()
-                .filter(s -> s.getAcademicYear() == year && s.getBoardingStatus() == status)
-                .findFirst();
+                .filter(s -> s.getAcademicYear() == year
+                        && s.getBoardingStatus() == status
+                        && (s.getFormClass() == null || s.getFormClass().isBlank()
+                            || "ALL".equalsIgnoreCase(s.getFormClass().trim())))
+                .findFirst()
+                .or(() -> structures.stream()
+                        .filter(s -> s.getAcademicYear() == year && s.getBoardingStatus() == status)
+                        .findFirst());
     }
 
     public Optional<FeeStructure> findStructure(int year, int categoryId) {
