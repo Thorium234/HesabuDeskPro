@@ -431,6 +431,7 @@ public class ReceiptService {
      * balances return to their pre-receipt state. No-op if already reversed.
      */
     public Result reverseReceipt(Receipt receipt, String reason) {
+        com.schaccs.util.RoleGuard.requireFinanceAdmin();
         if (receipt == null) {
             return Result.failure(List.of("No receipt selected."));
         }
@@ -526,6 +527,7 @@ public class ReceiptService {
      * is fully linked.
      */
     public Result reissueReceipt(Receipt receipt, Student targetStudent, String reason) {
+        com.schaccs.util.RoleGuard.requireFinanceAdmin();
         if (receipt == null) {
             return Result.failure(List.of("No receipt selected."));
         }

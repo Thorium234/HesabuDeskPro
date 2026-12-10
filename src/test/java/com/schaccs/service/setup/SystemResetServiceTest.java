@@ -1,5 +1,7 @@
 package com.schaccs.service.setup;
 
+import com.schaccs.AuthenticatedTestSession;
+import com.schaccs.enums.UserRole;
 import com.schaccs.repository.Database;
 import com.schaccs.repository.PersistenceService;
 import org.junit.jupiter.api.AfterEach;
@@ -43,8 +45,12 @@ class SystemResetServiceTest {
                     + "VALUES ('fti-1', 'ft-1', 'TUITION', 'Tuition', 'TERM_1', 'BOARDING', '1000')");
         }
 
-        assertDoesNotThrow(SystemResetService::reset,
-                "Reset must not reference tables that do not exist");
+        assertDoesNotThrow(() -> {
+            try (AuthenticatedTestSession ignored =
+                         AuthenticatedTestSession.as("Reset Administrator", UserRole.ADMIN)) {
+                SystemResetService.reset();
+            }
+        }, "Reset must not reference tables that do not exist");
 
         try (Statement st2 = Database.getInstance().getConnection().createStatement()) {
             assertEquals(0, count(st2, "academic_calendar"));

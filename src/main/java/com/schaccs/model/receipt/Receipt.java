@@ -189,20 +189,20 @@ public class Receipt {
     }
 
     public void computeVerificationHash() {
-        this.verificationHash = HASH_VERSION + ":" + sha256(buildHashPayload());
+        this.verificationHash = com.schaccs.util.IntegrityKey.sign(buildHashPayload());
     }
 
     /**
      * True when the stored hash matches a recomputation over the current fields.
-     * Understands both the current versioned (v2) hash and the legacy v1 format
-     * used by receipts stored before this field set was extended.
+     * Understands the keyed v3 hash, the versioned (v2) hash used by earlier
+     * releases, and the legacy v1 format used before the payload was extended.
      */
     public boolean isVerified() {
         if (verificationHash == null || verificationHash.isEmpty()) {
             return false;
         }
-        if (verificationHash.startsWith(HASH_VERSION + ":")) {
-            return verificationHash.equals(HASH_VERSION + ":" + sha256(buildHashPayload()));
+        if (verificationHash.startsWith("v3:") || verificationHash.startsWith(HASH_VERSION + ":")) {
+            return com.schaccs.util.IntegrityKey.verify(buildHashPayload(), verificationHash);
         }
         return verificationHash.equals(sha256(buildLegacyHashPayload()));
     }

@@ -28,6 +28,7 @@ public final class SystemResetService {
     private SystemResetService() {}
 
     public static void reset() {
+        com.schaccs.util.RoleGuard.requireAdministrator();
         Database db = Database.getInstance();
         PersistenceService psvc = PersistenceService.getInstance();
 

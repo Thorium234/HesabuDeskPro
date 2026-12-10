@@ -3,6 +3,7 @@ package com.schaccs.repository;
 import com.schaccs.service.Services;
 import com.schaccs.service.school.AcademicCalendarService;
 import com.schaccs.store.AccountStore;
+import com.schaccs.store.LedgerStore;
 import com.schaccs.util.DisasterRecoveryEngine;
 
 import java.time.LocalDate;
@@ -30,6 +31,15 @@ public final class AppBootstrap {
         PersistenceService persistence = PersistenceService.getInstance();
         persistence.loadAll();
         AccountStore.getInstance().seedDefaultAccounts();
+
+        LedgerStore.ChainVerification chain = LedgerStore.getInstance().verifyChain();
+        if (chain.valid()) {
+            LOG.info("Ledger integrity check passed (" + chain.verifiedEntries()
+                    + " entries sealed, " + chain.unsealedEntries() + " legacy unsealed)");
+        } else {
+            LOG.severe("Ledger integrity check FAILED: " + chain.message()
+                    + ". The ledger may have been modified outside the application.");
+        }
 
         AcademicCalendarService calendar = Services.getInstance().academicCalendar();
         if (!calendar.getPeriods().isEmpty()) {

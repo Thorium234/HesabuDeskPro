@@ -8,6 +8,7 @@ import com.schaccs.util.RoleGuard;
 
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
@@ -17,6 +18,8 @@ import java.util.regex.Pattern;
 public final class AuthenticationService {
 
     public static final int MIN_PASSWORD_LENGTH = 12;
+    public static final int MAX_FAILED_ATTEMPTS = 5;
+    public static final int LOCKOUT_MINUTES = 15;
 
     private static final int PASSWORD_ITERATIONS = 600_000;
     private static final int MAX_PASSWORD_LENGTH = 1024;
@@ -150,6 +153,12 @@ public final class AuthenticationService {
 
             UserAccountRepository.StoredUser account = stored.get();
             try {
+                if (account.disabled() || isLocked(account.lockedUntil())) {
+                    // Do the same work as a normal check so timing does not
+                    // reveal whether an account exists, is disabled or locked.
+                    consumePassword(suppliedPassword);
+                    return Optional.empty();
+                }
                 if (account.salt().length != 16 || account.passwordHash().length != 32
                         || account.passwordIterations() < 100_000
                         || account.passwordIterations() > 2_000_000) {
@@ -157,8 +166,10 @@ public final class AuthenticationService {
                 }
                 if (!passwordHasher.matches(suppliedPassword, account.salt(),
                         account.passwordHash(), account.passwordIterations())) {
+                    registerFailure(normalizedUsername);
                     return Optional.empty();
                 }
+                registerSuccess(normalizedUsername);
                 return Optional.of(new AuthenticatedUser(
                         account.username(), account.displayName(), UserRole.valueOf(account.role())));
             } finally {
@@ -168,6 +179,103 @@ public final class AuthenticationService {
         } finally {
             Arrays.fill(suppliedPassword, '\0');
         }
+    }
+
+    private static boolean isLocked(String lockedUntil) {
+        if (lockedUntil == null || lockedUntil.isBlank()) {
+            return false;
+        }
+        try {
+            return LocalDateTime.parse(lockedUntil).isAfter(LocalDateTime.now());
+        } catch (Exception e) {
+            // A malformed timestamp must not permanently lock the account.
+            return false;
+        }
+    }
+
+    private void registerFailure(String username) {
+        String lockedUntil = LocalDateTime.now().plusMinutes(LOCKOUT_MINUTES).toString();
+        try {
+            transactionRunner.run(connection -> userAccounts.recordFailedAttempt(
+                    connection, username, MAX_FAILED_ATTEMPTS, lockedUntil));
+        } catch (SQLException e) {
+            // Authentication still fails; a persistence hiccup must not grant access.
+        }
+    }
+
+    private void registerSuccess(String username) {
+        try {
+            transactionRunner.run(connection -> userAccounts.recordLoginSuccess(connection, username));
+        } catch (SQLException e) {
+            // Best effort: the user is already authenticated.
+        }
+    }
+
+    public void setUserDisabled(String username, boolean disabled) throws SQLException {
+        RoleGuard.requireAdministrator();
+        String normalized = validateUsername(username);
+        boolean[] changed = {false};
+        transactionRunner.run(connection -> {
+            if (disabled && isLastActiveAdministrator(connection, normalized)) {
+                throw new SecurityException("At least one active administrator must remain.");
+            }
+            changed[0] = userAccounts.setDisabled(connection, normalized, disabled);
+        });
+        if (!changed[0]) {
+            throw new IllegalArgumentException("No account exists with that username.");
+        }
+    }
+
+    public void deleteUser(String username) throws SQLException {
+        RoleGuard.requireAdministrator();
+        String normalized = validateUsername(username);
+        boolean[] deleted = {false};
+        transactionRunner.run(connection -> {
+            if (isLastActiveAdministrator(connection, normalized)) {
+                throw new SecurityException("At least one active administrator must remain.");
+            }
+            deleted[0] = userAccounts.deleteUser(connection, normalized);
+        });
+        if (!deleted[0]) {
+            throw new IllegalArgumentException("No account exists with that username.");
+        }
+    }
+
+    public void resetPassword(String username, char[] newPassword) throws SQLException {
+        RoleGuard.requireAdministrator();
+        if (newPassword == null) {
+            throw new IllegalArgumentException("Enter a new password.");
+        }
+        try {
+            String normalized = validateUsername(username);
+            validatePassword(newPassword);
+            byte[] salt = passwordHasher.newSalt();
+            byte[] passwordHash = passwordHasher.hash(newPassword, salt, PASSWORD_ITERATIONS);
+            try {
+                boolean[] updated = {false};
+                transactionRunner.run(connection -> updated[0] = userAccounts.updatePassword(
+                        connection, normalized, salt, passwordHash, PASSWORD_ITERATIONS));
+                if (!updated[0]) {
+                    throw new IllegalArgumentException("No account exists with that username.");
+                }
+            } finally {
+                Arrays.fill(salt, (byte) 0);
+                Arrays.fill(passwordHash, (byte) 0);
+            }
+        } finally {
+            Arrays.fill(newPassword, '\0');
+        }
+    }
+
+    private boolean isLastActiveAdministrator(Connection connection, String username)
+            throws SQLException {
+        Optional<UserAccountRepository.StoredUser> account =
+                userAccounts.findByUsername(connection, username);
+        if (account.isEmpty() || account.get().disabled()
+                || !"ADMIN".equals(account.get().role())) {
+            return false;
+        }
+        return userAccounts.countActiveAdministrators(connection) <= 1;
     }
 
     private void consumePassword(char[] password) {

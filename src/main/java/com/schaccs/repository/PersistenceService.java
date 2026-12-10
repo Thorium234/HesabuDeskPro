@@ -195,7 +195,144 @@ public final class PersistenceService {
             saveContracts(conn);
             saveContractMilestones(conn);
             saveProcurementApprovals(conn);
+            pruneDeletedRows(conn);
         });
+    }
+
+    /**
+     * Persists audit-log entries only. Used for sign-in/out events, which can
+     * occur before {@link #loadAll()} has populated the other stores; a full
+     * {@link #saveAll()} there would prune live data against an empty snapshot.
+     */
+    public synchronized void saveAuditOnly() {
+        transactional(this::saveAuditLog);
+    }
+
+    /**
+     * Removes rows that no longer exist in the in-memory stores. Every other
+     * save method is deliberately upsert-only (so partial snapshots cannot
+     * destroy data), which previously meant deletions were silently undone on
+     * the next restart. This pass runs last, inside the same transaction, and
+     * deletes children before parents so foreign keys stay satisfied.
+     *
+     * <p>Append-only financial history (students, receipts, ledger,
+     * transactions, vouchers, audit log) is never pruned here.
+     */
+    private void pruneDeletedRows(Connection conn) throws SQLException {
+        FeeStructureStore fees = FeeStructureStore.getInstance();
+        VoucherStore vouchers = VoucherStore.getInstance();
+        AccountStore accounts = AccountStore.getInstance();
+        ProcurementStore procurement = ProcurementStore.getInstance();
+
+        // Fee data: items before their parents.
+        Set<String> feeItemIds = new HashSet<>();
+        for (FeeStructure structure : fees.getStructures()) {
+            feeItemIds.addAll(ids(structure.getItems(), FeeStructureItem::getId));
+        }
+        deleteMissing(conn, "fee_structure_items", "id", feeItemIds);
+        deleteMissing(conn, "fee_structures", "id", ids(fees.getStructures(), FeeStructure::getId));
+
+        Set<String> templateItemIds = new HashSet<>();
+        for (FeeStructureTemplate template : fees.getTemplates()) {
+            templateItemIds.addAll(ids(template.getItems(), FeeStructureTemplateItem::getId));
+        }
+        deleteMissing(conn, "fee_template_items", "id", templateItemIds);
+        deleteMissing(conn, "fee_templates", "id", ids(fees.getTemplates(), FeeStructureTemplate::getId));
+
+        deleteMissing(conn, "voteheads", "code", ids(fees.getVoteheads(), Votehead::getCode));
+        deleteMissing(conn, "student_categories", "id", ids(fees.getCategories(), c -> String.valueOf(c.getId())));
+
+        // Accounting reference data (never payments themselves).
+        deleteMissing(conn, "depreciation_schedules", "id",
+                ids(accounts.getDepreciationSchedules(), DepreciationSchedule::getId));
+        deleteMissing(conn, "assets", "id", ids(accounts.getAssets(), Asset::getId));
+        deleteMissing(conn, "asset_categories", "id", ids(accounts.getAssetCategories(), AssetCategory::getId));
+        deleteMissing(conn, "budget_lines", "id", ids(accounts.getBudgetLines(), BudgetLine::getId));
+        deleteMissing(conn, "budgets", "id", ids(accounts.getBudgets(), Budget::getId));
+        deleteMissing(conn, "fiscal_years", "id", ids(accounts.getFiscalYears(), FiscalYear::getId));
+        deleteMissing(conn, "accounts", "id", ids(accounts.getAccounts(), Account::getId));
+
+        // Voucher supporting documents and counterparties.
+        deleteMissing(conn, "lpos", "id", ids(vouchers.getLpos(), Lpo::getId));
+        deleteMissing(conn, "invoices", "id", ids(vouchers.getInvoices(), Invoice::getId));
+        deleteMissing(conn, "imprests", "id", ids(vouchers.getImprests(), Imprest::getId));
+        deleteMissing(conn, "commitments", "id", ids(vouchers.getCommitments(), Commitment::getId));
+        deleteMissing(conn, "creditors", "id", ids(vouchers.getCreditors(), Creditor::getId));
+
+        // School setup and operational lists.
+        deleteMissing(conn, "school_form_classes", "id",
+                ids(SchoolCustomStore.getInstance().getFormClasses(), f -> f.getId()));
+        deleteMissing(conn, "school_streams", "id",
+                ids(SchoolCustomStore.getInstance().getStreams(), s -> s.getId()));
+        deleteMissing(conn, "academic_calendar", "id",
+                ids(AcademicCalendarStore.getInstance().getPeriods(), p -> p.getId()));
+        deleteMissing(conn, "mid_term_enrollments", "id",
+                ids(MidTermEnrollmentStore.getInstance().getEnrollments(), e -> e.getId()));
+        deleteMissing(conn, "student_term_balances", "id",
+                ids(StudentTermBalanceStore.getInstance().getItems(), StudentTermBalance::getId));
+        deleteMissing(conn, "clean_data", "id",
+                ids(CleanDataStore.getInstance().getItems(), CleanDataEntry::getId));
+
+        // Procurement: children before parents, then suppliers last.
+        deleteMissing(conn, "procurement_approvals", "id",
+                ids(procurement.getApprovals(), ProcurementApproval::getId));
+        deleteMissing(conn, "contract_milestones", "id",
+                ids(procurement.getMilestones(), ContractMilestone::getId));
+        deleteMissing(conn, "contracts", "id", ids(procurement.getContracts(), Contract::getId));
+        deleteMissing(conn, "tender_awards", "id", ids(procurement.getAwards(), TenderAward::getId));
+        deleteMissing(conn, "tender_evaluations", "id",
+                ids(procurement.getEvaluations(), TenderEvaluation::getId));
+        deleteMissing(conn, "tender_bids", "id", ids(procurement.getBids(), TenderBid::getId));
+        deleteMissing(conn, "tenders", "id", ids(procurement.getTenders(), Tender::getId));
+        deleteMissing(conn, "procurement_requests", "id",
+                ids(procurement.getProcurementRequests(), ProcurementRequest::getId));
+        deleteMissing(conn, "suppliers", "id", ids(procurement.getSuppliers(), Supplier::getId));
+    }
+
+    private static <T> Set<String> ids(java.util.Collection<T> items,
+                                       java.util.function.Function<T, String> key) {
+        Set<String> result = new HashSet<>();
+        if (items == null) {
+            return result;
+        }
+        for (T item : items) {
+            if (item == null) {
+                continue;
+            }
+            String value = key.apply(item);
+            if (value != null) {
+                result.add(value);
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Deletes every row of {@code table} whose {@code keyColumn} is absent from
+     * {@code keep}. Keys are staged in a temporary table so very large stores
+     * do not exceed SQLite's bound-parameter limit.
+     */
+    private static void deleteMissing(Connection conn, String table, String keyColumn,
+                                      Set<String> keep) throws SQLException {
+        try (Statement st = conn.createStatement()) {
+            st.execute("DROP TABLE IF EXISTS temp.keep_keys");
+            st.execute("CREATE TEMP TABLE keep_keys (k TEXT PRIMARY KEY)");
+        }
+        if (!keep.isEmpty()) {
+            try (PreparedStatement ps = conn.prepareStatement(
+                    "INSERT OR IGNORE INTO temp.keep_keys (k) VALUES (?)")) {
+                for (String key : keep) {
+                    ps.setString(1, key);
+                    ps.addBatch();
+                }
+                ps.executeBatch();
+            }
+        }
+        try (Statement st = conn.createStatement()) {
+            st.executeUpdate("DELETE FROM " + table + " WHERE CAST(" + keyColumn
+                    + " AS TEXT) NOT IN (SELECT k FROM temp.keep_keys)");
+            st.execute("DELETE FROM temp.keep_keys");
+        }
     }
 
     /**

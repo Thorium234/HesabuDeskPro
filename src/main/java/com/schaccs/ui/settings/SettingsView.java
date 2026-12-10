@@ -412,6 +412,12 @@ public class SettingsView extends VBox implements MainLayout.Refreshable {
     }
 
     private void testDbConnection() {
+        try {
+            com.schaccs.util.RoleGuard.requireFullAccess();
+        } catch (SecurityException denied) {
+            AlertUtil.warn("Access denied", denied.getMessage());
+            return;
+        }
         DatasourceManager.DbConfig config = readDbConfigFromForm();
         boolean ok = DatasourceManager.getInstance().connectRemote(config);
         if (ok) {
@@ -424,6 +430,12 @@ public class SettingsView extends VBox implements MainLayout.Refreshable {
     }
 
     private void saveDbConfig() {
+        try {
+            com.schaccs.util.RoleGuard.requireFullAccess();
+        } catch (SecurityException denied) {
+            AlertUtil.warn("Access denied", denied.getMessage());
+            return;
+        }
         DatasourceManager.DbConfig config = readDbConfigFromForm();
         try {
             boolean ok = DatasourceManager.getInstance().connectRemote(config);

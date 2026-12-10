@@ -63,8 +63,11 @@ import java.util.logging.Logger;
 public class MainApplication extends Application {
 
     private static final Logger LOG = Logger.getLogger(MainApplication.class.getName());
+    /** Minutes of inactivity before the session is locked. */
+    private static final int SESSION_TIMEOUT_MINUTES = 30;
     private UpdateScheduler updateScheduler;
     private Stage primaryStage;
+    private PauseTransition sessionTimeout;
 
     @Override
     public void start(Stage stage) {
@@ -132,6 +135,8 @@ public class MainApplication extends Application {
         try {
             AppConfig.getInstance().setAuthenticatedUser(user.displayName(), user.role());
             AppBootstrap.initialize();
+            new com.schaccs.service.audit.AuditService().logSecurityEvent(
+                    "LOGIN", user.username(), "role=" + user.role());
 
             UpdateService updateService = new UpdateService(loadVersion());
             updateScheduler = new UpdateScheduler(updateService);
@@ -195,6 +200,33 @@ public class MainApplication extends Application {
         primaryStage.setHeight(800);
         primaryStage.setScene(scene);
         primaryStage.show();
+        installSessionTimeout(scene);
+    }
+
+    /**
+     * Locks the session after {@link #SESSION_TIMEOUT_MINUTES} of no input. Any
+     * mouse or keyboard activity restarts the timer.
+     */
+    private void installSessionTimeout(Scene scene) {
+        stopSessionTimeout();
+        sessionTimeout = new PauseTransition(Duration.minutes(SESSION_TIMEOUT_MINUTES));
+        sessionTimeout.setOnFinished(event -> logout(true));
+        scene.addEventFilter(javafx.scene.input.MouseEvent.ANY, event -> resetSessionTimeout());
+        scene.addEventFilter(javafx.scene.input.KeyEvent.ANY, event -> resetSessionTimeout());
+        sessionTimeout.playFromStart();
+    }
+
+    private void resetSessionTimeout() {
+        if (sessionTimeout != null) {
+            sessionTimeout.playFromStart();
+        }
+    }
+
+    private void stopSessionTimeout() {
+        if (sessionTimeout != null) {
+            sessionTimeout.stop();
+            sessionTimeout = null;
+        }
     }
 
     /**
@@ -203,9 +235,21 @@ public class MainApplication extends Application {
      * database connection and application data stay loaded so the next sign-in is instant.
      */
     private void logout() {
-        if (!AlertUtil.confirm("Log Out",
+        logout(false);
+    }
+
+    private void logout(boolean sessionExpired) {
+        if (!sessionExpired && !AlertUtil.confirm("Log Out",
                 "Are you sure you want to log out of HesabuDeskPro?")) {
             return;
+        }
+        stopSessionTimeout();
+        try {
+            String username = AppConfig.getInstance().getCurrentUser();
+            new com.schaccs.service.audit.AuditService().logSecurityEvent(
+                    sessionExpired ? "SESSION_EXPIRED" : "LOGOUT", username, null);
+        } catch (RuntimeException e) {
+            LOG.warning("Could not record sign-out: " + e.getMessage());
         }
         try {
             PersistenceService.getInstance().saveAll();
@@ -222,6 +266,11 @@ public class MainApplication extends Application {
         primaryStage.setWidth(560);
         primaryStage.setHeight(480);
         primaryStage.centerOnScreen();
+        if (sessionExpired) {
+            AlertUtil.warn("Session expired",
+                    "You were signed out after " + SESSION_TIMEOUT_MINUTES
+                            + " minutes of inactivity. Sign in again to continue.");
+        }
     }
 
     private Scene createScene(javafx.scene.Parent root, double width, double height) {

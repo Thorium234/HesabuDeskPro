@@ -161,6 +161,18 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.5.2</version>
+                <configuration>
+                    <!--
+                      Force every test run onto a throwaway database inside
+                      target/. Without this the suite talks to the real
+                      %APPDATA%\HesabuDeskPro\database\schaccs.db and
+                      PersistenceService.clearAll() would erase live school
+                      data.
+                    -->
+                    <systemPropertyVariables>
+                        <schaccs.data.dir>${project.build.directory}/test-data</schaccs.data.dir>
+                    </systemPropertyVariables>
+                </configuration>
             </plugin>
 
             <!-- Copy all runtime-scope dependencies into target/libs/ for the installer -->

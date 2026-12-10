@@ -67,6 +67,7 @@ public class AuditLogView extends VBox implements MainLayout.Refreshable {
         detailsCol.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getDetailsJson()));
         table.getColumns().addAll(tsCol, actionCol, entityCol, entityIdCol, fieldCol, oldCol, newCol, detailsCol, byCol);
         table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        table.setPlaceholder(new Label("No audit entries yet. Actions will appear here as users work."));
         VBox.setVgrow(table, Priority.ALWAYS);
 
         filterField.setPromptText("Filter by action, entity, or user...");
@@ -100,17 +101,23 @@ public class AuditLogView extends VBox implements MainLayout.Refreshable {
         String q = filterField.getText().toLowerCase().trim();
         if (q.isEmpty()) {
             var ordered = javafx.collections.FXCollections.observableArrayList(store.getEntries());
-        ordered.sort(java.util.Comparator.comparing(AuditLog::getTimestamp, java.util.Comparator.nullsFirst(java.util.Comparator.naturalOrder())));
-        table.setItems(ordered);
+            ordered.sort(java.util.Comparator.comparing(AuditLog::getTimestamp,
+                    java.util.Comparator.nullsFirst(java.util.Comparator.naturalOrder())));
+            table.setItems(ordered);
         } else {
-            table.setItems(store.getEntries().filtered(e ->
+            var filtered = store.getEntries().filtered(e ->
                     e.getActionType().toLowerCase().contains(q)
                             || e.getEntityType().toLowerCase().contains(q)
                             || (e.getEntityId() != null && e.getEntityId().toLowerCase().contains(q))
                             || (e.getPerformedBy() != null && e.getPerformedBy().toLowerCase().contains(q))
                             || (e.getFieldName() != null && e.getFieldName().toLowerCase().contains(q))
                             || (e.getOldValue() != null && e.getOldValue().toLowerCase().contains(q))
-                            || (e.getNewValue() != null && e.getNewValue().toLowerCase().contains(q))));
+                            || (e.getNewValue() != null && e.getNewValue().toLowerCase().contains(q))
+                            || (e.getDetailsJson() != null && e.getDetailsJson().toLowerCase().contains(q)));
+            var ordered = javafx.collections.FXCollections.observableArrayList(filtered);
+            ordered.sort(java.util.Comparator.comparing(AuditLog::getTimestamp,
+                    java.util.Comparator.nullsFirst(java.util.Comparator.naturalOrder())));
+            table.setItems(ordered);
         }
     }
 
@@ -171,7 +178,8 @@ public class AuditLogView extends VBox implements MainLayout.Refreshable {
     @Override
     public void refresh() {
         var ordered = javafx.collections.FXCollections.observableArrayList(store.getEntries());
-        ordered.sort(java.util.Comparator.comparing(AuditLog::getTimestamp, java.util.Comparator.nullsFirst(java.util.Comparator.naturalOrder())));
+        ordered.sort(java.util.Comparator.comparing(AuditLog::getTimestamp,
+                java.util.Comparator.nullsFirst(java.util.Comparator.naturalOrder())));
         table.setItems(ordered);
         applyFilter();
     }

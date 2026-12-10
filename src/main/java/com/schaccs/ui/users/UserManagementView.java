@@ -7,16 +7,21 @@ import com.schaccs.util.AlertUtil;
 import javafx.concurrent.Task;
 import javafx.geometry.Insets;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
+import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
 import java.util.logging.Level;
@@ -32,6 +37,9 @@ public final class UserManagementView extends VBox {
     private final PasswordField password = new PasswordField();
     private final ComboBox<UserRole> role = new ComboBox<>();
     private final Button createButton = new Button("Create account");
+    private final Button disableButton = new Button("Disable account");
+    private final Button resetPasswordButton = new Button("Reset password");
+    private final Button deleteButton = new Button("Delete account");
     private final Label status = new Label();
     private final TableView<UserSummary> users = new TableView<>();
 
@@ -43,7 +51,8 @@ public final class UserManagementView extends VBox {
         Label heading = new Label("User Accounts");
         heading.getStyleClass().add("section-title");
         Label description = new Label(
-                "Create sign-in accounts for school staff. Passwords must be at least 12 characters.");
+                "Create sign-in accounts for school staff. Passwords must be at least 12 characters. "
+                        + "Five failed sign-ins lock an account for 15 minutes.");
         description.getStyleClass().add("muted");
         description.setWrapText(true);
 
@@ -74,12 +83,25 @@ public final class UserManagementView extends VBox {
         password.setOnAction(event -> createAccount());
         form.add(createButton, 3, 2);
 
+        disableButton.setOnAction(event -> toggleSelectedDisabled());
+        resetPasswordButton.setOnAction(event -> resetSelectedPassword());
+        deleteButton.setOnAction(event -> deleteSelectedAccount());
+        HBox actions = new HBox(8, disableButton, resetPasswordButton, deleteButton);
+        HBox.setHgrow(actions, Priority.NEVER);
+
         setupTable();
         users.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
         users.setPlaceholder(new Label("No user accounts found."));
         VBox.setVgrow(users, Priority.ALWAYS);
+        users.getSelectionModel().selectedItemProperty().addListener((obs, old, selected) -> {
+            boolean none = selected == null;
+            disableButton.setDisable(none);
+            resetPasswordButton.setDisable(none);
+            deleteButton.setDisable(none);
+            disableButton.setText(selected != null && selected.disabled() ? "Enable account" : "Disable account");
+        });
 
-        getChildren().addAll(heading, description, form, status, users);
+        getChildren().addAll(heading, description, form, status, actions, users);
         refreshUsers();
     }
 
@@ -99,10 +121,30 @@ public final class UserManagementView extends VBox {
         TableColumn<UserSummary, String> userRole = new TableColumn<>("Role");
         userRole.setCellValueFactory(cell -> new javafx.beans.property.SimpleStringProperty(
                 UserRole.valueOf(cell.getValue().role()).getDisplayName()));
+        TableColumn<UserSummary, String> state = new TableColumn<>("Status");
+        state.setCellValueFactory(cell -> new javafx.beans.property.SimpleStringProperty(
+                statusOf(cell.getValue())));
         TableColumn<UserSummary, String> created = new TableColumn<>("Created");
         created.setCellValueFactory(cell ->
                 new javafx.beans.property.SimpleStringProperty(cell.getValue().createdAt()));
-        users.getColumns().setAll(name, account, userRole, created);
+        users.getColumns().setAll(name, account, userRole, state, created);
+    }
+
+    private static String statusOf(UserSummary user) {
+        if (user.disabled()) {
+            return "Disabled";
+        }
+        String locked = user.lockedUntil();
+        if (locked != null && !locked.isBlank()) {
+            try {
+                if (LocalDateTime.parse(locked).isAfter(LocalDateTime.now())) {
+                    return "Locked until " + locked.replace('T', ' ');
+                }
+            } catch (RuntimeException ignored) {
+                // Malformed timestamp: treat as active.
+            }
+        }
+        return "Active";
     }
 
     private void createAccount() {
@@ -132,19 +174,104 @@ public final class UserManagementView extends VBox {
         task.setOnFailed(event -> {
             Arrays.fill(passwordValue, '\0');
             createButton.setDisable(false);
-            Throwable failure = task.getException();
-            LOG.log(Level.WARNING, "Unable to create a user account.", failure);
             status.setText("");
-            if (failure instanceof IllegalArgumentException && failure.getMessage() != null) {
-                AlertUtil.warn("Account not created", failure.getMessage());
-            } else if (failure instanceof SecurityException && failure.getMessage() != null) {
-                AlertUtil.warn("Access denied", failure.getMessage());
-            } else {
-                AlertUtil.error("Account not created",
-                        "Could not create the account. Check the application logs and try again.");
-            }
+            handleFailure("Account not created", task.getException());
         });
-        Thread worker = new Thread(task, "hesabudeskpro-user-management");
+        start(task, "hesabudeskpro-user-management");
+    }
+
+    private void toggleSelectedDisabled() {
+        UserSummary selected = users.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            return;
+        }
+        boolean disable = !selected.disabled();
+        if (disable && !AlertUtil.confirm("Disable account",
+                "Disable sign-in for " + selected.displayName() + " (" + selected.username() + ")?")) {
+            return;
+        }
+        runUserAction(disable ? "Account disabled." : "Account enabled.",
+                () -> authenticationService.setUserDisabled(selected.username(), disable));
+    }
+
+    private void deleteSelectedAccount() {
+        UserSummary selected = users.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            return;
+        }
+        if (!AlertUtil.confirm("Delete account",
+                "Permanently delete " + selected.displayName() + " (" + selected.username() + ")? "
+                        + "This cannot be undone.")) {
+            return;
+        }
+        runUserAction("Account deleted.",
+                () -> authenticationService.deleteUser(selected.username()));
+    }
+
+    private void resetSelectedPassword() {
+        UserSummary selected = users.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            return;
+        }
+        PasswordField first = new PasswordField();
+        first.setPromptText("12 characters minimum");
+        PasswordField second = new PasswordField();
+        second.setPromptText("Confirm new password");
+        VBox content = new VBox(8,
+                new Label("New password for " + selected.displayName()), first,
+                new Label("Confirm password"), second);
+
+        Dialog<String> dialog = new Dialog<>();
+        dialog.setTitle("Reset password");
+        dialog.setHeaderText("Set a temporary password. The user should change it after signing in.");
+        dialog.getDialogPane().setContent(content);
+        ButtonType reset = new ButtonType("Reset password", ButtonBar.ButtonData.OK_DONE);
+        dialog.getDialogPane().getButtonTypes().addAll(reset, ButtonType.CANCEL);
+        dialog.setResultConverter(button -> button == reset ? first.getText() : null);
+        dialog.showAndWait().ifPresent(entered -> {
+            if (!entered.equals(second.getText())) {
+                AlertUtil.warn("Password not reset", "Passwords do not match.");
+                return;
+            }
+            char[] newPassword = entered.toCharArray();
+            runUserAction("Password reset.", () -> authenticationService.resetPassword(
+                    selected.username(), newPassword));
+        });
+    }
+
+    private void runUserAction(String successMessage, ThrowingAction action) {
+        status.setText("Updating account...");
+        Task<List<UserSummary>> task = new Task<>() {
+            @Override
+            protected List<UserSummary> call() throws Exception {
+                action.run();
+                return authenticationService.listUsers();
+            }
+        };
+        task.setOnSucceeded(event -> {
+            users.getItems().setAll(task.getValue());
+            status.setText(successMessage);
+        });
+        task.setOnFailed(event -> {
+            status.setText("");
+            handleFailure("Account update failed", task.getException());
+        });
+        start(task, "hesabudeskpro-user-admin");
+    }
+
+    private void handleFailure(String title, Throwable failure) {
+        LOG.log(Level.WARNING, title, failure);
+        if (failure instanceof IllegalArgumentException && failure.getMessage() != null) {
+            AlertUtil.warn(title, failure.getMessage());
+        } else if (failure instanceof SecurityException && failure.getMessage() != null) {
+            AlertUtil.warn("Access denied", failure.getMessage());
+        } else {
+            AlertUtil.error(title, "Check the application logs and try again.");
+        }
+    }
+
+    private static void start(Task<?> task, String threadName) {
+        Thread worker = new Thread(task, threadName);
         worker.setDaemon(true);
         worker.start();
     }
@@ -158,13 +285,15 @@ public final class UserManagementView extends VBox {
         };
         task.setOnSucceeded(event -> users.getItems().setAll(task.getValue()));
         task.setOnFailed(event -> {
-            Throwable failure = task.getException();
-            LOG.log(Level.SEVERE, "Unable to load user accounts.", failure);
+            LOG.log(Level.SEVERE, "Unable to load user accounts.", task.getException());
             AlertUtil.error("User accounts unavailable",
                     "Could not load user accounts. Check the application logs and try again.");
         });
-        Thread worker = new Thread(task, "hesabudeskpro-user-list");
-        worker.setDaemon(true);
-        worker.start();
+        start(task, "hesabudeskpro-user-list");
+    }
+
+    @FunctionalInterface
+    private interface ThrowingAction {
+        void run() throws Exception;
     }
 }

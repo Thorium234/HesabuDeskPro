@@ -81,7 +81,9 @@ public class Sidebar extends VBox {
         addNav(navContent, REPORTS, "Reports", FontAwesomeSolid.CHART_BAR);
         addNav(navContent, FEE_REMINDER, "Fee Reminder", FontAwesomeSolid.BELL);
         addNav(navContent, SMS, "SMS", FontAwesomeSolid.SMS);
-        addNav(navContent, AUDIT_LOG, "Audit Log", FontAwesomeSolid.CLIPBOARD_LIST);
+        if (com.schaccs.util.RoleGuard.isAdmin()) {
+            addNav(navContent, AUDIT_LOG, "Audit Log", FontAwesomeSolid.CLIPBOARD_LIST);
+        }
         addNav(navContent, BANK_RECONCILIATION, "Bank Reconciliation",
                 FontAwesomeSolid.LANDMARK);
         addNav(navContent, SYNC, "Sync", FontAwesomeSolid.SYNC_ALT);

@@ -165,7 +165,14 @@ public final class AuthenticationView extends BorderPane {
             statusLabel.setText("");
             AuthenticatedUser user = task.getValue();
             if (user == null) {
-                showError("Invalid username or password.");
+                try {
+                    new com.schaccs.service.audit.AuditService().logSecurityEvent(
+                            "LOGIN_FAILED", enteredUsername,
+                            "Invalid username, password, disabled account, or lockout");
+                } catch (RuntimeException auditFailure) {
+                    LOG.log(Level.WARNING, "Could not record failed sign-in.", auditFailure);
+                }
+                showError("Invalid username or password. After five failed attempts the account is locked for 15 minutes.");
                 return;
             }
             onAuthenticated.accept(user);

@@ -171,4 +171,49 @@ public final class LedgerStore {
         String h = ledgerEntries.get(0).getHash();
         return h != null ? h : "0".repeat(64);
     }
+
+    /**
+     * Walks the ledger from oldest to newest and checks that every sealed
+     * entry's stored hash matches a recomputation and that each entry links to
+     * the previous one. Entries created before the hash-chain columns existed
+     * carry no hash and are reported as unsealed rather than tampered with.
+     *
+     * <p>Entries are held newest-first, so verification traverses the list
+     * backwards. When an unsealed (legacy) entry interrupts the chain, the next
+     * sealed entry is checked for internal consistency but its link is not
+     * asserted, because the legacy writer could only see a genesis hash.
+     */
+    public synchronized ChainVerification verifyChain() {
+        String expectedPrevious = "0".repeat(64);
+        boolean linkable = true;
+        int verified = 0;
+        int unsealed = 0;
+        for (int i = ledgerEntries.size() - 1; i >= 0; i--) {
+            LedgerEntry entry = ledgerEntries.get(i);
+            String storedHash = entry.getHash();
+            if (storedHash == null || storedHash.isBlank()) {
+                unsealed++;
+                linkable = false;
+                continue;
+            }
+            if (linkable && !expectedPrevious.equals(entry.getPreviousHash())) {
+                return new ChainVerification(false, verified, unsealed,
+                        "Broken link at ledger entry " + entry.getId());
+            }
+            if (!com.schaccs.accounting.DoubleEntryEngine.isLedgerEntryHashValid(entry)) {
+                return new ChainVerification(false, verified, unsealed,
+                        "Hash mismatch at ledger entry " + entry.getId());
+            }
+            verified++;
+            expectedPrevious = storedHash;
+            linkable = true;
+        }
+        return new ChainVerification(true, verified, unsealed,
+                unsealed == 0 ? "Ledger chain verified"
+                        : "Ledger chain verified; " + unsealed + " legacy unsealed entries");
+    }
+
+    public record ChainVerification(boolean valid, int verifiedEntries,
+                                    int unsealedEntries, String message) {
+    }
 }

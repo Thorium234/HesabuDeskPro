@@ -66,11 +66,16 @@ public final class RoleGuard {
         }
     }
 
+    public static boolean isAdmin() {
+        String role = currentRole();
+        return "ADMIN".equals(role);
+    }
+
     public static void requireAdministrator() {
         String role = currentRole();
         requireAuthenticated(role);
         if (!isOneOf(role, "ADMIN")) {
-            throw new SecurityException("Only an Administrator can manage user accounts. Your role: " + role);
+            throw new SecurityException("Only an Administrator can perform this action. Your role: " + role);
         }
     }
 

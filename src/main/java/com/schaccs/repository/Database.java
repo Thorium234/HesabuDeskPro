@@ -21,6 +21,7 @@ import com.schaccs.repository.migration.MigrationV25CleanData;
 import com.schaccs.repository.migration.MigrationV26TermStatusAndCourseTracking;
 import com.schaccs.repository.migration.MigrationV30MultiYearFeeMatrix;
 import com.schaccs.repository.migration.MigrationV33UserAccounts;
+import com.schaccs.repository.migration.MigrationV34AccountSecurity;
 import com.schaccs.repository.migration.SchemaMigration;
 import com.schaccs.util.CredentialCrypto;
 
@@ -70,7 +71,7 @@ public final class Database {
         return instance;
     }
 
-    public Connection getConnection() throws SQLException {
+    public synchronized Connection getConnection() throws SQLException {
         if (connection == null || connection.isClosed()) {
             Path dir = dataDirectory();
             try {
@@ -99,7 +100,7 @@ public final class Database {
      * Merges the SQLite WAL journal into the main database file so that a file copy
      * of schaccs.db alone contains the complete dataset.
      */
-    public void checkpointWal() throws SQLException {
+    public synchronized void checkpointWal() throws SQLException {
         getConnection();
         if (connection != null && !connection.isClosed()) {
             try (Statement st = connection.createStatement()) {
@@ -124,7 +125,11 @@ public final class Database {
             resolvedDataDirectory = resolveDataDirectory();
             try {
                 Files.createDirectories(resolvedDataDirectory);
-                migrateFromDefaultLocationIfNeeded(resolvedDataDirectory);
+                // Never seed an explicitly chosen directory (tests, portable
+                // installs) from the developer's real production database.
+                if (explicitDataDirectory() == null) {
+                    migrateFromDefaultLocationIfNeeded(resolvedDataDirectory);
+                }
             } catch (Exception e) {
                 LOG.warning("Could not prepare database directory " + resolvedDataDirectory
                         + ": " + e.getMessage() + " â€” falling back to " + DEFAULT_DATA_DIR);
@@ -135,6 +140,15 @@ public final class Database {
     }
 
     private static Path resolveDataDirectory() {
+        // 0. Explicit override (test runs, portable installs, support tooling).
+        //    Must win over every OS-specific location so tests can never touch
+        //    the real user database.
+        Path explicit = explicitDataDirectory();
+        if (explicit != null) {
+            LOG.info("Database folder (explicit override): " + explicit);
+            return explicit;
+        }
+
         // 1. Packaged app â€” database folder next to the executable
         String appPath = System.getProperty("jpackage.app-path");
         if (appPath != null && !appPath.isBlank()) {
@@ -174,6 +188,23 @@ public final class Database {
         // 4. Ultimate fallback
         LOG.info("Database folder (default): " + DEFAULT_DATA_DIR);
         return DEFAULT_DATA_DIR;
+    }
+
+    /**
+     * A caller-supplied data directory. Checked before any OS-specific
+     * location. Set with {@code -Dschaccs.data.dir=...} (used by the test
+     * suite) or the {@code SCHACCS_DATA_DIR} environment variable (portable
+     * installs). Returns {@code null} when unset.
+     */
+    private static Path explicitDataDirectory() {
+        String configured = System.getProperty("schaccs.data.dir");
+        if (configured == null || configured.isBlank()) {
+            configured = System.getenv("SCHACCS_DATA_DIR");
+        }
+        if (configured == null || configured.isBlank()) {
+            return null;
+        }
+        return Path.of(configured).toAbsolutePath().normalize();
     }
 
     private static boolean isWritable(Path dir) {
@@ -408,7 +439,8 @@ public final class Database {
                 new MigrationV30MultiYearFeeMatrix(),
                 new com.schaccs.repository.migration.MigrationV31BankReconciliationV2(),
                 new com.schaccs.repository.migration.MigrationV32PayrollStatutory(),
-                new MigrationV33UserAccounts()
+                new MigrationV33UserAccounts(),
+                new MigrationV34AccountSecurity()
         );
         int version = fromVersion;
         for (SchemaMigration migration : migrations) {
@@ -842,7 +874,7 @@ public final class Database {
         return null;
     }
 
-    public void close() {
+    public synchronized void close() {
         if (connection != null) {
             try {
                 connection.close();
@@ -853,7 +885,7 @@ public final class Database {
         }
     }
 
-    public void reopenConnection() throws SQLException {
+    public synchronized void reopenConnection() throws SQLException {
         connection = null;
         getConnection();
     }

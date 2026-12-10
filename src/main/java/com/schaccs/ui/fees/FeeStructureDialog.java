@@ -237,6 +237,12 @@ public class FeeStructureDialog extends Stage {
         }
         store.addStructure(fs);
         PersistenceService.getInstance().saveAll();
+        try {
+            new com.schaccs.service.audit.AuditService().log("CREATE", "FeeStructure", fs.getId(),
+                    "Created fee structure '" + fs.getName() + "' (" + status.getDisplayName()
+                            + ", " + fs.getFormClass() + ", " + year
+                            + ", yearly total KES " + com.schaccs.util.CurrencyUtil.formatPlain(fs.grandTotal()) + ")");
+        } catch (Exception ignored) { }
         close();
     }
 
@@ -269,6 +275,12 @@ public class FeeStructureDialog extends Stage {
                 }
             }
             store.addStructure(fs);
+            try {
+                new com.schaccs.service.audit.AuditService().log("CREATE", "FeeStructure", fs.getId(),
+                        "Created fee structure '" + fs.getName() + "' (" + status.getDisplayName()
+                                + ", " + fs.getFormClass() + ", " + year
+                                + ", yearly total KES " + com.schaccs.util.CurrencyUtil.formatPlain(fs.grandTotal()) + ")");
+            } catch (Exception ignored) { }
         }
         PersistenceService.getInstance().saveAll();
         close();

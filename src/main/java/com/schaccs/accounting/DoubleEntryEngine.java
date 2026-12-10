@@ -68,14 +68,10 @@ public class DoubleEntryEngine {
             entry.setTransactionId(tx.getId());
             entry.setPreviousHash(prevHash);
 
-            String hashPayload = prevHash
-                    + "|" + (line.getAccountType() != null ? line.getAccountType().name() : "")
-                    + "|" + nvl(line.getVoteheadCode())
-                    + "|" + nvl(journal.getReference())
-                    + "|" + line.getDebit().toPlainString()
-                    + "|" + line.getCredit().toPlainString()
-                    + "|" + journal.getDate();
-            String hash = sha256(hashPayload);
+            String hashPayload = ledgerHashPayload(prevHash, line.getAccountType(),
+                    line.getVoteheadCode(), journal.getReference(),
+                    line.getDebit(), line.getCredit(), journal.getDate());
+            String hash = com.schaccs.util.IntegrityKey.sign(hashPayload);
             entry.setHash(hash);
             prevHash = hash;
 
@@ -164,6 +160,46 @@ public class DoubleEntryEngine {
                 };
             }
         };
+    }
+
+    /**
+     * Canonical payload for a ledger entry's hash chain. Kept in one place so
+     * posting and verification can never drift apart.
+     */
+    public static String ledgerHashPayload(String previousHash, AccountType accountType,
+                                           String voteheadCode, String reference,
+                                           BigDecimal debit, BigDecimal credit,
+                                           java.time.LocalDate date) {
+        return nvl(previousHash)
+                + "|" + (accountType != null ? accountType.name() : "")
+                + "|" + nvl(voteheadCode)
+                + "|" + nvl(reference)
+                + "|" + nvlMoney(debit)
+                + "|" + nvlMoney(credit)
+                + "|" + date;
+    }
+
+    /**
+     * Verifies a stored ledger entry hash. Supports the keyed {@code v3}
+     * format, the unkeyed {@code v2} format and the original plain SHA-256
+     * format written before keying was introduced.
+     */
+    public static boolean isLedgerEntryHashValid(LedgerEntry entry) {
+        if (entry == null || entry.getHash() == null || entry.getPreviousHash() == null) {
+            return false;
+        }
+        String payload = ledgerHashPayload(entry.getPreviousHash(), entry.getAccountType(),
+                entry.getVoteheadCode(), entry.getReference(), entry.getDebit(),
+                entry.getCredit(), entry.getDate());
+        String stored = entry.getHash();
+        if (stored.startsWith("v3:") || stored.startsWith("v2:")) {
+            return com.schaccs.util.IntegrityKey.verify(payload, stored);
+        }
+        return stored.equals(sha256(payload));
+    }
+
+    private static String nvlMoney(BigDecimal value) {
+        return value != null ? value.toPlainString() : "0.00";
     }
 
     private static String sha256(String input) {
