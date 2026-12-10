@@ -23,6 +23,9 @@ public class GitHubApiClient {
     public GitHubApiClient() {
         this.client = HttpClient.newBuilder()
             .connectTimeout(TIMEOUT)
+            // Follow GitHub API redirects if the repository is renamed or the
+            // API moves the request, while refusing HTTPS-to-HTTP downgrades.
+            .followRedirects(HttpClient.Redirect.NORMAL)
             .build();
     }
 

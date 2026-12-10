@@ -76,7 +76,7 @@ Open **User Accounts** in the sidebar. Enter the staff member's name and usernam
 | A payment amount or allocation is wrong | Check the saved receipt and its reference. | Do not try to repair it by entering another payment. Ask an authorized finance administrator to follow the approved reversal/correction process. |
 | A voucher cannot be paid | Check that the commitment is open, the amount does not exceed its outstanding value, and the budget is available. | Ask the Bursar/Administrator to review the commitment and budget. |
 | The update check reports a network/release error | Check internet access and try again later. | Ask the appointed support person if the problem continues. Do not install an executable from an unverified source. |
-| The browser manual does not open | Check that a default browser is installed and internet access is available. | Copy the address shown in the message into a browser, or use the Help page inside the application. |
+| The browser manual does not open | Check that a default browser is installed and can open local files. The manual itself works offline. | Copy the address shown in the message into a browser, or use the Help page inside the application. |
 
 When requesting support, provide the page name, date/time, what you clicked, what you expected, and the exact message. Do not send passwords, bank credentials, student personal information, or database files through public channels.
 
@@ -85,7 +85,7 @@ When requesting support, provide the page name, date/time, what you clicked, wha
 - Close the application normally; do not interrupt it while it is saving or migrating.
 - Keep backups in an approved secure location and verify that the backup can be restored.
 - Limit access to the computer and database folder to authorized staff.
-- Never share login credentials or install a release from outside the project's official GitHub Releases page.
+- Never share login credentials or install a release from outside the official GitHub Releases page: <https://github.com/Thorium234/HesabuDeskPro/releases>.
 - If you suspect incorrect financial data, stop posting new transactions and contact the Administrator/Bursar.
 
 ## 6. Getting more help

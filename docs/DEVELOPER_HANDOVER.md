@@ -12,7 +12,7 @@ This document is for the person responsible for maintaining and supporting the a
 - **Main source:** `src/main/java/com/schaccs`.
 - **Automated tests:** `src/test/java`.
 - **CI:** `.github/workflows/installer.yml` tests and packages Windows distributions on pushes to `main` and pull requests.
-- **Release/update source:** `sifunabramuel3-ui/HesabuDeskPro` GitHub Releases.
+- **Release/update source:** [`Thorium234/HesabuDeskPro` GitHub Releases](https://github.com/Thorium234/HesabuDeskPro/releases). No other repository or download page is supported.
 
 The repository root is the single project source tree.
 
@@ -46,7 +46,7 @@ Every push to `main` runs tests and builds Windows installer/portable artifacts.
 The updater reads the latest stable release from:
 
 ```text
-https://api.github.com/repos/sifunabramuel3-ui/HesabuDeskPro/releases/latest
+https://api.github.com/repos/Thorium234/HesabuDeskPro/releases/latest
 ```
 
 Newly uploaded GitHub assets must expose a SHA-256 digest. The updater verifies both the expected asset size and digest before presenting the installer for launch. If a release has no installer or digest, update installation should fail closed.
@@ -96,8 +96,9 @@ Do not delete the database to fix a startup issue. Do not edit financial tables 
 
 - Confirm the repository has a published, non-draft, non-prerelease latest release.
 - Confirm release assets include the Windows `.exe` and GitHub reports a SHA-256 digest.
-- Confirm the computer can reach `api.github.com` and `github.com`.
+- Confirm the computer can reach `api.github.com`, `github.com`, and GitHub's release asset storage host.
 - Check the release tag version is greater than the installed app version.
+- GitHub redirects release downloads with HTTP 302. The updater follows redirects with Java's modern `HttpClient` and `Redirect.NORMAL`, then verifies size and SHA-256. Do not add an `Authorization` header to the asset request; it is not needed and can break storage-signed redirects.
 - Do not bypass checksum verification or ask users to run an unverified installer.
 
 ### Sign-in/account problems

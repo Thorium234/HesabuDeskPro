@@ -1,6 +1,6 @@
 # Release and update process
 
-Releases are published automatically by GitHub Actions after a successful push to `main`.
+Releases are published automatically by GitHub Actions after a successful push to `main`. The only supported release page is [https://github.com/Thorium234/HesabuDeskPro/releases](https://github.com/Thorium234/HesabuDeskPro/releases).
 
 The workflow:
 
@@ -11,7 +11,7 @@ The workflow:
 
 Pull requests run validation and build artifacts, but do not publish releases. Check **Actions** and then **Releases** in GitHub before announcing a new version.
 
-The in-app updater reads the latest stable release from the current repository. Before enabling installation, it checks that the downloaded installer matches both the release asset size and GitHub's SHA-256 digest.
+The in-app updater reads the latest stable release from the current repository. GitHub serves release assets through a redirect to storage, so the updater follows redirects and then checks that the downloaded installer matches both the release asset size and GitHub's SHA-256 digest.
 
 If a build fails, fix the failing job before treating the version as released. Do not manually attach an unverified installer or disable checksum checks to work around a failed release.
 

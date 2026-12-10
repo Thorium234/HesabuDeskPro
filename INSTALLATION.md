@@ -2,7 +2,7 @@
 
 ## For school staff
 
-Download the latest Windows installer from the official [HesabuDeskPro Releases page](https://github.com/sifunabramuel3-ui/HesabuDeskPro/releases). Use the file named `HesabuDeskPro_Setup_v...exe`; do not download an installer from an email attachment or an unofficial site.
+Download the latest Windows installer from the official [HesabuDeskPro Releases page](https://github.com/Thorium234/HesabuDeskPro/releases). Use the file named `HesabuDeskPro_Setup_v...exe`; do not download an installer from an email attachment or an unofficial site.
 
 1. Double-click the installer and follow the on-screen prompts.
 2. Launch HesabuDeskPro from the desktop shortcut or Start menu.

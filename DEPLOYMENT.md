@@ -25,7 +25,7 @@ The script produces a self-contained setup executable and portable ZIP under `ta
 
 `.github/workflows/installer.yml` runs for pushes and pull requests targeting `main`. It tests the code and creates Windows distribution artifacts. Pull requests do not publish. A successful push to `main` publishes a stable GitHub Release tagged `v1.3.<workflow-run-number>`, containing the installer, portable ZIP, and SHA-256 files.
 
-The app's updater discovers the latest stable release from this repository's GitHub Releases API. It requires the GitHub asset digest and verifies file size and SHA-256 before the installer can be launched.
+The app's updater discovers the latest stable release from the GitHub Releases API for [`Thorium234/HesabuDeskPro`](https://github.com/Thorium234/HesabuDeskPro/releases). It follows GitHub's asset redirect to storage, requires the GitHub asset digest, and verifies file size and SHA-256 before the installer can be launched.
 
 After pushing, check the repository's **Actions** page for `Run Tests`, `Build Installer`, and `Create Release`. Confirm that all release assets are present before announcing an update.
 

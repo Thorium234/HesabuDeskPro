@@ -25,6 +25,11 @@ public class DownloadManager {
     public DownloadManager() {
         this.client = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(15))
+            // GitHub serves release assets with a 302 redirect to its asset
+            // storage. HttpClient does not follow redirects by default, so
+            // without this the download stops at the 302. NORMAL follows
+            // redirects but still refuses an HTTPS-to-HTTP downgrade.
+            .followRedirects(HttpClient.Redirect.NORMAL)
             .build();
     }
 
@@ -40,8 +45,12 @@ public class DownloadManager {
         return client.sendAsync(request, HttpResponse.BodyHandlers.ofInputStream())
             .thenApply(response -> {
                 if (response.statusCode() != 200) {
+                    String location = response.headers()
+                        .firstValue("Location")
+                        .orElse("");
                     throw new RuntimeException(
-                        "Download failed with HTTP " + response.statusCode());
+                        "Download failed with HTTP " + response.statusCode()
+                        + (location.isBlank() ? "" : " (redirect target: " + location + ")"));
                 }
                 long contentLength = response.headers()
                     .firstValueAsLong("Content-Length")

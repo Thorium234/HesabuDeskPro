@@ -15,7 +15,7 @@ import java.util.regex.Pattern;
 public class GitHubApiClient {
 
     private static final String API_URL =
-        "https://api.github.com/repos/sifunabramuel3-ui/HesabuDeskPro/releases/latest";
+        "https://api.github.com/repos/Thorium234/HesabuDeskPro/releases/latest";
     private static final Duration TIMEOUT = Duration.ofSeconds(15);
 
     private final HttpClient client;
