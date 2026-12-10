@@ -119,6 +119,28 @@ td:first-child { color: var(--ink); font-weight: 650; }
 .info-card strong { margin-top: 3px; }
 .info-card p, .module-grid span { margin: 5px 0 0; color: var(--muted); font-size: 13px; }
 .module-grid b { color: var(--brand-deep); }
+.manual-meta { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 18px 0 10px; }
+.meta-card { padding: 14px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface); }
+.meta-card span { display: block; color: var(--muted); font-size: 11px; font-weight: 750; letter-spacing: .07em; text-transform: uppercase; }
+.meta-card strong { display: block; margin-top: 4px; font-size: 14px; }
+.meta-card p { margin: 4px 0 0; color: var(--muted); font-size: 12.5px; }
+.badge { display: inline-block; border-radius: 999px; padding: 1px 8px; font-size: 11px; font-weight: 700; letter-spacing: .03em; vertical-align: middle; }
+.badge-admin { border: 1px solid color-mix(in srgb, var(--brand) 30%, var(--line)); background: var(--brand-soft); color: var(--brand-deep); }
+.search-hint { min-height: 18px; margin: 7px 0 0; color: var(--muted); font-size: 12.5px; }
+.search-hint.no-results { color: #b3261e; font-weight: 600; }
+.callout-danger { border-left-color: #b3261e; background: color-mix(in srgb, #b3261e 7%, var(--surface)); }
+.callout-danger strong { color: #b3261e; }
+.callout-danger p { color: var(--ink); }
+.glossary-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 15px; }
+.glossary-grid > div { padding: 13px 15px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.glossary-grid b { display: block; color: var(--brand-deep); font-size: 14px; }
+.glossary-grid span { display: block; margin-top: 2px; color: var(--muted); font-size: 13px; }
+.guide-section h4 { margin: 16px 0 6px; color: var(--brand-deep); font-size: 14px; }
+.topic > h4, .topic > ul, .topic > .table-wrap, .topic > pre { margin-left: 18px; margin-right: 18px; }
+.topic > h4 { margin-top: 2px; margin-bottom: 8px; }
+.topic > ul { margin-top: 0; margin-bottom: 16px; padding-left: 20px; color: var(--muted); }
+.topic > .table-wrap, .topic > pre { margin-top: 0; margin-bottom: 16px; }
+.topic > .glossary-grid { margin: 0 16px 16px; }
 pre { overflow-x: auto; padding: 17px; border: 1px solid var(--line); border-radius: 10px; background: #142630; color: #e5f4f3; font-size: 13px; }
 code { border-radius: 4px; padding: 2px 5px; background: var(--surface-soft); font-size: .9em; }
 pre code { padding: 0; background: transparent; }
@@ -134,6 +156,7 @@ pre code { padding: 0; background: transparent; }
   .nav-caption { display: none; }
   .side-nav a { flex: 0 0 auto; border: 1px solid var(--line); border-radius: 20px; }
   .side-nav a:hover, .side-nav a.active { border-color: var(--brand); }
+  .manual-meta, .glossary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 540px) {
   .site-header { height: 62px; padding: 0 15px; }
@@ -141,16 +164,16 @@ pre code { padding: 0; background: transparent; }
   main { padding: 18px 15px 45px; }
   .hero { padding: 25px 18px; border-radius: 15px; }
   .hero-lede { font-size: 15px; }
-  .info-grid, .module-grid { grid-template-columns: 1fr; }
+  .info-grid, .module-grid, .manual-meta, .glossary-grid { grid-template-columns: 1fr; }
   .site-footer { flex-direction: column; }
 }
 @media print {
   :root, html[data-theme="dark"] { color-scheme: light; --page: #fff; --surface: #fff; --surface-soft: #f1f5f8; --ink: #142630; --muted: #455867; --line: #cbd5dc; --brand: #176b70; --brand-deep: #104c57; --brand-soft: #edf6f5; }
-  .site-header, .side-nav, .search-box, .header-actions, .theme-toggle { display: none !important; }
+  .site-header, .side-nav, .search-box, .search-hint, .header-actions, .theme-toggle { display: none !important; }
   main { max-width: none; padding: 0; }
   .hero { box-shadow: none; }
   .layout { display: block; margin-top: 24px; }
-  .guide-section { break-inside: avoid; }
-  details:not([open]) > *:not(summary) { display: block; }
+  .guide-section, .topic, .meta-card, .glossary-grid > div, .callout { break-inside: avoid; }
+  .topic summary { list-style: none; }
   a { color: inherit; text-decoration: none; }
 }

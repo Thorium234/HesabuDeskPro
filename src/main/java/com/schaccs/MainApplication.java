@@ -126,6 +126,7 @@ public class MainApplication extends Application {
             stage.setMinHeight(setupRequired ? 580 : 440);
             stage.setScene(scene);
             stage.show();
+            stage.centerOnScreen();
         } catch (SQLException e) {
             showStartupError(e);
         }
@@ -200,6 +201,9 @@ public class MainApplication extends Application {
         primaryStage.setHeight(800);
         primaryStage.setScene(scene);
         primaryStage.show();
+        // Start the workspace in the middle of the screen rather than at the
+        // operating system's default (often top-left or cascaded) position.
+        primaryStage.centerOnScreen();
         installSessionTimeout(scene);
     }
 

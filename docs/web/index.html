@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Offline user guide and developer handover for HesabuDeskPro.">
-  <title>HesabuDeskPro | Help Centre</title>
+  <meta name="description" content="HesabuDeskPro professional user manual, troubleshooting guide and developer handover.">
+  <title>HesabuDeskPro | User Manual &amp; Help Centre</title>
   <link rel="stylesheet" href="site.css">
   <script src="site.js" defer></script>
 </head>
@@ -12,215 +12,1289 @@
   <header class="site-header">
     <a class="brand" href="#top" aria-label="HesabuDeskPro Help Centre home">
       <span class="brand-mark" aria-hidden="true">H</span>
-      <span>HesabuDeskPro <small>Help Centre</small></span>
+      <span>HesabuDeskPro <small>User Manual &amp; Help Centre</small></span>
     </a>
     <div class="header-actions">
       <span class="offline-label"><span aria-hidden="true"></span> Available offline</span>
       <button class="button button-quiet" id="theme-toggle" type="button" aria-label="Switch color theme">Dark mode</button>
-      <button class="button button-quiet print-button" type="button" onclick="window.print()">Print</button>
+      <button class="button button-quiet print-button" type="button" onclick="window.print()">Print manual</button>
     </div>
   </header>
 
   <main id="top">
     <section class="hero">
       <div class="hero-copy">
-        <p class="eyebrow">School finance, made clearer</p>
-        <h1>Help when you need it.</h1>
-        <p class="hero-lede">Practical instructions for everyday school office tasks, account security, and keeping your HesabuDeskPro installation healthy.</p>
+        <p class="eyebrow">Official school finance manual</p>
+        <h1>Run the office with confidence.</h1>
+        <p class="hero-lede">A complete, task-by-task guide to HesabuDeskPro: student records, fees, receipts, procurement, banking, payroll, reports, backup, security and detailed troubleshooting. Everything works offline.</p>
         <label class="search-box">
-          <span class="sr-only">Search this guide</span>
+          <span class="sr-only">Search this manual</span>
           <span aria-hidden="true">⌕</span>
-          <input id="guide-search" type="search" placeholder="Search payments, accounts, reports..." autocomplete="off">
+          <input id="guide-search" type="search" placeholder="Search tasks, errors, receipts, backup, reports..." autocomplete="off">
           <kbd>Ctrl K</kbd>
         </label>
+        <p class="search-hint" id="search-hint" role="status" aria-live="polite"></p>
       </div>
       <div class="hero-card">
         <span class="hero-icon" aria-hidden="true">✓</span>
-        <strong>Work safely</strong>
-        <p>Check details before saving financial transactions. If a result is uncertain, verify it before trying again.</p>
+        <strong>Financial control starts here</strong>
+        <p>Confirm the student, amount, reference and period before saving. When a result is uncertain, verify it before repeating the transaction.</p>
       </div>
     </section>
 
     <div class="layout">
-      <nav class="side-nav" aria-label="Help topics">
-        <p class="nav-caption">IN THIS GUIDE</p>
-        <a href="#user-guide">User guide</a>
-        <a href="#first-launch">First launch &amp; sign-in</a>
-        <a href="#daily-tasks">Daily tasks</a>
+      <nav class="side-nav" aria-label="Manual contents">
+        <p class="nav-caption">CONTENTS</p>
+        <a href="#user-guide">About this manual</a>
+        <a href="#getting-started">Getting started</a>
+        <a href="#students">Students</a>
+        <a href="#fees">Fees</a>
+        <a href="#payments">Payments &amp; receipts</a>
+        <a href="#expenses">Procurement &amp; vouchers</a>
+        <a href="#banking">Banking</a>
+        <a href="#budgets">Budgets &amp; ledger</a>
+        <a href="#payroll">Payroll</a>
+        <a href="#assets">Fixed assets</a>
+        <a href="#reports">Reports</a>
+        <a href="#settings">Settings &amp; backups</a>
+        <a href="#security">Security &amp; audit</a>
         <a href="#troubleshooting">Troubleshooting</a>
-        <a href="#protect-records">Protect school records</a>
+        <a href="#faq">FAQ</a>
+        <a href="#glossary">Glossary</a>
         <a href="#developer-guide">Developer handover</a>
-        <a href="#system-map">System modules</a>
-        <a href="#support">Support &amp; releases</a>
+        <a href="#support">Support</a>
       </nav>
 
       <article class="guide-content">
         <section class="guide-section" id="user-guide">
-          <p class="eyebrow">For school staff</p>
-          <h2>User guide</h2>
-          <p class="lead">You do not need Java or command-line tools to use the installed application. Sign in with your own account, open the relevant area from the sidebar, and follow the on-screen prompts.</p>
-        </section>
-
-        <section class="guide-section" id="first-launch">
-          <h2>First launch and sign-in</h2>
-          <div class="callout callout-info">
-            <strong>First account setup</strong>
-            <p>On a new installation, the first person to open HesabuDeskPro creates the installation's initial Administrator account. This setup is available only while no account exists. Choose a unique username and a password of at least 12 characters.</p>
+          <p class="eyebrow">Chapter 1</p>
+          <h2>About this manual</h2>
+          <p class="lead">This is the official user manual for the installed HesabuDeskPro desktop application. It is written for school administrators, bursars, clerks, principals, viewers and the person who supports the computer. You do not need Java, Maven or a command prompt to use the application.</p>
+          <div class="manual-meta">
+            <div class="meta-card"><span>Audience</span><strong>School staff &amp; support</strong><p>Everyday office work, controls and first-line support.</p></div>
+            <div class="meta-card"><span>Environment</span><strong>Windows desktop</strong><p>JavaFX application with a local SQLite database.</p></div>
+            <div class="meta-card"><span>Connection</span><strong>Works offline</strong><p>Only update checks need the internet.</p></div>
+            <div class="meta-card"><span>Version</span><strong>1.3 series</strong><p>Matches the installed application release.</p></div>
           </div>
-          <ol class="steps">
-            <li><span>1</span><div><strong>Create the initial administrator</strong><p>Enter the administrator's name, username, password, and password confirmation. The first account is assigned the Administrator role.</p></div></li>
-            <li><span>2</span><div><strong>Sign in on later launches</strong><p>Enter the username and password for your own account. Usernames are not case-sensitive; passwords are.</p></div></li>
-            <li><span>3</span><div><strong>Have the Administrator create staff accounts</strong><p>Open <b>User Accounts</b> and create an individual account for each staff member. Assign only the role needed for that person's work. Never share administrator credentials.</p></div></li>
-          </ol>
-          <h3>Available roles</h3>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>Role</th><th>Typical access</th></tr></thead>
-              <tbody>
-                <tr><td>Administrator</td><td>Manage user accounts and protected system administration.</td></tr>
-                <tr><td>Principal</td><td>Full access to protected school operations, approvals, and fiscal-year controls; user-account management remains Administrator-only.</td></tr>
-                <tr><td>Bursar</td><td>Financial operations, receipts, payments, vouchers, bank reconciliation, budgets, and payroll posting.</td></tr>
-                <tr><td>Clerk</td><td>Student and fee data entry and enrollment; not payment approvals or destructive actions.</td></tr>
-                <tr><td>Viewer</td><td>Read-only access where permitted.</td></tr>
-              </tbody>
-            </table>
-          </div>
-          <p class="fine-print">Access is enforced by the application for protected operations. A role does not replace the school's approval procedures.</p>
-        </section>
-
-        <section class="guide-section" id="daily-tasks">
-          <h2>Daily tasks</h2>
-          <details class="topic" open>
-            <summary>Add or import students</summary>
-            <ol>
-              <li>Open <b>Students</b>, then choose <b>Add Student</b> to enter one record.</li>
-              <li>For a spreadsheet, download the provided template, fill in required values, then choose <b>Import CSV/XLSX</b>.</li>
-              <li>Review the preview before confirming. If rows are rejected, use the Errors column or <b>Clean Data</b> to find and correct them.</li>
-              <li>Use <b>Import Fees Balance</b> only for the existing-fees-balance workbook; verify its academic year and class first.</li>
-            </ol>
-          </details>
-          <details class="topic">
-            <summary>Set up fees</summary>
-            <ol>
-              <li>Confirm the academic year in Settings.</li>
-              <li>In <b>Fee Structure</b>, choose the year, class, boarding status, and term.</li>
-              <li>Review voteheads and amounts before saving; then confirm balances in Reports.</li>
-            </ol>
-          </details>
-          <details class="topic">
-            <summary>Receive a student payment</summary>
-            <ol>
-              <li>Open <b>Pay</b> or <b>Receipting</b>; confirm the student's name, admission number, and balance.</li>
-              <li>Enter the amount, payment method, reference, and date shown on the supporting evidence.</li>
-              <li>Review the allocation and save once. Print the receipt or find it later in Reports.</li>
-            </ol>
-            <p class="callout callout-warning"><strong>Unsure if it saved?</strong> Do not submit the payment again. Check the receipt list and Audit Log first.</p>
-          </details>
-          <details class="topic">
-            <summary>Record supplier commitments and vouchers</summary>
-            <ol>
-              <li>Confirm the supplier exists, then create the approved commitment in the relevant procurement workflow.</li>
-              <li>Open <b>Payment Vouchers</b> and record the commitment, votehead, and approved amount.</li>
-              <li>Record a payment against the commitment, then check the voucher and accounting report.</li>
-            </ol>
-          </details>
-          <details class="topic">
-            <summary>Run and export a report</summary>
-            <p>Open <b>Reports</b>, select a report, set the date range, academic year, and any relevant filters, then refresh. Check the period and filters before exporting or printing. If the trial balance does not balance, stop and ask an authorized administrator to investigate.</p>
-          </details>
-        </section>
-
-        <section class="guide-section" id="troubleshooting">
-          <h2>Troubleshooting</h2>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>What happened</th><th>What to check or do</th></tr></thead>
-              <tbody>
-                <tr><td>Sign-in rejected</td><td>Check username spelling and Caps Lock. Ask the Administrator to confirm your account; do not repeatedly guess passwords.</td></tr>
-                <tr><td>List or report is empty</td><td>Check the search text, dates, academic year, class, and filters. Clear filters and refresh.</td></tr>
-                <tr><td>Import rejected rows</td><td>Read the Errors column, correct required fields, duplicates, or date formats, then preview the import again.</td></tr>
-                <tr><td>Payment or receipt is missing</td><td>Check the receipt list and Audit Log. Do not enter it again until an authorized person confirms whether it posted.</td></tr>
-                <tr><td>Amount or allocation looks wrong</td><td>Do not try to repair it with another payment. Ask an authorized finance administrator to follow the correction process.</td></tr>
-                <tr><td>Application will not open</td><td>Restart once and record the exact message. Do not delete, rename, or replace the database.</td></tr>
-                <tr><td>Update check fails</td><td>Check internet access and try again later. Only install updates supplied through the application's verified release process.</td></tr>
-                <tr><td>Manual does not open</td><td>Confirm a default browser is installed. Open the local manual file from the application data folder if needed.</td></tr>
-              </tbody>
-            </table>
-          </div>
-          <div class="callout callout-warning"><strong>Protect financial records</strong><p>If you suspect incorrect financial data, stop posting new transactions and contact the Administrator or Bursar. Never delete the database to fix a problem.</p></div>
-        </section>
-
-        <section class="guide-section" id="protect-records">
-          <h2>Protect school records</h2>
+          <h3>How to use this guide</h3>
           <ul class="check-list">
-            <li>Close the application normally; do not interrupt it while it is saving or migrating.</li>
-            <li>Keep backups in an approved restricted location and periodically verify that a copy can be restored.</li>
-            <li>Limit access to the computer and application data folder to authorized staff.</li>
-            <li>Do not send passwords, student data, bank credentials, or database files through public channels.</li>
-            <li>Use a separate account for every staff member and report suspected account misuse promptly.</li>
+            <li>Follow the chapter for the task you are doing. Each chapter lists the order in which records should be created.</li>
+            <li>Use the search box or <kbd>Ctrl</kbd> + <kbd>K</kbd> to find a page, error message or keyword.</li>
+            <li>Use the <b>Troubleshooting</b> chapter when something does not behave as expected. Start with the quick diagnosis table, then open the detailed playbook.</li>
+            <li>Wording in this manual such as <b>Open Students</b> refers to the sidebar item of that name.</li>
+            <li>Items marked <span class="badge badge-admin">Administrator</span> require the Administrator role. Financial corrections require a Bursar, Principal or Administrator.</li>
+          </ul>
+          <div class="callout callout-info">
+            <strong>Never experiment with live financial data</strong>
+            <p>Use the approved workflow for every correction. If a result is unclear, stop, preserve the evidence, and ask the school's authorized administrator or support person before posting anything else.</p>
+          </div>
+        </section>
+
+        <section class="guide-section" id="getting-started">
+          <p class="eyebrow">Chapter 2</p>
+          <h2>Getting started</h2>
+          <p class="lead">This chapter covers installation, the first launch, signing in, the workspace layout and the rules that keep your data safe.</p>
+
+          <h3>2.1 System requirements</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Item</th><th>Requirement</th></tr></thead>
+              <tbody>
+                <tr><td>Operating system</td><td>Windows 10 or Windows 11 (64-bit recommended).</td></tr>
+                <tr><td>Display</td><td>1280 × 720 or larger; 1366 × 768 or higher is recommended. The window opens centred and can be maximised.</td></tr>
+                <tr><td>Memory</td><td>4 GB RAM minimum; 8 GB recommended for large schools and payroll.</td></tr>
+                <tr><td>Disk</td><td>At least 1 GB free for the application plus space for the database and backups.</td></tr>
+                <tr><td>Printer / PDF</td><td>A Windows printer, or “Microsoft Print to PDF”, for receipts, vouchers and reports.</td></tr>
+                <tr><td>Browser</td><td>Any current browser for the offline Help Centre. No internet connection is required to read it.</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>2.2 First launch and account setup</h3>
+          <ol class="steps">
+            <li><span>1</span><div><strong>Open HesabuDeskPro from the Start menu or desktop shortcut</strong><p>The splash screen appears while the database and schema are prepared. Do not close the window during this step.</p></div></li>
+            <li><span>2</span><div><strong>Create the initial Administrator</strong><p>On a brand-new installation, enter the administrator's full name, username, password and confirmation. The first account is always an Administrator. The password must be at least 12 characters.</p></div></li>
+            <li><span>3</span><div><strong>Sign in</strong><p>On later launches, enter your own username and password. Usernames are not case-sensitive; passwords are case-sensitive. The sign-in window opens in the centre of the screen.</p></div></li>
+            <li><span>4</span><div><strong>Create individual staff accounts</strong><p>An Administrator should open <b>User Accounts</b> and create a separate account for every member of staff. Assign only the role needed for that person's work. Never share credentials.</p></div></li>
+          </ol>
+          <div class="callout callout-warning">
+            <strong>Protect the first Administrator account</strong>
+            <p>The first account can manage users and protected administration. Use a unique password, keep it private, and create at least one additional active Administrator so the school is not locked out if one person leaves.</p>
+          </div>
+
+          <h3>2.3 Roles and access</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Role</th><th>Typical access</th><th>Sensitive actions</th></tr></thead>
+              <tbody>
+                <tr><td>Administrator</td><td>Full system access, including User Accounts, audit log, system settings and protected administration.</td><td>Create, disable, delete and reset accounts; last active Administrator is protected.</td></tr>
+                <tr><td>Principal</td><td>Full access to school operations, approvals, fiscal-year controls and reporting.</td><td>User-account management remains Administrator-only.</td></tr>
+                <tr><td>Bursar</td><td>Receipts, payments, vouchers, bank reconciliation, budgets, payroll posting and financial reports.</td><td>Can perform financial corrections where the workflow permits.</td></tr>
+                <tr><td>Clerk</td><td>Student and fee data entry, enrollment, imports and receipt preparation.</td><td>Cannot approve payments or perform destructive actions.</td></tr>
+                <tr><td>Viewer</td><td>Read-only access to permitted screens and reports.</td><td>No write operations.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="fine-print">Roles are enforced by the application. A role does not replace the school's approval policy, segregation of duties or signed documentation.</p>
+
+          <h3>2.4 The workspace</h3>
+          <ul class="check-list">
+            <li><b>Title bar:</b> shows the school name, signed-in user, academic year, and window controls (minimise, maximise/restore, close).</li>
+            <li><b>Sidebar:</b> opens each module. Items your role cannot use are hidden or disabled. Help and Troubleshooting are near the bottom.</li>
+            <li><b>Search and filters:</b> most tables have a text search, date range, academic year, class or status filter. Clear filters before concluding that data is missing.</li>
+            <li><b>Refresh:</b> reopen or refresh a page after another user or background task changes data.</li>
+            <li><b>Session timer:</b> after 30 minutes with no mouse or keyboard activity the session is locked; sign in again to continue. Data is saved during normal logout.</li>
+            <li><b>Window position:</b> the sign-in window and main workspace open centred by default. Use the title-bar buttons to maximise or snap the window.</li>
+          </ul>
+
+          <h3>2.5 Safe working rules</h3>
+          <ol class="steps">
+            <li><span>1</span><div><strong>Check before you save</strong><p>Confirm the student, amount, votehead, period, reference and payment mode against the supporting document.</p></div></li>
+            <li><span>2</span><div><strong>Save once</strong><p>Do not submit a payment or voucher twice because the screen appears slow. Wait for the confirmation, then check the list or audit log.</p></div></li>
+            <li><span>3</span><div><strong>Correct through the workflow</strong><p>Use reversal, reissue or the approved adjustment process. Never repair a financial error by entering a second payment or editing the database.</p></div></li>
+            <li><span>4</span><div><strong>Close normally</strong><p>Use the application's close button or Log Out. Do not force-stop the process while it is saving or migrating.</p></div></li>
+            <li><span>5</span><div><strong>Keep a backup</strong><p>Export a database copy regularly and confirm that a copy can be restored. Automatic snapshots are kept for 30 days, but they are not a substitute for an off-computer backup.</p></div></li>
+          </ol>
+        </section>
+
+        <section class="guide-section" id="students">
+          <p class="eyebrow">Chapter 3</p>
+          <h2>Students</h2>
+          <p class="lead">The student register is the foundation for fees, receipts, reports and transitions. Enter accurate admission numbers and class details before collecting money.</p>
+
+          <details class="topic" open>
+            <summary>3.1 Add or edit a student</summary>
+            <ol>
+              <li>Open <b>Students</b>.</li>
+              <li>Choose <b>Add Student</b> and complete the admission number, name, class, boarding status, guardian contact and academic year.</li>
+              <li>Check that the admission number is unique and matches the school's records.</li>
+              <li>Save the record. Use the search box to confirm the student now appears.</li>
+              <li>To correct a record, select the student, edit only the field that is wrong, and save. Do not create a duplicate to work around an edit problem.</li>
+            </ol>
+          </details>
+
+          <details class="topic">
+            <summary>3.2 Import students from CSV or XLSX</summary>
+            <ol>
+              <li>In <b>Students</b>, download the supported import template.</li>
+              <li>Complete every required column. Keep the header row and do not add extra sheets or merged cells.</li>
+              <li>Open <b>Import CSV/XLSX</b>, choose the file, and review the preview before confirming.</li>
+              <li>If rows are held back, open <b>Clean Data</b> and read the Errors column. Correct the highlighted cells in the source file.</li>
+              <li>Preview again. Import only when the valid-row count and totals match your expectation.</li>
+            </ol>
+            <div class="callout callout-warning">
+              <strong>Do not repeat an import blindly</strong>
+              <p>Re-importing the same file can create duplicate admission numbers or duplicate charges. If the first attempt is uncertain, check the student list and Clean Data before trying again.</p>
+            </div>
+          </details>
+
+          <details class="topic">
+            <summary>3.3 Import existing fee balances</summary>
+            <p>Use <b>Import Fees Balance</b> only with the existing-fees-balance workbook, not as a substitute for student registration.</p>
+            <ol>
+              <li>Confirm the academic year and class on the workbook.</li>
+              <li>Back up the database before a large balance import.</li>
+              <li>Preview the file and check the first and last rows, the total charged, total paid and the resulting balance.</li>
+              <li>Apply the import once, then verify a sample of students in Reports and in the student ledger.</li>
+            </ol>
+          </details>
+
+          <details class="topic">
+            <summary>3.4 Class transitions and mid-term enrollment</summary>
+            <ol>
+              <li>Use <b>Student Transitions</b> for the approved end-of-year or class-change process; review the affected list before confirming.</li>
+              <li>Use <b>Mid-Term Enrollments</b> when a student joins after the term has started. Confirm the start date and fee treatment.</li>
+              <li>Record the reason and approval reference in the notes where the screen provides a notes field.</li>
+              <li>After a transition, re-check the student's fee structure and balance.</li>
+            </ol>
+          </details>
+
+          <details class="topic">
+            <summary>3.5 Recycle Bin</summary>
+            <p>Students deleted from the register are moved to the <b>Recycle Bin</b> instead of being destroyed. A user with the appropriate role can restore them or permanently purge them.</p>
+            <ul>
+              <li>Restore a student when the deletion was a mistake.</li>
+              <li>Purging is permanent. Confirm the name and admission number before purging, and keep a backup.</li>
+              <li>Deleting a student does not erase historical financial postings; use the approved correction process for money already receipted.</li>
+            </ul>
+          </details>
+        </section>
+
+        <section class="guide-section" id="fees">
+          <p class="eyebrow">Chapter 4</p>
+          <h2>Fees</h2>
+          <p class="lead">Fee structures decide what each student is expected to pay. Set them up in the correct order, for the correct academic year and term, before receipting.</p>
+
+          <h3>4.1 Recommended setup order</h3>
+          <ol class="steps">
+            <li><span>1</span><div><strong>Academic year and calendar</strong><p>Confirm the current academic year and term dates in Settings and Academic Calendar.</p></div></li>
+            <li><span>2</span><div><strong>Voteheads</strong><p>Create or review income and expense voteheads, their account types and priorities. Do not rename a votehead that historical receipts already use unless the finance policy allows it.</p></div></li>
+            <li><span>3</span><div><strong>Fee structure</strong><p>Choose year, class, boarding status and term. Enter each votehead amount and review the total.</p></div></li>
+            <li><span>4</span><div><strong>Templates and multi-year matrix</strong><p>Use templates for repeated structures and the multi-year matrix for planned increases. Verify each year before activation.</p></div></li>
+            <li><span>5</span><div><strong>Verify balances</strong><p>Open Reports and check a sample of students before collection starts.</p></div></li>
+          </ol>
+
+          <details class="topic">
+            <summary>4.2 Create or edit a fee structure</summary>
+            <ol>
+              <li>Open <b>Fee Structure</b>.</li>
+              <li>Select the academic year, form/class, boarding status and term.</li>
+              <li>Add each votehead and amount. Check that term amounts and annual totals agree with the approved fee schedule.</li>
+              <li>Save, then reopen the structure and confirm the stored values.</li>
+              <li>Check the student's expected balance in Reports. If the student has no balance, confirm that the class, boarding status and year match the structure.</li>
+            </ol>
+            <div class="callout callout-info"><strong>One structure per student context</strong><p>Do not create a duplicate structure to “fix” an unclear balance. Duplicate structures are a common cause of doubled charges. Identify the missing or wrong field first.</p></div>
+          </details>
+
+          <details class="topic">
+            <summary>4.3 Voteheads and account types</summary>
+            <p>Every fee line should use the correct votehead and account type. The account type controls how the ledger, ring-fencing and reports treat the money.</p>
+            <ul>
+              <li>Use the approved chart of accounts; do not create a new votehead merely to avoid a mapping problem.</li>
+              <li>Review the votehead's active flag before billing. An inactive votehead may not appear in new structures.</li>
+              <li>If a payment must be split, use the allocation screen rather than creating extra receipts.</li>
+            </ul>
+          </details>
+
+          <details class="topic">
+            <summary>4.4 Fee reminders</summary>
+            <p><b>Fee Reminder</b> prepares reminder lists for outstanding balances. Confirm the academic year, class and minimum balance before generating messages. Review the list before sending and keep a record of communications in line with school policy.</p>
+          </details>
+        </section>
+
+        <section class="guide-section" id="payments">
+          <p class="eyebrow">Chapter 5</p>
+          <h2>Payments and receipts</h2>
+          <p class="lead">A receipt is a financial record. Confirm the payer, student, amount, reference and allocation before saving. The application signs each receipt so later changes can be detected.</p>
+
+          <details class="topic" open>
+            <summary>5.1 Receive a student payment</summary>
+            <ol>
+              <li>Open <b>Pay</b> or <b>Receipting</b>.</li>
+              <li>Find the student by name or admission number. Confirm the name, class and outstanding balance with the payer.</li>
+              <li>Enter the amount, payment mode, bank or mobile-money reference, and the date on the supporting evidence.</li>
+              <li>Review the automatic or manual allocation. If the payer specified voteheads, confirm that the allocation sums exactly to the amount received.</li>
+              <li>Save once. Wait for the success confirmation.</li>
+              <li>Print the receipt, or reprint it later from Receipts or Reports.</li>
+            </ol>
+            <div class="callout callout-warning"><strong>If you are unsure whether it saved</strong><p>Do not enter the payment again. Search the receipt list and Audit Log for the student, amount and reference. Only post a second receipt after an authorized person confirms the first did not save.</p></div>
+          </details>
+
+          <details class="topic">
+            <summary>5.2 Payment modes and references</summary>
+            <ul>
+              <li>Use the mode that matches the evidence: cash, bank slip, mobile money, cheque or the configured school mode.</li>
+              <li>Enter the bank slip, transaction or cheque number exactly. This is the main way to trace a disputed payment.</li>
+              <li>Do not use “cash” for a bank transfer merely because it is faster; the bank reconciliation will not match.</li>
+              <li>Attach or file the physical evidence according to the school's records policy.</li>
+            </ul>
+          </details>
+
+          <details class="topic">
+            <summary>5.3 Receipt verification</summary>
+            <p>Receipts carry an integrity MAC computed from their key fields and the installation's integrity key. Reports can show whether a receipt still matches its recorded fields.</p>
+            <ul>
+              <li><b>Verified:</b> the stored MAC matches the receipt fields.</li>
+              <li><b>Not verified:</b> the row has no MAC, the fields changed outside the application, or the integrity key is missing or different.</li>
+              <li>Never edit receipt rows directly in SQLite. Preserve the receipt and database copy and ask the Administrator to investigate.</li>
+              <li>Moving the database to another computer may require moving <code>integrity.key</code> from the old data folder, or configuring <code>SCHACCS_INTEGRITY_KEY</code>. See Chapter 12.</li>
+            </ul>
+          </details>
+
+          <details class="topic">
+            <summary>5.4 Reversing or reissuing a receipt</summary>
+            <ol>
+              <li>Confirm that a correction is genuinely required and record the reason and approval.</li>
+              <li>Open the original receipt and use the approved <b>Reverse</b> or <b>Reissue</b> action. This creates a credit note or replacement rather than deleting history.</li>
+              <li>Do not delete the original receipt or create a negative “payment” manually.</li>
+              <li>After the correction, verify the student balance, the ledger and the receipt report.</li>
+            </ol>
+            <p class="fine-print">Reversal and reissue are restricted to Bursar, Principal or Administrator roles.</p>
+          </details>
+
+          <details class="topic">
+            <summary>5.5 Advance payments, arrears and credit notes</summary>
+            <ul>
+              <li><b>Advance:</b> money received before a charge is raised. It remains a student credit until allocated.</li>
+              <li><b>Arrears:</b> an unpaid balance brought forward. Confirm opening balances before receipting against them.</li>
+              <li><b>Credit note:</b> the documented result of a reversal. Keep the credit-note number with the correction record.</li>
+              <li>Do not use a new receipt to move money between voteheads or students. Use the approved transfer/correction workflow.</li>
+            </ul>
+          </details>
+
+          <details class="topic">
+            <summary>5.6 Receipt reprints and duplicates</summary>
+            <p>Reprinting does not create a new financial transaction. If the same receipt number appears twice on paper, mark the copy as a reprint and keep only one original in the file. If two different receipt numbers exist for one payment, investigate before correcting anything.</p>
+          </details>
+        </section>
+
+        <section class="guide-section" id="expenses">
+          <p class="eyebrow">Chapter 6</p>
+          <h2>Procurement, commitments and vouchers</h2>
+          <p class="lead">Spending should follow an approved path: supplier, request or tender, commitment, invoice/LPO, voucher, payment and reconciliation.</p>
+
+          <h3>6.1 Recommended procurement flow</h3>
+          <ol class="steps">
+            <li><span>1</span><div><strong>Supplier</strong><p>Create or verify the supplier, tax details, contacts and active status.</p></div></li>
+            <li><span>2</span><div><strong>Request / tender</strong><p>Record the approved purchase request, tender, bids, evaluation and award where required.</p></div></li>
+            <li><span>3</span><div><strong>Commitment</strong><p>Record the approved amount, votehead and supplier commitment.</p></div></li>
+            <li><span>4</span><div><strong>LPO / invoice</strong><p>Match the local purchase order and supplier invoice to the commitment.</p></div></li>
+            <li><span>5</span><div><strong>Payment voucher</strong><p>Prepare the voucher, obtain approval, pay, and record the payment mode and reference.</p></div></li>
+            <li><span>6</span><div><strong>Reconcile</strong><p>Confirm the voucher, commitment balance, budget and bank statement.</p></div></li>
+          </ol>
+
+          <details class="topic">
+            <summary>6.2 Suppliers</summary>
+            <ul>
+              <li>Use the legal business name and correct tax/PIN and registration details.</li>
+              <li>Do not reuse an existing supplier for a different business; create a new record.</li>
+              <li>Mark blacklisted or inactive suppliers appropriately and record the reason.</li>
+              <li>Before payment, confirm the supplier is active and the bank details match the approved records.</li>
+            </ul>
+          </details>
+
+          <details class="topic">
+            <summary>6.3 Commitments, invoices and LPOs</summary>
+            <ol>
+              <li>Check that a commitment is open and has sufficient outstanding value.</li>
+              <li>Match the invoice or LPO to the commitment and votehead.</li>
+              <li>Do not pay more than the approved commitment or budget without a documented variation.</li>
+              <li>Record the supplier's invoice number exactly; this is needed for reconciliation and audit.</li>
+            </ol>
+          </details>
+
+          <details class="topic">
+            <summary>6.4 Payment vouchers and approvals</summary>
+            <ol>
+              <li>Open <b>Payment Vouchers</b>.</li>
+              <li>Select the commitment, votehead and approved amount.</li>
+              <li>Record the prepared-by and approved-by details according to school policy.</li>
+              <li>Enter the actual payment mode, reference and date when payment is made.</li>
+              <li>Post the voucher and verify the ledger, commitment balance and bank/cash account.</li>
+            </ol>
+            <div class="callout callout-warning"><strong>Ring-fencing and budget controls</strong><p>A voucher may be blocked when the expense would breach a restricted fund, exceed the available budget, or fall in a closed fiscal year. Resolve the control rather than bypassing it.</p></div>
+          </details>
+
+          <details class="topic">
+            <summary>6.5 Fixed assets acquired through procurement</summary>
+            <p>When a purchase creates a fixed asset, record it in Fixed Assets with the acquisition date, cost, category and useful life so depreciation and asset reports stay correct.</p>
+          </details>
+        </section>
+
+        <section class="guide-section" id="banking">
+          <p class="eyebrow">Chapter 7</p>
+          <h2>Banking and reconciliation</h2>
+          <p class="lead">Bank reconciliation proves that the application's cash and bank balances agree with the bank statement.</p>
+
+          <details class="topic" open>
+            <summary>7.1 Reconcile a bank statement</summary>
+            <ol>
+              <li>Open <b>Bank Reconciliation</b> and select the correct bank account and statement period.</li>
+              <li>Enter or import the statement opening balance and closing balance.</li>
+              <li>Match each statement line to the corresponding receipt, voucher or bank transfer.</li>
+              <li>Investigate unmatched items: bank charges, timing differences, wrong references or missing entries.</li>
+              <li>Do not force a match by editing the statement. Record the correct transaction through the proper workflow.</li>
+              <li>Save the reconciliation and print or export the report for approval.</li>
+            </ol>
+          </details>
+
+          <details class="topic">
+            <summary>7.2 Ring-fenced bank accounts</summary>
+            <p>Tuition, boarding and other restricted funds may be routed to specific bank accounts. The application checks the income/expense account type and the destination bank. If a payment is blocked, confirm the votehead mapping and the restricted group; do not change the bank merely to make the transaction pass.</p>
+          </details>
+
+          <details class="topic">
+            <summary>7.3 Cash policy and negative balances</summary>
+            <p>Settings define the permitted cash policy. The application may block a payment that would take a cash or bank account below zero. Check outstanding receipts, uncleared deposits and the correct account before overriding policy. Any override must follow the school's approval rules.</p>
+          </details>
+        </section>
+
+        <section class="guide-section" id="budgets">
+          <p class="eyebrow">Chapter 8</p>
+          <h2>Budgets, fiscal years and the ledger</h2>
+          <p class="lead">HesabuDeskPro posts every financial transaction into a double-entry ledger. Budgets and fiscal-year controls decide when spending is allowed.</p>
+
+          <details class="topic">
+            <summary>8.1 Budgets</summary>
+            <ol>
+              <li>Open <b>Budget</b> and select the academic or fiscal year.</li>
+              <li>Enter the approved amount for each votehead or account.</li>
+              <li>Review the total against the approved school budget.</li>
+              <li>Save and check that commitments and actual spending report against the correct lines.</li>
+            </ol>
+          </details>
+
+          <details class="topic">
+            <summary>8.2 Fiscal years</summary>
+            <ul>
+              <li>A fiscal year defines the accounting period. Close a year only after all transactions, reconciliations and reports for that period are complete.</li>
+              <li>A closed year blocks new postings. Reopening a closed year is a controlled action; record the reason and approval.</li>
+              <li>Take a database backup before closing or reopening a fiscal year.</li>
+            </ul>
+          </details>
+
+          <details class="topic">
+            <summary>8.3 Double-entry ledger and trial balance</summary>
+            <ul>
+              <li>Every transaction creates balanced debit and credit entries. The dashboard warns when the ledger is out of balance.</li>
+              <li>The <b>Trial Balance</b> must balance. If it does not, stop posting new transactions and preserve a database copy.</li>
+              <li>Each ledger entry is linked to the previous entry by a hash chain. The application checks the chain at startup and writes a warning to the log if it detects tampering.</li>
+              <li>Do not adjust the ledger by editing the database. Use the approved correction, reversal or reclassification workflow.</li>
+            </ul>
+          </details>
+
+          <details class="topic">
+            <summary>8.4 Reports that prove the ledger</summary>
+            <p>Use the Trial Balance, General Ledger, Income and Expenditure, Balance Sheet and Receipt Register together. A single report can look correct while a control account is wrong; compare related reports for the same period.</p>
+          </details>
+        </section>
+
+        <section class="guide-section" id="payroll">
+          <p class="eyebrow">Chapter 9</p>
+          <h2>Employees and payroll</h2>
+          <p class="lead">Payroll records must match the approved staff list, salary structure and statutory rules.</p>
+
+          <details class="topic">
+            <summary>9.1 Employee records</summary>
+            <ol>
+              <li>Open <b>Employees</b> and add the staff member with the approved employment details and salary components.</li>
+              <li>Check the tax/PIN, statutory numbers, bank details and effective dates.</li>
+              <li>Use the correct effective date for a salary change; do not overwrite history.</li>
+              <li>Deactivate rather than delete an employee who has left, so payroll history remains intact.</li>
+            </ol>
+          </details>
+
+          <details class="topic">
+            <summary>9.2 Run payroll</summary>
+            <ol>
+              <li>Confirm the pay period and that all employees and changes are captured.</li>
+              <li>Preview the payroll run and check gross pay, deductions, statutory contributions and net pay.</li>
+              <li>Post the payroll once, then verify the ledger and payslips.</li>
+              <li>If a mistake is found after posting, use the approved payroll correction or reversal process; do not edit individual ledger rows.</li>
+            </ol>
+          </details>
+
+          <details class="topic">
+            <summary>9.3 Payslips and statutory reports</summary>
+            <p>Print or export payslips from the payroll run. Keep statutory schedules and remittance evidence with the payroll file. Confirm that the payroll period and version displayed on each report match the run you intended to pay.</p>
+          </details>
+        </section>
+
+        <section class="guide-section" id="assets">
+          <p class="eyebrow">Chapter 10</p>
+          <h2>Fixed assets</h2>
+          <p class="lead">The fixed-asset register supports acquisition cost, categories, useful life and depreciation schedules.</p>
+          <ul class="check-list">
+            <li>Record the asset description, category, acquisition date, cost, location and custodian.</li>
+            <li>Use asset categories consistently so depreciation and reports group correctly.</li>
+            <li>Review the depreciation schedule before posting it to the ledger.</li>
+            <li>Record disposal or transfer through the approved process; do not delete the asset and lose its history.</li>
+            <li>Reconcile the fixed-asset register to the balance sheet at least annually.</li>
           </ul>
         </section>
 
+        <section class="guide-section" id="reports">
+          <p class="eyebrow">Chapter 11</p>
+          <h2>Reports and exports</h2>
+          <p class="lead">Reports are only meaningful when the period, filters and academic year are correct.</p>
+
+          <details class="topic" open>
+            <summary>11.1 Run a report</summary>
+            <ol>
+              <li>Open <b>Reports</b> and select the report tab or type.</li>
+              <li>Set the academic year, date range, class, bank account or funding filter as required.</li>
+              <li>Refresh the report and read the displayed period and filters before using the figures.</li>
+              <li>Compare with a related report where possible, for example the receipt register and the cash/bank reports.</li>
+              <li>Export or print only after confirming the totals.</li>
+            </ol>
+          </details>
+
+          <details class="topic">
+            <summary>11.2 Common reports</summary>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Report</th><th>Use it to</th></tr></thead>
+                <tbody>
+                  <tr><td>Fee balances</td><td>See charged, paid, arrears, advance and outstanding balance per student.</td></tr>
+                  <tr><td>Receipt register</td><td>List receipts, modes, references and reversals for a period.</td></tr>
+                  <tr><td>Daily collections</td><td>Reconcile the day's cash, bank and mobile-money collections.</td></tr>
+                  <tr><td>Trial balance</td><td>Prove that total debits equal total credits.</td></tr>
+                  <tr><td>General ledger</td><td>Trace postings by account or votehead.</td></tr>
+                  <tr><td>Income and expenditure</td><td>Compare income and spending for the period.</td></tr>
+                  <tr><td>Budget performance</td><td>Compare approved budget, commitments and actual spending.</td></tr>
+                  <tr><td>Voucher register</td><td>Review prepared, approved and paid vouchers.</td></tr>
+                  <tr><td>Bank reconciliation</td><td>Show matched and unmatched statement items.</td></tr>
+                  <tr><td>Payroll and payslips</td><td>Review gross pay, deductions, statutory amounts and net pay.</td></tr>
+                  <tr><td>Audit log</td><td>Review who did what and when (Administrator).</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </details>
+
+          <details class="topic">
+            <summary>11.3 Export and print</summary>
+            <ul>
+              <li>Use the export button on the report and choose a restricted folder. Do not leave student data in a public downloads folder.</li>
+              <li>Check the exported file opens and the totals match the screen.</li>
+              <li>For PDF output, use “Microsoft Print to PDF” if no printer driver is installed.</li>
+              <li>If a report is very large, narrow the date range or filters before exporting.</li>
+            </ul>
+          </details>
+        </section>
+
+        <section class="guide-section" id="settings">
+          <p class="eyebrow">Chapter 12</p>
+          <h2>Settings, data location and backups</h2>
+          <p class="lead">Settings control the school identity, receipt branding, academic calendar, payment modes, remote database connection and database export.</p>
+
+          <details class="topic" open>
+            <summary>12.1 School profile and receipt branding</summary>
+            <ol>
+              <li>Open <b>Settings</b> and confirm the school name, location, principal and academic year.</li>
+              <li>Enter the bank, account, pay bill and pay bill account details shown on receipts.</li>
+              <li>Choose the receipt logo, school stamp and signature images. Use clear, correctly oriented files.</li>
+              <li>Set the next receipt number only under controlled supervision; a wrong value can create duplicate or skipped receipts.</li>
+              <li>Save and preview a receipt before printing live receipts.</li>
+            </ol>
+          </details>
+
+          <details class="topic">
+            <summary>12.2 Academic calendar and payment modes</summary>
+            <ul>
+              <li>Define terms, opening and closing dates and the active term. Calendar dates drive reminders and enrollment checks.</li>
+              <li>Enable only the payment modes the school actually accepts. Disabled modes disappear from the receipt screen.</li>
+              <li>Review the settings at the start of every term.</li>
+            </ul>
+          </details>
+
+          <details class="topic">
+            <summary>12.3 Database location</summary>
+            <p>Use <b>Settings → Database Location &amp; Retrieval</b> to see the live database file and folder. The application may use:</p>
+            <ul>
+              <li>A writable <code>database</code> folder beside a packaged application.</li>
+              <li>On Windows, <code>%APPDATA%\HesabuDeskPro\database</code> when the application folder is not writable.</li>
+              <li><code>~/.schaccs</code> for development runs unless an override is configured.</li>
+            </ul>
+            <p>Use <b>Copy Path</b> when a support person asks for the exact location. Do not move or rename the live database while the application is running.</p>
+          </details>
+
+          <details class="topic">
+            <summary>12.4 Export a manual backup</summary>
+            <ol>
+              <li>Open <b>Settings → Database Location &amp; Retrieval</b>.</li>
+              <li>Choose <b>Export / Upload Database...</b> and select a restricted folder such as an approved encrypted drive or school backup location.</li>
+              <li>Wait for the confirmation message and check that the exported file exists and is not empty.</li>
+              <li>Record the date, time and application version with the backup.</li>
+              <li>Test a restore on a separate computer or copy before relying on the backup.</li>
+            </ol>
+            <div class="callout callout-info"><strong>Automatic backups</strong><p>The application also writes full database snapshots under <code>Documents\HesabuDeskPro_Backups\&lt;date&gt;\</code> hourly, after every 20 posted receipts, and at shutdown. Snapshots are retained for 30 days. Keep at least one copy off the computer.</p></div>
+          </details>
+
+          <details class="topic">
+            <summary>12.5 Restore a database backup</summary>
+            <ol>
+              <li>Close HesabuDeskPro on every computer that uses the database.</li>
+              <li>Preserve the current database folder as evidence; do not overwrite it without a copy.</li>
+              <li>Copy the backup database file into the database folder and remove stale <code>-wal</code> and <code>-shm</code> files from the live folder.</li>
+              <li>Start the application and sign in. Confirm the student count, receipt count, latest receipt and reports.</li>
+              <li>If the application reports an integrity failure, stop and restore the previous copy or contact support.</li>
+            </ol>
+            <div class="callout callout-warning"><strong>Restore is a controlled operation</strong><p>Restoring an old database discards every transaction posted after that backup. Obtain approval, record the reason, and keep the replaced copy until the school confirms the restored data is correct.</p></div>
+          </details>
+
+          <details class="topic">
+            <summary>12.6 Remote database connection</summary>
+            <p>Settings can configure a remote database server. Use it only with an approved server, correct credentials, SSL mode and network access. Use <b>Test Connection</b> before saving. The password is stored encrypted on the local computer; do not share it in chat or email. If the connection fails, verify the host, port, database name, user permissions, firewall and SSL requirement.</p>
+          </details>
+        </section>
+
+        <section class="guide-section" id="security">
+          <p class="eyebrow">Chapter 13</p>
+          <h2>Security, audit and record protection</h2>
+          <p class="lead">Accounts, roles and the audit log are the school's first line of defence. Treat financial records, student information and credentials as confidential.</p>
+
+          <h3>13.1 Account security</h3>
+          <ul class="check-list">
+            <li>Use a separate account for every person. Never share an Administrator login.</li>
+            <li>Use passwords of at least 12 characters. Passwords are hashed with PBKDF2-HMAC-SHA256; plaintext passwords are never stored.</li>
+            <li>Five failed sign-in attempts lock an account for 15 minutes. Do not keep guessing; ask an Administrator to reset the password.</li>
+            <li>An Administrator can disable an account immediately when someone leaves or is under investigation. Disabling preserves financial history.</li>
+            <li>At least one active Administrator must always remain. The application prevents disabling or deleting the last one.</li>
+            <li>Change a temporary password after the first sign-in where the workflow allows it.</li>
+          </ul>
+
+          <h3>13.2 Administrator account tasks</h3>
+          <ol class="steps">
+            <li><span>1</span><div><strong>Create an account</strong><p>User Accounts → enter name, unique username, role and a temporary password of at least 12 characters.</p></div></li>
+            <li><span>2</span><div><strong>Reset a password</strong><p>Select the account → Reset password. The reset also clears a lockout.</p></div></li>
+            <li><span>3</span><div><strong>Disable or enable</strong><p>Select the account → Disable/Enable. Use disable when someone leaves; do not delete the account if its history must remain attributable.</p></div></li>
+            <li><span>4</span><div><strong>Delete an account</strong><p>Use only for accounts created in error. Deletion is permanent and is blocked for the last active Administrator.</p></div></li>
+          </ol>
+
+          <h3>13.3 Audit log</h3>
+          <p>The Audit Log records sign-in successes, failed sign-ins, logout, session expiry, financial actions and record changes. It is available to Administrators.</p>
+          <ul>
+            <li>Use the filters and date range to investigate a specific receipt, student or user.</li>
+            <li>Do not expect the log to store passwords or full bank credentials; it records the action and the identifying details.</li>
+            <li>Preserve a database copy and export the relevant audit view before correcting a disputed transaction.</li>
+            <li>Regularly review failed sign-ins, reversals, account changes and after-hours activity.</li>
+          </ul>
+
+          <h3>13.4 Tamper evidence</h3>
+          <ul class="check-list">
+            <li><b>Receipts:</b> new receipts carry a keyed HMAC. Editing the receipt row outside the application causes verification to fail.</li>
+            <li><b>Ledger:</b> entries form a hash chain. The application verifies the chain at startup and logs a warning if it is broken.</li>
+            <li><b>Keys:</b> the installation creates <code>integrity.key</code> and <code>credential.key</code> in the database folder. Back them up with the database; losing them makes old keyed records unverifiable and stored remote credentials unreadable.</li>
+            <li><b>Portable setups:</b> set <code>SCHACCS_INTEGRITY_KEY</code> and <code>SCHACCS_MASTER_KEY</code> to keep verification and credentials portable across machines.</li>
+          </ul>
+          <div class="callout callout-danger"><strong>If you suspect tampering</strong><p>Stop using the application, preserve the entire database folder (including <code>-wal</code>, <code>-shm</code>, <code>integrity.key</code> and <code>credential.key</code>), and contact the Administrator and support person. Do not “repair” rows or delete evidence.</p></div>
+
+          <h3>13.5 Protecting school records</h3>
+          <ul class="check-list">
+            <li>Close the application normally. Do not interrupt a save, migration or backup.</li>
+            <li>Keep backups in an approved restricted location and verify a restore periodically.</li>
+            <li>Limit access to the computer, the database folder and exported reports.</li>
+            <li>Do not send passwords, student data, bank credentials or database files through public channels.</li>
+            <li>Use endpoint protection and keep Windows and the application updated.</li>
+            <li>Report suspected account misuse or unexplained financial changes immediately.</li>
+          </ul>
+        </section>
+
+        <section class="guide-section" id="troubleshooting">
+          <p class="eyebrow">Chapter 14</p>
+          <h2>Troubleshooting</h2>
+          <p class="lead">Work from the quick diagnosis table first, then open the detailed playbook for the symptom. Preserve evidence before changing anything.</p>
+
+          <h3>14.1 Quick diagnosis</h3>
+          <div class="table-wrap">
+            <table class="troubleshoot-table">
+              <thead><tr><th>Symptom</th><th>Check first</th><th>Detailed playbook</th></tr></thead>
+              <tbody>
+                <tr><td>Application will not open</td><td>Exact message, startup log, disk space, another running copy.</td><td><a href="#ts-startup">14.2</a></td></tr>
+                <tr><td>“JavaFX runtime components are missing”</td><td>Launch method and JDK for source/IDE runs.</td><td><a href="#ts-javafx">14.3</a></td></tr>
+                <tr><td>Sign-in rejected</td><td>Caps Lock, username spelling, account status.</td><td><a href="#ts-signin">14.4</a></td></tr>
+                <tr><td>Account locked</td><td>Five failed attempts; 15-minute lockout.</td><td><a href="#ts-lockout">14.5</a></td></tr>
+                <tr><td>“Sign in before performing this action”</td><td>30-minute idle timeout or signed-out session.</td><td><a href="#ts-session">14.6</a></td></tr>
+                <tr><td>“Database is locked” / busy</td><td>Second application instance, antivirus, cloud sync.</td><td><a href="#ts-dblock">14.7</a></td></tr>
+                <tr><td>Database cannot be opened / not writable</td><td>Folder permissions, disk space, path moved.</td><td><a href="#ts-dbpath">14.8</a></td></tr>
+                <tr><td>List or report is empty</td><td>Search text, dates, year, class, status filters.</td><td><a href="#ts-empty">14.9</a></td></tr>
+                <tr><td>Import rejects rows</td><td>Errors column, required fields, duplicates, formats.</td><td><a href="#ts-import">14.10</a></td></tr>
+                <tr><td>Wrong student balance or missing fee structure</td><td>Year, class, boarding, term, duplicate structures.</td><td><a href="#ts-balance">14.11</a></td></tr>
+                <tr><td>Payment or receipt missing</td><td>Receipt list, Audit Log, student and reference.</td><td><a href="#ts-receipt-missing">14.12</a></td></tr>
+                <tr><td>Duplicate receipt</td><td>Two receipt numbers for one payment.</td><td><a href="#ts-receipt-duplicate">14.13</a></td></tr>
+                <tr><td>Receipt verification fails</td><td>Integrity key, row changes, restored backup.</td><td><a href="#ts-receipt-integrity">14.14</a></td></tr>
+                <tr><td>Wrong amount or allocation</td><td>Original evidence and approved correction path.</td><td><a href="#ts-correction">14.15</a></td></tr>
+                <tr><td>Voucher cannot be paid</td><td>Commitment status, amount, budget, fiscal year, ring-fencing.</td><td><a href="#ts-voucher">14.16</a></td></tr>
+                <tr><td>Trial balance does not balance</td><td>Dashboard warning, latest postings, backup.</td><td><a href="#ts-ledger">14.17</a></td></tr>
+                <tr><td>Print, PDF or export fails</td><td>Printer, PDF driver, folder permissions, file open.</td><td><a href="#ts-print">14.18</a></td></tr>
+                <tr><td>Help Centre or manual will not open</td><td>Default browser and local manual copy.</td><td><a href="#ts-manual">14.19</a></td></tr>
+                <tr><td>Update check fails</td><td>Internet, proxy, stable release, checksum.</td><td><a href="#ts-update">14.20</a></td></tr>
+                <tr><td>Backup, export or restore problem</td><td>Folder, disk space, sidecar files, integrity check.</td><td><a href="#ts-backup">14.21</a></td></tr>
+                <tr><td>Application is slow</td><td>Large filters, other instances, disk, antivirus.</td><td><a href="#ts-slow">14.22</a></td></tr>
+                <tr><td>Remote database connection fails</td><td>Host, port, user, SSL, firewall, permissions.</td><td><a href="#ts-remote">14.23</a></td></tr>
+                <tr><td>Unexpected logout or window position</td><td>Idle timer, display scaling, window controls.</td><td><a href="#ts-session">14.6</a></td></tr>
+                <tr><td>Audit log question</td><td>Administrator access, filters, date range.</td><td><a href="#ts-audit">14.24</a></td></tr>
+                <tr><td>Suspected tampering</td><td>Preserve evidence; do not edit the database.</td><td><a href="#ts-tamper">14.25</a></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>14.2 The application does not start</h3>
+          <details class="topic" id="ts-startup" open>
+            <summary>Startup playbook</summary>
+            <h4>Look for</h4>
+            <ul>
+              <li>The splash screen remains, closes immediately, or an error dialog appears.</li>
+              <li>Windows shows “This app can't run on your PC”, a missing DLL, or a security warning.</li>
+              <li>The application starts but the sign-in window never appears.</li>
+            </ul>
+            <h4>Check in this order</h4>
+            <ol>
+              <li>Restart the application once. Record the exact message or take a screenshot.</li>
+              <li>Open Task Manager and end any stuck HesabuDeskPro process, then try again.</li>
+              <li>Check free disk space and confirm the database folder exists and is writable.</li>
+              <li>Open the startup log at <code>%USERPROFILE%\.hesabudeskpro\logs\startup.log</code>. Search for <code>SEVERE</code>, <code>Exception</code>, <code>SQLITE</code> or <code>Access denied</code>.</li>
+              <li>Confirm endpoint security has not quarantined the executable or blocked the data folder.</li>
+              <li>If the app was just updated, reinstall the official package; do not use an unverified copy.</li>
+            </ol>
+            <h4>Do not</h4>
+            <ul>
+              <li>Delete, rename or replace the database to “fix” startup.</li>
+              <li>Disable antivirus permanently or add broad exclusions without IT approval.</li>
+              <li>Copy a database from another school or an old machine without approval.</li>
+            </ul>
+            <h4>Escalate with</h4>
+            <p>The exact message, the last 50 lines of the startup log, app version, Windows version, and the database path shown in Settings (never the password).</p>
+          </details>
+
+          <h3>14.3 “JavaFX runtime components are missing”</h3>
+          <details class="topic" id="ts-javafx">
+            <summary>Source or IDE launch playbook</summary>
+            <p>This message means the JavaFX runtime was not on the launch classpath. It is normally seen only when running from source or an IDE, not from the installed Windows application.</p>
+            <ul>
+              <li>Open the repository root that contains <code>pom.xml</code>; do not open a nested folder or a single file.</li>
+              <li>Wait for Maven dependency import to finish.</li>
+              <li>Run <code>mvn javafx:run</code>, or launch <code>com.schaccs.MainApp</code> with Maven dependencies on the classpath.</li>
+              <li>Do not run <code>java com.schaccs.MainApplication</code> with a bare classpath.</li>
+              <li>Confirm JDK 25 and a compatible JavaFX runtime are installed.</li>
+            </ul>
+          </details>
+
+          <h3>14.4 Sign-in rejected</h3>
+          <details class="topic" id="ts-signin">
+            <summary>Sign-in playbook</summary>
+            <h4>Check</h4>
+            <ul>
+              <li>Usernames are not case-sensitive; passwords are. Check Caps Lock and keyboard layout.</li>
+              <li>Confirm the username, not the display name, is being entered.</li>
+              <li>After five failed attempts the account is locked for 15 minutes even if the next password is correct.</li>
+              <li>The account may be disabled or may not exist.</li>
+            </ul>
+            <h4>Admin action</h4>
+            <ol>
+              <li>Open <b>User Accounts</b> and find the account.</li>
+              <li>Check its status. Enable a disabled account if appropriate.</li>
+              <li>Reset the password if the user is locked out or has forgotten it. The reset clears the lockout counter.</li>
+              <li>Give the temporary password privately and require the user to change it.</li>
+            </ol>
+            <p>Never insert a plaintext password into the database or disable the role checks.</p>
+          </details>
+
+          <h3>14.5 Account locked out</h3>
+          <details class="topic" id="ts-lockout">
+            <summary>Lockout playbook</summary>
+            <p>Five consecutive failed passwords lock the account for 15 minutes. The application deliberately does not reveal whether the username exists, is disabled or is locked.</p>
+            <ul>
+              <li>Wait 15 minutes and try the correct password once.</li>
+              <li>Do not keep guessing; each failed attempt can extend the lock window.</li>
+              <li>Ask an Administrator to reset the password, which also clears the lock.</li>
+              <li>Review failed sign-in events in the Audit Log if misuse is suspected.</li>
+            </ul>
+          </details>
+
+          <h3>14.6 Session expired or unexpected logout</h3>
+          <details class="topic" id="ts-session">
+            <summary>Session playbook</summary>
+            <ul>
+              <li>The session locks after 30 minutes without mouse or keyboard activity. Sign in again.</li>
+              <li>Normal logout and session expiry save the current data before returning to sign-in.</li>
+              <li>If the session expires while a form is open, re-open the form and verify whether the transaction was already posted before re-entering it.</li>
+              <li>If the session ends immediately or repeatedly, check the system clock, restart the application, and report the time of each logout.</li>
+              <li>“Sign in before performing this action” means the session is no longer authenticated; sign in and retry.</li>
+            </ul>
+          </details>
+
+          <h3>14.7 Database is locked or busy</h3>
+          <details class="topic" id="ts-dblock">
+            <summary>Database lock playbook</summary>
+            <h4>Likely causes</h4>
+            <ul>
+              <li>A second HesabuDeskPro window or process is using the same database file.</li>
+              <li>Antivirus, a backup tool or cloud-sync software is scanning the database folder.</li>
+              <li>The database is on a network share or a folder synchronised by OneDrive/Dropbox while the app is running.</li>
+              <li>A long report or import is still running in another window.</li>
+            </ul>
+            <h4>Fix</h4>
+            <ol>
+              <li>Wait for the current operation to finish, then retry.</li>
+              <li>Close every other HesabuDeskPro window and confirm no process remains in Task Manager.</li>
+              <li>Move the live database to a local folder; do not run it from a cloud-synced or network folder unless the deployment guide explicitly supports it.</li>
+              <li>Ask IT to exclude the database folder from real-time scanning only if policy permits.</li>
+              <li>Do not delete <code>-wal</code>, <code>-shm</code> or lock files while the application is open.</li>
+            </ol>
+          </details>
+
+          <h3>14.8 Database cannot be opened or is not writable</h3>
+          <details class="topic" id="ts-dbpath">
+            <summary>Database path playbook</summary>
+            <ul>
+              <li>Open <b>Settings → Database Location &amp; Retrieval</b> and copy the exact path (if the app opens).</li>
+              <li>Confirm the folder exists, the current Windows user can write to it, and the disk is not full.</li>
+              <li>Check Windows Controlled Folder Access and endpoint protection.</li>
+              <li>If the database was moved, restore it to the documented folder or configure the approved override; do not leave a half-copied file in place.</li>
+              <li>If the app cannot open at all, ask support to inspect the path and permissions from the startup log.</li>
+            </ul>
+            <p>Preserve a copy of the entire database folder before changing permissions or restoring a backup.</p>
+          </details>
+
+          <h3>14.9 A list or report is empty</h3>
+          <details class="topic" id="ts-empty">
+            <summary>Empty list playbook</summary>
+            <ol>
+              <li>Clear the search box and every date, year, class, status, bank or funding filter.</li>
+              <li>Confirm the selected academic year and term.</li>
+              <li>Refresh or reopen the page.</li>
+              <li>Check whether the records exist in another related screen (for example a student in Students and a receipt in Receipts).</li>
+              <li>Confirm the account role is permitted to see the data.</li>
+              <li>If the data still does not appear, record the page, filters and time, then ask the Administrator. Do not re-enter records to “make them appear”.</li>
+            </ol>
+          </details>
+
+          <h3>14.10 Import rejects rows</h3>
+          <details class="topic" id="ts-import">
+            <summary>Import playbook</summary>
+            <h4>Check the Errors column and the source file for</h4>
+            <ul>
+              <li>Missing required values, blank admission numbers or blank names.</li>
+              <li>Duplicate admission numbers already in the register or repeated in the file.</li>
+              <li>Dates in an unsupported format; use the format shown in the template.</li>
+              <li>Text in a number column, merged cells, hidden rows or extra header rows.</li>
+              <li>A class, stream, year or votehead that does not exist in the application.</li>
+              <li>For fee-balance imports, the wrong academic year, class or column mapping.</li>
+            </ul>
+            <h4>Fix</h4>
+            <ol>
+              <li>Correct the source file; do not repeatedly import the same rejected file.</li>
+              <li>Use <b>Clean Data</b> to locate and review rejected rows.</li>
+              <li>Preview again and confirm the valid count and totals.</li>
+              <li>Import once, then verify a sample and the total count.</li>
+              <li>If duplicates were created, stop and ask the Administrator to review them before deleting anything.</li>
+            </ol>
+          </details>
+
+          <h3>14.11 Wrong student balance or missing fee structure</h3>
+          <details class="topic" id="ts-balance">
+            <summary>Fee balance playbook</summary>
+            <ol>
+              <li>Confirm the student's academic year, class/form, boarding status and stream.</li>
+              <li>Open Fee Structure and confirm a matching active structure exists for that year, class, boarding status and term.</li>
+              <li>Check whether a payment, advance, arrears import or reversal changed the balance.</li>
+              <li>Look for duplicate structures covering the same context; do not create a third one to compensate.</li>
+              <li>Compare the student ledger, fee balance report and receipt register.</li>
+              <li>If the cause is not obvious, preserve the student code and ask the Bursar or Administrator to investigate.</li>
+            </ol>
+            <p>Never “fix” a balance by posting an unexplained payment, credit or journal. Every adjustment needs a documented reason and approval.</p>
+          </details>
+
+          <h3>14.12 Payment or receipt is missing</h3>
+          <details class="topic" id="ts-receipt-missing">
+            <summary>Missing receipt playbook</summary>
+            <ol>
+              <li>Search Receipts by student, admission number, amount, date and reference.</li>
+              <li>Check the Audit Log for the posting action and its timestamp.</li>
+              <li>Confirm the payment mode and date filters; a receipt may be in a different period than expected.</li>
+              <li>Check whether the transaction was reversed.</li>
+              <li>Do not post it again until an authorized person confirms the original did not save.</li>
+              <li>If the original posted but the printout failed, reprint the existing receipt instead of creating a new one.</li>
+            </ol>
+          </details>
+
+          <h3>14.13 Duplicate receipt</h3>
+          <details class="topic" id="ts-receipt-duplicate">
+            <summary>Duplicate receipt playbook</summary>
+            <ul>
+              <li>Confirm both receipt numbers, dates, amounts and references.</li>
+              <li>Determine whether they are a reprint of the same receipt or two separate postings.</li>
+              <li>If two postings exist, do not delete either. Ask a Bursar/Principal/Administrator to reverse the duplicate through the approved correction process and record the reason.</li>
+              <li>Correct the student ledger through the reversal; do not post a third “balancing” receipt.</li>
+              <li>Attach the approval and credit-note details to the file.</li>
+            </ul>
+          </details>
+
+          <h3>14.14 Receipt verification fails</h3>
+          <details class="topic" id="ts-receipt-integrity">
+            <summary>Integrity playbook</summary>
+            <p>Receipt verification compares a keyed MAC with the receipt's current fields. A failure means the stored value no longer matches, not necessarily that a person tampered with the data.</p>
+            <h4>Possible causes</h4>
+            <ul>
+              <li>The database was moved without <code>integrity.key</code>, or <code>SCHACCS_INTEGRITY_KEY</code> changed.</li>
+              <li>A backup from a different installation was restored.</li>
+              <li>The receipt row was edited directly in SQLite or by an external tool.</li>
+              <li>An old legacy record has no MAC (shown as unsealed rather than tampered).</li>
+            </ul>
+            <h4>Action</h4>
+            <ol>
+              <li>Do not edit the receipt or delete the record.</li>
+              <li>Preserve a full database-folder copy, including the key files.</li>
+              <li>Check whether the correct integrity key is present and whether the database was restored from elsewhere.</li>
+              <li>Ask the Administrator to review the Audit Log and the original supporting documents.</li>
+              <li>Escalate to the maintainer if the key is correct and the failure is unexplained.</li>
+            </ol>
+          </details>
+
+          <h3>14.15 Wrong amount or allocation</h3>
+          <details class="topic" id="ts-correction">
+            <summary>Correction playbook</summary>
+            <ol>
+              <li>Stop. Do not enter another payment to compensate.</li>
+              <li>Open the original receipt and compare it with the bank slip, cash count or mobile-money message.</li>
+              <li>Record the correct student, amount, votehead split, date and reference.</li>
+              <li>Ask a Bursar, Principal or Administrator to reverse or reissue the receipt through the approved workflow.</li>
+              <li>Verify the student balance and the ledger after the correction.</li>
+              <li>Keep the approval and supporting documents with the correction.</li>
+            </ol>
+          </details>
+
+          <h3>14.16 Voucher cannot be paid</h3>
+          <details class="topic" id="ts-voucher">
+            <summary>Voucher playbook</summary>
+            <h4>Check</h4>
+            <ul>
+              <li>The commitment is open and has enough outstanding value.</li>
+              <li>The voucher amount does not exceed the commitment or the available budget line.</li>
+              <li>The fiscal year is open and the transaction date is in the period.</li>
+              <li>The expense votehead and bank account satisfy ring-fencing and cash-policy controls.</li>
+              <li>The signed-in role is allowed to approve or pay the voucher.</li>
+            </ul>
+            <p>Resolve the blocked control with the Bursar or Administrator. Do not split the payment or change the votehead solely to bypass a control.</p>
+          </details>
+
+          <h3>14.17 Trial balance does not balance</h3>
+          <details class="topic" id="ts-ledger">
+            <summary>Ledger integrity playbook</summary>
+            <div class="callout callout-danger"><strong>Stop posting</strong><p>An out-of-balance ledger is a serious control failure. Do not create balancing entries or edit the database.</p></div>
+            <ol>
+              <li>Note the time, the dashboard warning and the report filters.</li>
+              <li>Preserve a complete database-folder copy.</li>
+              <li>Review the most recent receipts, vouchers, reversals, imports and payroll postings.</li>
+              <li>Check the startup log for a ledger chain verification warning.</li>
+              <li>Ask the Administrator/Bursar to investigate with the maintainer before any further financial posting.</li>
+            </ol>
+            <p>If the ledger hash chain fails verification, treat the database as evidence and follow Chapter 14.25.</p>
+          </details>
+
+          <h3>14.18 Print, PDF or export fails</h3>
+          <details class="topic" id="ts-print">
+            <summary>Printing playbook</summary>
+            <ul>
+              <li>Confirm a default printer exists and is online. Use “Microsoft Print to PDF” as a test.</li>
+              <li>Close any open print preview or locked PDF before retrying.</li>
+              <li>Choose a folder the user can write to; avoid protected system folders.</li>
+              <li>Check free disk space for large exports.</li>
+              <li>Narrow the date range or filters if the report is extremely large.</li>
+              <li>If the layout is wrong, check paper size, orientation and scale in the print dialog.</li>
+            </ul>
+          </details>
+
+          <h3>14.19 Help Centre or manual will not open</h3>
+          <details class="topic" id="ts-manual">
+            <summary>Manual playbook</summary>
+            <ul>
+              <li>Confirm a default browser is installed and can open local files.</li>
+              <li>Open the local copy at <code>%USERPROFILE%\.hesabudeskpro\manual\index.html</code>.</li>
+              <li>Use the in-application <b>Help and Troubleshooting</b> page if the browser cannot start.</li>
+              <li>No internet connection is required to read the manual. If a link to GitHub Releases fails, use a connected computer.</li>
+              <li>If the manual files are missing, reinstall the official application or contact support.</li>
+            </ul>
+          </details>
+
+          <h3>14.20 Update check fails</h3>
+          <details class="topic" id="ts-update">
+            <summary>Update playbook</summary>
+            <ul>
+              <li>Check internet access, proxy settings and firewall access to GitHub.</li>
+              <li>Confirm a newer stable release exists; drafts and pre-releases are ignored.</li>
+              <li>Confirm the release includes the Windows installer and a SHA-256 digest.</li>
+              <li>Wait and retry if GitHub is temporarily unavailable.</li>
+              <li>Never bypass checksum verification or install an executable from an unofficial source.</li>
+              <li>Back up the database before installing any update.</li>
+            </ul>
+          </details>
+
+          <h3>14.21 Backup, export or restore problem</h3>
+          <details class="topic" id="ts-backup">
+            <summary>Backup playbook</summary>
+            <h4>Export fails</h4>
+            <ul>
+              <li>Choose a folder the current user can write to and ensure there is free disk space.</li>
+              <li>Do not export directly into a folder that is being synchronised while the copy is in progress.</li>
+              <li>Close other applications that may lock the destination file.</li>
+            </ul>
+            <h4>Restore fails or data looks old</h4>
+            <ul>
+              <li>Confirm the backup file is a complete SQLite database and not a spreadsheet export.</li>
+              <li>Close the application before replacing the live database.</li>
+              <li>Remove stale <code>-wal</code> and <code>-shm</code> files from the live folder after replacing the database.</li>
+              <li>Start the app and confirm the latest receipt, student count and reports.</li>
+              <li>If verification fails after restore, confirm the matching <code>integrity.key</code> was restored too, or that the same <code>SCHACCS_INTEGRITY_KEY</code> is configured.</li>
+            </ul>
+            <h4>Automatic backup missing</h4>
+            <ul>
+              <li>Check <code>Documents\HesabuDeskPro_Backups\&lt;date&gt;\</code> and the startup log for backup warnings.</li>
+              <li>Confirm the user's Documents folder is writable and has space.</li>
+              <li>Automatic snapshots are retained for 30 days; older folders are removed by design.</li>
+            </ul>
+          </details>
+
+          <h3>14.22 The application is slow</h3>
+          <details class="topic" id="ts-slow">
+            <summary>Performance playbook</summary>
+            <ul>
+              <li>Close other HesabuDeskPro windows and heavy applications.</li>
+              <li>Use narrower date ranges and filters on large reports.</li>
+              <li>Keep the live database on a local drive, not a network or cloud-synced folder.</li>
+              <li>Check disk health and free space; ask IT to review antivirus scanning.</li>
+              <li>Restart the application after a very large import or payroll run.</li>
+              <li>If slowness persists, record the screen, action and time and escalate with the log.</li>
+            </ul>
+          </details>
+
+          <h3>14.23 Remote database connection fails</h3>
+          <details class="topic" id="ts-remote">
+            <summary>Remote connection playbook</summary>
+            <ul>
+              <li>Confirm the host, port, database name, username and SSL mode with the database administrator.</li>
+              <li>Test the network path and firewall from the workstation.</li>
+              <li>Confirm the database user has the required permissions and the server is running.</li>
+              <li>Use <b>Test Connection</b> before saving. If it fails, correct the configuration; do not repeatedly save.</li>
+              <li>Confirm the stored password can be decrypted on this machine; if <code>credential.key</code> was lost or moved, re-enter the password or configure <code>SCHACCS_MASTER_KEY</code>.</li>
+            </ul>
+          </details>
+
+          <h3>14.24 Audit log questions</h3>
+          <details class="topic" id="ts-audit">
+            <summary>Audit playbook</summary>
+            <ul>
+              <li>The Audit Log is available to Administrators. Use the date range and action filters.</li>
+              <li>Sign-in, failed sign-in, logout and session-expiry events are recorded with the username.</li>
+              <li>Financial actions record the entity and identifying details, but never passwords.</li>
+              <li>If an event is missing, check the date/time, time zone and whether the action actually reached the server.</li>
+              <li>Export or print the relevant view before a correction or investigation.</li>
+            </ul>
+          </details>
+
+          <h3>14.25 Suspected tampering or unexplained financial change</h3>
+          <details class="topic" id="ts-tamper">
+            <summary>Evidence-preservation playbook</summary>
+            <div class="callout callout-danger"><strong>Preserve, do not repair</strong><p>Do not delete rows, run SQL, reinstall over the database or restore a backup until the evidence is copied and the school approves the recovery plan.</p></div>
+            <ol>
+              <li>Stop using the application and prevent further postings.</li>
+              <li>Copy the entire database folder, including <code>schaccs.db</code>, <code>-wal</code>, <code>-shm</code>, <code>integrity.key</code> and <code>credential.key</code>.</li>
+              <li>Record the app version, Windows user, date/time and the exact symptom.</li>
+              <li>Export the relevant reports and Audit Log view.</li>
+              <li>Review the startup log for ledger-chain warnings and the audit trail for account or reversal activity.</li>
+              <li>Contact the Administrator and maintainer. Restore only from a verified backup after approval.</li>
+            </ol>
+          </details>
+
+          <h3>14.26 How to collect diagnostic information</h3>
+          <p>When requesting support, provide the following. Never send passwords, bank credentials, student personal information or the database file unless the recipient is approved and the transfer is secure.</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Information</th><th>Where to find it</th></tr></thead>
+              <tbody>
+                <tr><td>Exact message or screenshot</td><td>The dialog or screen; avoid including private data.</td></tr>
+                <tr><td>What you did</td><td>The page, button, student/receipt reference and steps.</td></tr>
+                <tr><td>What you expected</td><td>The correct result before the problem occurred.</td></tr>
+                <tr><td>Date and time</td><td>Include the time zone; compare with the Audit Log.</td></tr>
+                <tr><td>App version</td><td>Settings/About, release notes, or <code>version.properties</code>.</td></tr>
+                <tr><td>Database location</td><td>Settings → Database Location → Copy Path.</td></tr>
+                <tr><td>Startup log</td><td><code>%USERPROFILE%\.hesabudeskpro\logs\startup.log</code></td></tr>
+                <tr><td>Role and username</td><td>The signed-in account. Never include the password.</td></tr>
+                <tr><td>Backup status</td><td>Whether a tested backup exists before any recovery attempt.</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>14.27 Escalation levels</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Level</th><th>Who</th><th>Handles</th></tr></thead>
+              <tbody>
+                <tr><td>1 — User</td><td>Any signed-in staff member</td><td>Re-check filters, sign-in, printing, following the manual; stop and preserve evidence.</td></tr>
+                <tr><td>2 — School administrator</td><td>Administrator, Bursar or Principal</td><td>Account reset/disable, receipt correction, voucher/budget controls, backup and restore approval.</td></tr>
+                <tr><td>3 — Maintainer</td><td>Appointed IT/developer</td><td>Startup logs, database path/permissions, migrations, update packaging, ledger integrity investigation.</td></tr>
+                <tr><td>4 — Vendor/release</td><td>Official project support</td><td>Defects, release verification, verified installer and migration issues.</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>14.28 Do not do these</h3>
+          <ul class="check-list">
+            <li>Do not delete or rename the database to fix an error.</li>
+            <li>Do not edit SQLite tables or ledger rows directly.</li>
+            <li>Do not post a second payment to “correct” a missing or wrong one.</li>
+            <li>Do not share Administrator or Bursar credentials.</li>
+            <li>Do not install builds from outside the official release page.</li>
+            <li>Do not disable security controls, checksum verification or role checks.</li>
+            <li>Do not send student data or the database through public channels.</li>
+          </ul>
+        </section>
+
+        <section class="guide-section" id="faq">
+          <p class="eyebrow">Chapter 15</p>
+          <h2>Frequently asked questions</h2>
+          <details class="topic" open>
+            <summary>Does the application need the internet?</summary>
+            <p>No for normal school work. It uses a local database and the manual is offline. Internet is needed only for update checks, release downloads and any configured remote database connection.</p>
+          </details>
+          <details class="topic">
+            <summary>Where is my data stored?</summary>
+            <p>In a local SQLite database. On Windows it is normally under <code>%APPDATA%\HesabuDeskPro\database</code>, or in a writable <code>database</code> folder beside a packaged installation. The exact path is shown in Settings → Database Location &amp; Retrieval.</p>
+          </details>
+          <details class="topic">
+            <summary>How often should I back up?</summary>
+            <p>Export a manual copy at least daily after heavy receipting and before every update, restore or fiscal-year close. The application also creates automatic snapshots hourly, after 20 receipts and at shutdown, retained for 30 days. Keep at least one copy off the computer.</p>
+          </details>
+          <details class="topic">
+            <summary>Can several staff use it at the same time?</summary>
+            <p>The standard installation uses one local database. Do not open two application instances against the same database file. For multi-user access, use the approved remote database configuration or follow the deployment guide.</p>
+          </details>
+          <details class="topic">
+            <summary>What happens after five wrong passwords?</summary>
+            <p>The account locks for 15 minutes. Wait, or ask an Administrator to reset the password; the reset clears the lock. Do not keep guessing.</p>
+          </details>
+          <details class="topic">
+            <summary>Who can reverse or reissue a receipt?</summary>
+            <p>A Bursar, Principal or Administrator. The correction creates a credit note or replacement and keeps the audit history.</p>
+          </details>
+          <details class="topic">
+            <summary>How do I move to a new computer?</summary>
+            <p>Install the official application, close it, copy the complete database folder (including <code>integrity.key</code> and <code>credential.key</code>) into the documented data location, then start and verify. If you prefer portable keys, configure <code>SCHACCS_INTEGRITY_KEY</code> and <code>SCHACCS_MASTER_KEY</code> before moving.</p>
+          </details>
+          <details class="topic">
+            <summary>Why does a receipt show “not verified”?</summary>
+            <p>The stored MAC does not match the current fields. Common causes are a missing/different integrity key or a row changed outside the application. Preserve the evidence and ask the Administrator to investigate; do not edit the row.</p>
+          </details>
+          <details class="topic">
+            <summary>Can I delete a student or employee?</summary>
+            <p>Students go to the Recycle Bin and can be restored or purged. Employees should normally be deactivated so payroll history remains attributable. Financial history must never be deleted to fix a balance.</p>
+          </details>
+          <details class="topic">
+            <summary>What should I do if the trial balance does not balance?</summary>
+            <p>Stop posting, preserve a database copy, note the time and filters, and contact the Administrator/Bursar. Do not create a balancing entry or edit the ledger.</p>
+          </details>
+          <details class="topic">
+            <summary>How do I update safely?</summary>
+            <p>Back up the database, confirm the update is from the official release page and has a verified checksum, close the application, install, then sign in and check key reports.</p>
+          </details>
+        </section>
+
+        <section class="guide-section" id="glossary">
+          <p class="eyebrow">Chapter 16</p>
+          <h2>Glossary</h2>
+          <div class="glossary-grid">
+            <div><b>Academic year</b><span>The school year used to group students, fee structures and reports.</span></div>
+            <div><b>Votehead</b><span>A budget/income/expense category used to classify fee lines and transactions.</span></div>
+            <div><b>Fee structure</b><span>The expected charges for a year, class, boarding status and term.</span></div>
+            <div><b>Allocation</b><span>How a receipt is split across voteheads, arrears or advance.</span></div>
+            <div><b>Arrears</b><span>An unpaid balance brought forward from an earlier period.</span></div>
+            <div><b>Advance</b><span>Money received before a charge is raised; it remains a student credit.</span></div>
+            <div><b>Commitment</b><span>An approved obligation to spend against a supplier or votehead.</span></div>
+            <div><b>Voucher</b><span>The document authorising and recording a payment.</span></div>
+            <div><b>LPO</b><span>Local purchase order issued to a supplier.</span></div>
+            <div><b>Ring-fencing</b><span>Restricting funds to the purpose or bank account that generated them.</span></div>
+            <div><b>Fiscal year</b><span>The accounting period controlled for opening, closing and reporting.</span></div>
+            <div><b>Trial balance</b><span>A report proving that total debits equal total credits.</span></div>
+            <div><b>Double entry</b><span>Every transaction has equal debit and credit postings.</span></div>
+            <div><b>Receipt reversal</b><span>A controlled correction that reverses a posted receipt without deleting history.</span></div>
+            <div><b>Credit note</b><span>The document produced when a receipt is reversed or reduced.</span></div>
+            <div><b>Audit log</b><span>The record of who performed an action and when.</span></div>
+            <div><b>Migration</b><span>A versioned database schema upgrade applied automatically at startup.</span></div>
+            <div><b>Integrity MAC</b><span>A keyed value that proves a receipt has not changed since posting.</span></div>
+            <div><b>Hash chain</b><span>Each ledger entry links to the previous one so edits are detectable.</span></div>
+            <div><b>WAL</b><span>SQLite's write-ahead log; sidecar files belong with the database.</span></div>
+            <div><b>PBKDF2</b><span>The slow password-hashing algorithm used for local accounts.</span></div>
+            <div><b>HMAC</b><span>A keyed message authentication code used for tamper evidence.</span></div>
+          </div>
+        </section>
+
         <section class="guide-section" id="developer-guide">
-          <p class="eyebrow">For the person maintaining the application</p>
+          <p class="eyebrow">Chapter 17</p>
           <h2>Developer handover</h2>
-          <p class="lead">HesabuDeskPro is a Java desktop application. School users should not need a JDK, Maven, or source-code access. Maintainers should work from the repository root containing <code>pom.xml</code>.</p>
+          <p class="lead">This chapter is for the person maintaining or supporting the application. School staff do not need a JDK, Maven or source-code access.</p>
+
           <div class="info-grid">
             <div class="info-card"><span>Runtime</span><strong>Java 25 LTS</strong><p>JavaFX 21 desktop UI</p></div>
             <div class="info-card"><span>Build</span><strong>Maven</strong><p>Automated tests and packaging</p></div>
             <div class="info-card"><span>Data</span><strong>SQLite</strong><p>Local database and versioned migrations</p></div>
-            <div class="info-card"><span>Security</span><strong>PBKDF2</strong><p>Salted password hashes and role checks</p></div>
+            <div class="info-card"><span>Security</span><strong>PBKDF2 + HMAC</strong><p>Password hashes, keyed receipts and ledger chain</p></div>
           </div>
-          <h3>Build and validate on Windows</h3>
+
+          <h3>17.1 Build and run</h3>
           <pre><code>java -version
 mvn -version
 mvn clean test
 mvn javafx:run</code></pre>
-          <p>Install JDK 25 and Maven first. Open the repository root in the IDE and allow Maven dependencies to finish importing. For the VS Code Java launcher, use <code>com.schaccs.MainApp</code>; do not run the JavaFX subclass with a bare Java command that omits JavaFX.</p>
-          <h3>Authentication implementation</h3>
           <ul>
-            <li>Schema migration V33 creates the local <code>app_users</code> table.</li>
-            <li>The first-run flow can create exactly one initial Administrator account; later launches require sign-in.</li>
-            <li>Passwords are salted and hashed with PBKDF2-HMAC-SHA256 (600,000 iterations); plaintext passwords are not stored.</li>
-            <li>Usernames are unique without case sensitivity. Passwords must be at least 12 characters.</li>
-            <li>Administrator-managed roles are Principal, Bursar, Clerk, Administrator, and Viewer. Authorization checks are enforced in protected services.</li>
-            <li>Back up the database before recovery work; never reset accounts by inserting plaintext credentials or disabling role checks.</li>
+            <li>Open the repository root containing <code>pom.xml</code>; allow Maven import to finish.</li>
+            <li>Run <code>com.schaccs.MainApp</code> from the IDE, or use <code>mvn javafx:run</code>.</li>
+            <li>Do not launch the JavaFX application subclass with a bare <code>java</code> command that omits JavaFX.</li>
+            <li>Package without tests with <code>mvn package -DskipTests</code>; use the deployment workflow for installers.</li>
           </ul>
-          <h3>Release and update process</h3>
-          <p>The GitHub Actions workflow tests and builds Windows packages after pushes to <code>main</code>. A successful build is configured to publish an installer, portable ZIP, and checksum files as a stable release. The updater reads the latest stable release and checks the published SHA-256 asset digest before accepting the installer.</p>
-          <p>After a push, inspect the repository's Actions page and confirm the test, build, and release jobs completed successfully. Verify the release assets exist before expecting the in-app updater to find a new version.</p>
-          <h3>Data location and first-line diagnostics</h3>
-          <p>On Windows, the default database folder is <code>%APPDATA%\HesabuDeskPro\database</code>. A packaged application may use a writable <code>database</code> folder beside its executable instead. Confirm the actual path in the startup log before making a backup.</p>
-          <p>The startup log is <code>%USERPROFILE%\.hesabudeskpro\logs\startup.log</code>. The offline manual is copied to <code>%USERPROFILE%\.hesabudeskpro\manual\index.html</code> when opened from the application.</p>
-          <ul>
-            <li>Use <b>Settings</b> or startup logs to confirm the actual database directory for the machine.</li>
-            <li>Before recovery, close the app and preserve a complete copy of the database directory.</li>
-            <li>Use schema migrations for database changes and include migration upgrade tests.</li>
-            <li>For failed tests, inspect Maven output and <code>target/surefire-reports</code>; do not weaken financial or role assertions.</li>
-            <li>For updater failures, confirm a stable release exists, includes the Windows installer and SHA-256 digest, and has a version newer than the installed app.</li>
-            <li>Do not edit production SQLite tables directly; reproduce a problem against a backed-up copy and use application workflows or reviewed migrations.</li>
-          </ul>
-        </section>
 
-        <section class="guide-section" id="system-map">
-          <h2>System modules</h2>
-          <div class="module-grid">
-            <div><b>Students &amp; fees</b><span>Student records, class changes, enrollment, fee structures, balances, imports, and reminders.</span></div>
-            <div><b>Income &amp; payments</b><span>Payment entry, receipts, votehead allocation, receipt reprints, and audit history.</span></div>
-            <div><b>Finance</b><span>Accounts, double-entry ledger, vouchers, commitments, fiscal years, reports, and bank reconciliation.</span></div>
-            <div><b>Staff &amp; payroll</b><span>Employee records, salary configuration, payroll runs, statutory deductions, and payslips.</span></div>
-            <div><b>Procurement</b><span>Suppliers, purchase requests, tenders, bids, awards, contracts, and milestones.</span></div>
-            <div><b>Administration</b><span>Authentication, user roles, school settings, calendar, recycle bin, synchronization, and fixed assets.</span></div>
-          </div>
-          <p class="fine-print">The modules available to an account depend on its role and the installation's configuration.</p>
+          <h3>17.2 Test isolation</h3>
+          <p>Tests must never touch the real user database. Surefire sets <code>schaccs.data.dir=${project.build.directory}/test-data</code>. When running tests from an IDE, pass the same property:</p>
+          <pre><code>-Dschaccs.data.dir=&lt;project&gt;/target/test-data</code></pre>
+          <p><code>Database</code> also honours the <code>SCHACCS_DATA_DIR</code> environment variable and skips copying the developer's production database when an explicit directory is configured.</p>
+
+          <h3>17.3 Authentication and roles</h3>
+          <ul>
+            <li>Migration V33 creates <code>app_users</code>; migration V34 adds <code>disabled</code>, <code>failed_attempts</code> and <code>locked_until</code>.</li>
+            <li>Passwords use PBKDF2-HMAC-SHA256 with 600,000 iterations and a random salt. Plaintext passwords are never stored.</li>
+            <li>Five failed attempts set a 15-minute lock. Successful sign-in clears the counter.</li>
+            <li>Administrators can disable, enable, delete and reset accounts; the last active Administrator is protected.</li>
+            <li>Sessions lock after 30 minutes of inactivity. Login, failure, logout and expiry are audited.</li>
+            <li>Authorization is enforced by <code>RoleGuard</code> in protected services. Do not rely on hiding UI controls alone.</li>
+          </ul>
+
+          <h3>17.4 Database and data location</h3>
+          <ul>
+            <li>Resolution order: explicit <code>schaccs.data.dir</code>, <code>SCHACCS_DATA_DIR</code>, packaged <code>database</code> folder, Windows <code>%APPDATA%\HesabuDeskPro\database</code>, XDG path, then <code>~/.schaccs</code>.</li>
+            <li>The selected folder is logged at startup. Confirm the actual path before any backup or recovery.</li>
+            <li>Keep <code>schaccs.db</code>, <code>-wal</code>, <code>-shm</code>, <code>integrity.key</code> and <code>credential.key</code> together.</li>
+            <li>Connection lifecycle methods are synchronised. Do not bypass <code>Database.inTransaction</code> for multi-statement writes.</li>
+          </ul>
+
+          <h3>17.5 Backups and restore</h3>
+          <ul>
+            <li><code>BackupService</code> writes a complete snapshot with <code>VACUUM INTO</code>; restore validates the SQLite header and <code>PRAGMA integrity_check</code>, stages the file, removes stale sidecars and moves it atomically.</li>
+            <li><code>DisasterRecoveryEngine</code> runs hourly, after 20 receipts and at shutdown, keeping 30 days under <code>Documents\HesabuDeskPro_Backups</code>. Override the root with <code>schaccs.backup.dir</code>.</li>
+            <li>Never restore over the only live copy. Preserve the replaced database and verify the latest receipt and reports after restore.</li>
+          </ul>
+
+          <h3>17.6 Tamper evidence and credentials</h3>
+          <ul>
+            <li><code>IntegrityKey</code> derives an HMAC key from <code>SCHACCS_INTEGRITY_KEY</code> or a local <code>integrity.key</code>. New receipts use the <code>v3</code> keyed MAC; legacy <code>v2</code> and plain hashes still verify.</li>
+            <li>Ledger entries are signed and linked. <code>LedgerStore.verifyChain()</code> runs at startup and reports broken links or hash mismatches.</li>
+            <li><code>CredentialCrypto</code> uses AES-GCM with <code>SCHACCS_MASTER_KEY</code> or a local <code>credential.key</code> for stored remote-database passwords.</li>
+            <li>Losing a key makes the corresponding records unverifiable or unreadable. Back up the key files or configure portable environment keys.</li>
+          </ul>
+
+          <h3>17.7 Deletions and persistence</h3>
+          <p>Most save methods are upsert-only. <code>saveAll()</code> therefore runs a final prune pass that deletes rows no longer present in memory, excluding append-only financial history. Sign-in events use <code>saveAuditOnly()</code> so an early audit write cannot prune live data. Add regression tests when changing store save/load behaviour.</p>
+
+          <h3>17.8 Migrations</h3>
+          <ol>
+            <li>Add a <code>SchemaMigration</code> implementation with a unique version and description.</li>
+            <li>Register it in <code>Database.migrate</code>.</li>
+            <li>Update the expected schema version and column assertions in <code>MigrationUpgradeTest</code>.</li>
+            <li>Run <code>mvn clean test</code>, including the upgrade-path test.</li>
+            <li>Back up production data before deploying a release with a new migration.</li>
+          </ol>
+
+          <h3>17.9 Release and update process</h3>
+          <p>GitHub Actions tests and packages Windows distributions after pushes to <code>main</code>. A successful build publishes an installer, portable ZIP and checksum files as a stable release. The updater reads the latest stable release and verifies the published SHA-256 digest before offering the installer.</p>
+          <ul>
+            <li>Confirm the test, build and release jobs succeeded on the Actions page.</li>
+            <li>Confirm the release assets exist and the version is newer than the installed app.</li>
+            <li>Never bypass checksum verification or publish over a release users may already have downloaded.</li>
+          </ul>
+
+          <h3>17.10 First-line diagnostics commands</h3>
+          <pre><code>mvn clean test
+mvn -Dtest=MigrationUpgradeTest test
+mvn javafx:run</code></pre>
+          <ul>
+            <li>Read the first failing test and exception in <code>target/surefire-reports</code>.</li>
+            <li>Check the startup log at <code>%USERPROFILE%\.hesabudeskpro\logs\startup.log</code>.</li>
+            <li>Preserve a database copy before investigating corruption or migration failures.</li>
+            <li>Do not weaken role or financial assertions to make a test pass.</li>
+          </ul>
         </section>
 
         <section class="guide-section" id="support">
+          <p class="eyebrow">Chapter 18</p>
           <h2>Support and releases</h2>
-          <p>When asking for support, provide the page name, date and time, the action you took, what you expected, and the exact message. Exclude passwords, personal student information, bank credentials, and database files.</p>
-          <p>For new installers and release notes, use <a href="https://github.com/sifunabramuel3-ui/HesabuDeskPro/releases">the official HesabuDeskPro release page</a>. Application usage and developer instructions in this Help Centre are included with the installation and available offline.</p>
+          <p>When asking for support, provide the page name, date and time, the action you took, what you expected, the exact message, the app version and the relevant startup-log excerpt. Exclude passwords, personal student information, bank credentials and database files unless the recipient is approved and the transfer is secure.</p>
+          <div class="callout callout-info">
+            <strong>Official releases only</strong>
+            <p>Download installers and release notes from <a href="https://github.com/sifunabramuel3-ui/HesabuDeskPro/releases">the official HesabuDeskPro release page</a>. This manual and the developer handover are included with the installation and remain available offline.</p>
+          </div>
+          <p class="fine-print">HesabuDeskPro Help Centre · Local documentation · Works offline · Print this page for a desk copy.</p>
         </section>
-        <footer class="site-footer"><span>HesabuDeskPro Help Centre</span><span>Local documentation · Works offline</span></footer>
+
+        <footer class="site-footer"><span>HesabuDeskPro User Manual &amp; Help Centre</span><span>Local documentation · Works offline</span></footer>
       </article>
     </div>
   </main>
