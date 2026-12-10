@@ -1,8 +1,11 @@
 package com.schaccs.service.finance;
 
+import com.schaccs.AuthenticatedTestSession;
 import com.schaccs.config.CurrencyConfig;
 import com.schaccs.model.finance.Budget;
 import com.schaccs.model.finance.BudgetLine;
+import com.schaccs.model.finance.FiscalYear;
+import com.schaccs.service.finance.FiscalYearService;
 import com.schaccs.store.AccountStore;
 import com.schaccs.repository.PersistenceService;
 import org.junit.jupiter.api.AfterEach;
@@ -19,11 +22,14 @@ import static org.junit.jupiter.api.Assertions.*;
 class BudgetServiceTest {
 
     private BudgetService service;
+    private AuthenticatedTestSession authenticatedTestSession;
 
     @BeforeEach
     void setUp() {
         PersistenceService.getInstance().clearAll();
         AccountStore.getInstance().clear();
+        authenticatedTestSession = AuthenticatedTestSession.as(
+                "Test Bursar", com.schaccs.enums.UserRole.BURSAR);
         service = new BudgetService(AccountStore.getInstance());
     }
 
@@ -31,6 +37,9 @@ class BudgetServiceTest {
     void tearDown() {
         PersistenceService.getInstance().clearAll();
         AccountStore.getInstance().clear();
+        if (authenticatedTestSession != null) {
+            authenticatedTestSession.close();
+        }
     }
 
     private BudgetLine line(String code, BigDecimal allocated) {
@@ -175,5 +184,54 @@ class BudgetServiceTest {
         service.recordSpend("TUITION", CurrencyConfig.money("50000"));
 
         assertEquals(0.0, service.getOverallUtilization("FY-2026"));
+    }
+
+    @Test
+    @DisplayName("Budget checks and spend recording are scoped to the open fiscal year")
+    void budgetIsScopedToOpenFiscalYear() {
+        FiscalYear open = new FiscalYearService().openFiscalYear(2026);
+
+        List<BudgetLine> oldLines = new ArrayList<>();
+        oldLines.add(line("TUITION", CurrencyConfig.money("1000")));
+        Budget oldBudget = service.createBudget("2025 Budget", "2025", oldLines);
+
+        List<BudgetLine> currentLines = new ArrayList<>();
+        currentLines.add(line("TUITION", CurrencyConfig.money("5000")));
+        Budget currentBudget = service.createBudget("2026 Budget", open.getId(), currentLines);
+
+        assertTrue(service.checkBudget("TUITION", CurrencyConfig.money("4000")),
+                "Only the 2026 allocation is available; the exhausted 2025 budget is excluded");
+        assertFalse(service.checkBudget("TUITION", CurrencyConfig.money("6000")));
+
+        service.recordSpend("TUITION", CurrencyConfig.money("1200"));
+
+        BudgetLine oldLine = AccountStore.getInstance()
+                .findBudgetLinesByBudgetId(oldBudget.getId()).get(0);
+        BudgetLine currentLine = AccountStore.getInstance()
+                .findBudgetLinesByBudgetId(currentBudget.getId()).get(0);
+        assertEquals(0, CurrencyConfig.money("0").compareTo(oldLine.getSpentAmount()),
+                "Prior-year budget must not receive current-year spend");
+        assertEquals(0, CurrencyConfig.money("1200").compareTo(currentLine.getSpentAmount()));
+    }
+
+    @Test
+    @DisplayName("Mutating budgets requires an authenticated finance role")
+    void budgetChangesRequireFinanceRole() {
+        authenticatedTestSession.close();
+        authenticatedTestSession = null;
+        assertThrows(SecurityException.class,
+                () -> service.createBudget("Blocked", "2026", new ArrayList<>()));
+        assertThrows(SecurityException.class,
+                () -> service.recordSpend("TUITION", CurrencyConfig.money("100")));
+    }
+
+    @Test
+    @DisplayName("Approved budget records the approver")
+    void approveBudgetRecordsApprover() {
+        Budget budget = service.createBudget("Approved", "2026", new ArrayList<>());
+        service.approveBudget(budget);
+        assertTrue(budget.isApproved());
+        assertEquals("Test Bursar", budget.getApprovedBy());
+        assertThrows(IllegalStateException.class, () -> service.approveBudget(budget));
     }
 }

@@ -20,11 +20,15 @@ import com.schaccs.service.export.PdfExportService;
 import com.schaccs.service.export.ReportPackExportService;
 import com.schaccs.service.export.SpreadsheetExportService;
 import com.schaccs.service.finance.AccountingService;
+import com.schaccs.service.finance.BudgetService;
 import com.schaccs.service.receipt.ReceiptService;
 import com.schaccs.service.report.ReportService;
 import com.schaccs.store.ReceiptStore;
 import com.schaccs.store.SchoolCustomStore;
 import com.schaccs.store.StudentStore;
+import com.schaccs.model.finance.Budget;
+import com.schaccs.model.finance.BudgetLine;
+import com.schaccs.model.voucher.PaymentVoucher;
 import com.schaccs.ui.layout.MainLayout;
 import com.schaccs.util.AlertUtil;
 import com.schaccs.util.CurrencyUtil;
@@ -37,8 +41,11 @@ import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.geometry.Insets;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
+import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.SplitPane;
@@ -49,6 +56,7 @@ import javafx.scene.control.TableView;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
@@ -58,13 +66,16 @@ import java.io.File;
 import java.io.IOException;
 import java.time.LocalDate;
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
 public class ReportsView extends VBox implements MainLayout.Refreshable {
 
     private final ReportService reportService = Services.getInstance().report();
     private final AccountingService accountingService = Services.getInstance().accounting();
+    private final BudgetService budgetService = Services.getInstance().budget();
     private final SpreadsheetExportService exportService = new SpreadsheetExportService();
     private final PdfExportService pdfExportService = new PdfExportService();
     private final ReportPackExportService reportPackExportService = new ReportPackExportService(exportService, reportService);
@@ -80,6 +91,14 @@ TableView<>();
     private final TableView<IncomeExpenditureRow> ieTable = new TableView<>();
     private final TableView<BalanceSheetRow> balanceSheetTable = new TableView<>();
     private final TableView<ReportService.CashFlowRow> cashFlowTable = new TableView<>();
+    private final TableView<ReportService.GeneralLedgerRow> generalLedgerTable = new TableView<>();
+    private final TableView<ReportService.JournalRegisterRow> journalTable = new TableView<>();
+    private final TableView<Receipt> receiptRegisterTable = new TableView<>();
+    private final TableView<PaymentVoucher> voucherRegisterTable = new TableView<>();
+    private final TableView<BudgetService.BudgetVarianceRow> budgetVarianceTable = new TableView<>();
+    private final ComboBox<AccountType> glAccountBox = new ComboBox<>();
+    private final ComboBox<Budget> budgetBox = new ComboBox<>();
+    private final Label glSummaryLabel = new Label();
     private final TableView<Receipt> reprintTable = new TableView<>();
     private final TextArea statementArea = new TextArea();
     private final TextArea reprintPreview = new TextArea();
@@ -98,6 +117,14 @@ private final DatePicker trialFromDate = new DatePicker(LocalDate.of(
         com.schaccs.config.AppConfig.getInstance().getAcademicYear(), 1, 1));
 private final DatePicker trialToDate = new DatePicker(LocalDate.of(
         com.schaccs.config.AppConfig.getInstance().getAcademicYear(), 12, 31));
+    private final DatePicker glFrom = new DatePicker(LocalDate.of(
+            com.schaccs.config.AppConfig.getInstance().getAcademicYear(), 1, 1));
+    private final DatePicker glTo = new DatePicker(LocalDate.of(
+            com.schaccs.config.AppConfig.getInstance().getAcademicYear(), 12, 31));
+    private final DatePicker registerFrom = new DatePicker(LocalDate.of(
+            com.schaccs.config.AppConfig.getInstance().getAcademicYear(), 1, 1));
+    private final DatePicker registerTo = new DatePicker(LocalDate.of(
+            com.schaccs.config.AppConfig.getInstance().getAcademicYear(), 12, 31));
     private final DatePicker cashFlowFrom = new DatePicker(LocalDate.now().withDayOfMonth(1));
     private final DatePicker cashFlowTo = new DatePicker(LocalDate.now());
     private final Label reportsModeBadge = new Label();
@@ -126,7 +153,10 @@ private final DatePicker trialToDate = new DatePicker(LocalDate.of(
         javafx.scene.control.Tab ieTab = tab("Income & Expenditure", buildIncomeExpenditure());
         javafx.scene.control.Tab bsTab = tab("Balance Sheet", buildBalanceSheet());
         javafx.scene.control.Tab cfTab = tab("Cash Flow", buildCashFlow());
-        tabs.getTabs().addAll(balTab, defTab, dailyTab2, vhTab, stmtTab, repTab, ageTab, tbTab, cbTab, ieTab, bsTab, cfTab);
+        javafx.scene.control.Tab glTab = tab("General Ledger", buildGeneralLedger());
+        javafx.scene.control.Tab regTab = tab("Registers", buildRegisters());
+        javafx.scene.control.Tab budgetTab = tab("Budget vs Actual", buildBudgetVariance());
+        tabs.getTabs().addAll(balTab, defTab, dailyTab2, vhTab, stmtTab, repTab, ageTab, tbTab, cbTab, ieTab, bsTab, cfTab, glTab, regTab, budgetTab);
         tabs.getSelectionModel().selectedItemProperty().addListener((obs, o, t) -> {
             if (t == balTab) refreshBalances();
             else if (t == defTab) refreshDefaulters();
@@ -137,6 +167,9 @@ private final DatePicker trialToDate = new DatePicker(LocalDate.of(
             else if (t == ieTab) refreshIncomeExpenditure();
             else if (t == bsTab) refreshBalanceSheet();
             else if (t == cfTab) refreshCashFlow();
+            else if (t == glTab) refreshGeneralLedger();
+            else if (t == regTab) refreshRegisters();
+            else if (t == budgetTab) { refreshBudgetList(); refreshBudgetVariance(); }
         });
         VBox.setVgrow(tabs, Priority.ALWAYS);
 
@@ -779,6 +812,362 @@ private final DatePicker trialToDate = new DatePicker(LocalDate.of(
         return box;
     }
 
+    private VBox buildGeneralLedger() {
+        glAccountBox.getItems().setAll(AccountType.values());
+        glAccountBox.setPromptText("Select account");
+        glAccountBox.setPrefWidth(240);
+        glAccountBox.getSelectionModel().select(AccountType.CASH_AT_BANK);
+
+        TableColumn<ReportService.GeneralLedgerRow, String> dateCol = new TableColumn<>("Date");
+        dateCol.setCellValueFactory(c -> new SimpleStringProperty(DateUtil.format(c.getValue().getDate())));
+        TableColumn<ReportService.GeneralLedgerRow, String> refCol = new TableColumn<>("Reference");
+        refCol.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getReference()));
+        TableColumn<ReportService.GeneralLedgerRow, String> descCol = new TableColumn<>("Description");
+        descCol.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getDescription()));
+        TableColumn<ReportService.GeneralLedgerRow, String> vhCol = new TableColumn<>("Votehead");
+        vhCol.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getVoteheadCode()));
+        TableColumn<ReportService.GeneralLedgerRow, String> debitCol = new TableColumn<>("Debit");
+        debitCol.setCellValueFactory(c -> new SimpleStringProperty(CurrencyUtil.format(c.getValue().getDebit())));
+        TableColumn<ReportService.GeneralLedgerRow, String> creditCol = new TableColumn<>("Credit");
+        creditCol.setCellValueFactory(c -> new SimpleStringProperty(CurrencyUtil.format(c.getValue().getCredit())));
+        TableColumn<ReportService.GeneralLedgerRow, String> balCol = new TableColumn<>("Running Balance");
+        balCol.setCellValueFactory(c -> new SimpleStringProperty(CurrencyUtil.format(c.getValue().getBalance())));
+        @SuppressWarnings("unchecked")
+        var glColumns = new TableColumn[]{dateCol, refCol, descCol, vhCol, debitCol, creditCol, balCol};
+        generalLedgerTable.getColumns().addAll(glColumns);
+        generalLedgerTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+
+        Button load = new Button("Load Ledger");
+        load.getStyleClass().add("primary-button");
+        load.setOnAction(e -> refreshGeneralLedger());
+        Button export = new Button("Export");
+        export.getStyleClass().add("secondary-button");
+        export.setOnAction(e -> exportGeneralLedger());
+        Button pdf = new Button("PDF");
+        pdf.getStyleClass().add("secondary-button");
+        pdf.setOnAction(e -> exportGeneralLedgerPdf());
+        glSummaryLabel.getStyleClass().add("muted");
+        FlowPane bar = new FlowPane(10, 10, new Label("Account:"), glAccountBox,
+                new Label("From:"), glFrom, new Label("To:"), glTo, load, export, pdf);
+        bar.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+
+        VBox box = new VBox(10, reportSectionTitle("General Ledger",
+                "Account-level movement with opening balance and a running balance, sourced directly from the ledger."),
+                bar, glSummaryLabel, generalLedgerTable);
+        box.getStyleClass().add("reports-section-card");
+        box.setPadding(new Insets(10));
+        VBox.setVgrow(generalLedgerTable, Priority.ALWAYS);
+        return box;
+    }
+
+    private void refreshGeneralLedger() {
+        AccountType account = glAccountBox.getValue();
+        LocalDate from = glFrom.getValue() != null ? glFrom.getValue() : LocalDate.of(1970, 1, 1);
+        LocalDate to = glTo.getValue() != null ? glTo.getValue() : LocalDate.now();
+        String validation = validateDateRange(from, to);
+        if (validation != null) {
+            AlertUtil.warn("Invalid date range", validation);
+            return;
+        }
+        if (account == null) {
+            generalLedgerTable.getItems().clear();
+            glSummaryLabel.setText("Select an account to load its ledger.");
+            return;
+        }
+        BigDecimal opening = reportService.generalLedgerOpeningBalance(from, account);
+        List<ReportService.GeneralLedgerRow> rows = new ArrayList<>();
+        rows.add(new ReportService.GeneralLedgerRow(from, "OPENING",
+                "Opening balance brought forward", "", BigDecimal.ZERO, BigDecimal.ZERO, opening));
+        rows.addAll(reportService.generalLedger(from, to, account));
+        generalLedgerTable.getItems().setAll(rows);
+        BigDecimal closing = rows.get(rows.size() - 1).getBalance();
+        glSummaryLabel.setText("Account: " + account.getDisplayName()
+                + "    Opening: " + CurrencyUtil.format(opening)
+                + "    Closing: " + CurrencyUtil.format(closing));
+    }
+
+    private VBox buildRegisters() {
+        javafx.scene.control.TabPane subTabs = new javafx.scene.control.TabPane();
+
+        TableColumn<ReportService.JournalRegisterRow, String> jDate = new TableColumn<>("Date");
+        jDate.setCellValueFactory(c -> new SimpleStringProperty(DateUtil.format(c.getValue().getDate())));
+        TableColumn<ReportService.JournalRegisterRow, String> jRef = new TableColumn<>("Reference");
+        jRef.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getReference()));
+        TableColumn<ReportService.JournalRegisterRow, String> jDesc = new TableColumn<>("Narration");
+        jDesc.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getDescription()));
+        TableColumn<ReportService.JournalRegisterRow, String> jDebit = new TableColumn<>("Total Debit");
+        jDebit.setCellValueFactory(c -> new SimpleStringProperty(CurrencyUtil.format(c.getValue().getTotalDebit())));
+        TableColumn<ReportService.JournalRegisterRow, String> jCredit = new TableColumn<>("Total Credit");
+        jCredit.setCellValueFactory(c -> new SimpleStringProperty(CurrencyUtil.format(c.getValue().getTotalCredit())));
+        TableColumn<ReportService.JournalRegisterRow, String> jLines = new TableColumn<>("Lines");
+        jLines.setCellValueFactory(c -> new SimpleStringProperty(String.valueOf(c.getValue().getLineCount())));
+        TableColumn<ReportService.JournalRegisterRow, String> jBalanced = new TableColumn<>("Balanced");
+        jBalanced.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().isBalanced() ? "Yes" : "NO"));
+        @SuppressWarnings("unchecked")
+        var jCols = new TableColumn[]{jDate, jRef, jDesc, jDebit, jCredit, jLines, jBalanced};
+        journalTable.getColumns().addAll(jCols);
+        journalTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        VBox journalBox = new VBox(10, new Label("Every posted journal grouped by reference and date."),
+                exportBar("Journal Register", this::exportJournalRegister), journalTable);
+        VBox.setVgrow(journalTable, Priority.ALWAYS);
+
+        TableColumn<Receipt, String> rDate = new TableColumn<>("Date");
+        rDate.setCellValueFactory(c -> new SimpleStringProperty(DateUtil.format(c.getValue().getDate())));
+        TableColumn<Receipt, String> rNo = new TableColumn<>("Receipt No");
+        rNo.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getReceiptNumberDisplay()));
+        TableColumn<Receipt, String> rAdm = new TableColumn<>("Admission No");
+        rAdm.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getAdmissionNumber()));
+        TableColumn<Receipt, String> rName = new TableColumn<>("Student");
+        rName.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getStudentName()));
+        TableColumn<Receipt, String> rMode = new TableColumn<>("Mode");
+        rMode.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getPaymentMode() != null
+                ? c.getValue().getPaymentMode().getDisplayName() : ""));
+        TableColumn<Receipt, String> rAmount = new TableColumn<>("Amount");
+        rAmount.setCellValueFactory(c -> new SimpleStringProperty(CurrencyUtil.format(c.getValue().getAmount())));
+        TableColumn<Receipt, String> rStatus = new TableColumn<>("Status");
+        rStatus.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().isReversed() ? "Reversed" : "Posted"));
+        @SuppressWarnings("unchecked")
+        var rCols = new TableColumn[]{rDate, rNo, rAdm, rName, rMode, rAmount, rStatus};
+        receiptRegisterTable.getColumns().addAll(rCols);
+        receiptRegisterTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        VBox receiptBox = new VBox(10, new Label("Receipts issued in the selected period, including reversed receipts."),
+                exportBar("Receipt Register", this::exportReceiptRegister), receiptRegisterTable);
+        VBox.setVgrow(receiptRegisterTable, Priority.ALWAYS);
+
+        TableColumn<PaymentVoucher, String> vDate = new TableColumn<>("Date");
+        vDate.setCellValueFactory(c -> new SimpleStringProperty(DateUtil.format(c.getValue().getDate())));
+        TableColumn<PaymentVoucher, String> vNo = new TableColumn<>("Voucher No");
+        vNo.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getVoucherNumberDisplay()));
+        TableColumn<PaymentVoucher, String> vCreditor = new TableColumn<>("Creditor");
+        vCreditor.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getCreditorName()));
+        TableColumn<PaymentVoucher, String> vVotehead = new TableColumn<>("Votehead");
+        vVotehead.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getVoteheadName()));
+        TableColumn<PaymentVoucher, String> vAmount = new TableColumn<>("Amount");
+        vAmount.setCellValueFactory(c -> new SimpleStringProperty(CurrencyUtil.format(c.getValue().getAmount())));
+        TableColumn<PaymentVoucher, String> vStatus = new TableColumn<>("Status");
+        vStatus.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getStatus() != null
+                ? c.getValue().getStatus().getDisplayName() : ""));
+        TableColumn<PaymentVoucher, String> vPrepared = new TableColumn<>("Prepared By");
+        vPrepared.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getPreparedBy()));
+        TableColumn<PaymentVoucher, String> vApproved = new TableColumn<>("Approved By");
+        vApproved.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getApprovedBy()));
+        @SuppressWarnings("unchecked")
+        var vCols = new TableColumn[]{vDate, vNo, vCreditor, vVotehead, vAmount, vStatus, vPrepared, vApproved};
+        voucherRegisterTable.getColumns().addAll(vCols);
+        voucherRegisterTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        VBox voucherBox = new VBox(10, new Label("Payment vouchers posted in the selected period."),
+                exportBar("Voucher Register", this::exportVoucherRegister), voucherRegisterTable);
+        VBox.setVgrow(voucherRegisterTable, Priority.ALWAYS);
+
+        Tab journalTab = new Tab("Journal Register", journalBox);
+        journalTab.setClosable(false);
+        Tab receiptTab = new Tab("Receipt Register", receiptBox);
+        receiptTab.setClosable(false);
+        Tab voucherTab = new Tab("Voucher Register", voucherBox);
+        voucherTab.setClosable(false);
+        subTabs.getTabs().addAll(journalTab, receiptTab, voucherTab);
+
+        Button refresh = new Button("Refresh Registers");
+        refresh.getStyleClass().add("primary-button");
+        refresh.setOnAction(e -> refreshRegisters());
+        FlowPane bar = new FlowPane(10, 10, new Label("From:"), registerFrom,
+                new Label("To:"), registerTo, refresh);
+        bar.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        VBox.setVgrow(subTabs, Priority.ALWAYS);
+        VBox box = new VBox(10, reportSectionTitle("Registers",
+                "Audit-ready journal, receipt and payment voucher registers for the selected period."),
+                bar, subTabs);
+        box.getStyleClass().add("reports-section-card");
+        box.setPadding(new Insets(10));
+        return box;
+    }
+
+    private HBox exportBar(String label, Runnable action) {
+        Button export = new Button("Export " + label);
+        export.getStyleClass().add("secondary-button");
+        export.setOnAction(e -> action.run());
+        return new HBox(10, export);
+    }
+
+    private void refreshRegisters() {
+        LocalDate from = registerFrom.getValue() != null ? registerFrom.getValue() : LocalDate.of(1970, 1, 1);
+        LocalDate to = registerTo.getValue() != null ? registerTo.getValue() : LocalDate.now();
+        String validation = validateDateRange(from, to);
+        if (validation != null) {
+            AlertUtil.warn("Invalid date range", validation);
+            return;
+        }
+        journalTable.getItems().setAll(reportService.journalRegister(from, to));
+        receiptRegisterTable.getItems().setAll(reportService.receiptRegister(from, to));
+        voucherRegisterTable.getItems().setAll(reportService.voucherRegister(from, to));
+    }
+
+    private VBox buildBudgetVariance() {
+        budgetBox.setPrefWidth(240);
+        budgetBox.setPromptText("Select a budget");
+        budgetBox.valueProperty().addListener((obs, o, n) -> refreshBudgetVariance());
+
+        TableColumn<BudgetService.BudgetVarianceRow, String> codeCol = new TableColumn<>("Votehead");
+        codeCol.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getVoteheadCode()));
+        TableColumn<BudgetService.BudgetVarianceRow, String> allocCol = new TableColumn<>("Allocated");
+        allocCol.setCellValueFactory(c -> new SimpleStringProperty(CurrencyUtil.format(c.getValue().getAllocated())));
+        TableColumn<BudgetService.BudgetVarianceRow, String> spentCol = new TableColumn<>("Spent");
+        spentCol.setCellValueFactory(c -> new SimpleStringProperty(CurrencyUtil.format(c.getValue().getSpent())));
+        TableColumn<BudgetService.BudgetVarianceRow, String> committedCol = new TableColumn<>("Committed");
+        committedCol.setCellValueFactory(c -> new SimpleStringProperty(CurrencyUtil.format(c.getValue().getCommitted())));
+        TableColumn<BudgetService.BudgetVarianceRow, String> availableCol = new TableColumn<>("Available");
+        availableCol.setCellValueFactory(c -> new SimpleStringProperty(CurrencyUtil.format(c.getValue().getAvailable())));
+        TableColumn<BudgetService.BudgetVarianceRow, String> utilCol = new TableColumn<>("Utilisation %");
+        utilCol.setCellValueFactory(c -> new SimpleStringProperty(String.format("%.2f", c.getValue().getUtilizationPercent())));
+        @SuppressWarnings("unchecked")
+        var bCols = new TableColumn[]{codeCol, allocCol, spentCol, committedCol, availableCol, utilCol};
+        budgetVarianceTable.getColumns().addAll(bCols);
+        budgetVarianceTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+
+        Button newBudget = new Button("New Budget...");
+        newBudget.getStyleClass().add("primary-button");
+        newBudget.setOnAction(e -> showCreateBudgetDialog());
+        Button approve = new Button("Approve Selected");
+        approve.getStyleClass().add("secondary-button");
+        approve.setOnAction(e -> approveSelectedBudget());
+        Button refresh = new Button("Refresh");
+        refresh.getStyleClass().add("secondary-button");
+        refresh.setOnAction(e -> { refreshBudgetList(); refreshBudgetVariance(); });
+        Button export = new Button("Export");
+        export.getStyleClass().add("secondary-button");
+        export.setOnAction(e -> exportBudgetVariance());
+        Button pdf = new Button("PDF");
+        pdf.getStyleClass().add("secondary-button");
+        pdf.setOnAction(e -> exportBudgetVariancePdf());
+
+        Label hint = new Label("Spend and commitments are recorded automatically when payment vouchers are posted. "
+                + "Only an approved budget should authorise expenditure.");
+        hint.getStyleClass().add("muted");
+        hint.setWrapText(true);
+        FlowPane bar = new FlowPane(10, 10, new Label("Budget:"), budgetBox,
+                newBudget, approve, refresh, export, pdf);
+        bar.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+
+        VBox box = new VBox(10, reportSectionTitle("Budget vs Actual",
+                "Compare approved allocations, actual spend, commitments and remaining budget by votehead."),
+                hint, bar, budgetVarianceTable);
+        box.getStyleClass().add("reports-section-card");
+        box.setPadding(new Insets(10));
+        VBox.setVgrow(budgetVarianceTable, Priority.ALWAYS);
+        return box;
+    }
+
+    private void refreshBudgetList() {
+        Budget selected = budgetBox.getValue();
+        budgetBox.getItems().setAll(budgetService.budgetsForCurrentFiscalYear());
+        if (selected != null && budgetBox.getItems().contains(selected)) {
+            budgetBox.setValue(selected);
+        } else if (!budgetBox.getItems().isEmpty()) {
+            budgetBox.getSelectionModel().selectFirst();
+        }
+    }
+
+    private void refreshBudgetVariance() {
+        Budget budget = budgetBox.getValue();
+        if (budget == null) {
+            budgetVarianceTable.getItems().clear();
+            return;
+        }
+        budgetVarianceTable.getItems().setAll(budgetService.getVarianceReport(budget.getId()));
+    }
+
+    private void showCreateBudgetDialog() {
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setTitle("Create Budget");
+        dialog.setHeaderText("Create a votehead budget for a fiscal year.");
+
+        TextField nameField = new TextField("Budget " + com.schaccs.config.AppConfig.getInstance().getAcademicYear());
+        TextField yearField = new TextField(String.valueOf(com.schaccs.config.AppConfig.getInstance().getAcademicYear()));
+        GridPane grid = new GridPane();
+        grid.setHgap(10);
+        grid.setVgap(6);
+        grid.add(new Label("Budget name"), 0, 0);
+        grid.add(nameField, 1, 0);
+        grid.add(new Label("Fiscal year"), 0, 1);
+        grid.add(yearField, 1, 1);
+
+        Map<String, TextField> allocationFields = new java.util.LinkedHashMap<>();
+        int row = 2;
+        for (com.schaccs.model.finance.Votehead votehead : com.schaccs.store.FeeStructureStore.getInstance().getVoteheads()) {
+            if (!votehead.isActive()) continue;
+            TextField allocation = new TextField("0");
+            allocationFields.put(votehead.getCode(), allocation);
+            grid.add(new Label(votehead.getCode() + " - " + votehead.getName()), 0, row);
+            grid.add(allocation, 1, row);
+            row++;
+        }
+        ScrollPane scroll = new ScrollPane(grid);
+        scroll.setFitToWidth(true);
+        scroll.setPrefHeight(420);
+        Label hint = new Label("Enter the amount allocated to each votehead. Leave zero to skip a votehead.");
+        hint.getStyleClass().add("muted");
+        hint.setWrapText(true);
+        dialog.getDialogPane().setContent(new VBox(10, hint, scroll));
+
+        ButtonType createType = new ButtonType("Create Budget", ButtonBar.ButtonData.OK_DONE);
+        dialog.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, createType);
+        var result = dialog.showAndWait();
+        if (result.isEmpty() || result.get() != createType) {
+            return;
+        }
+        List<BudgetLine> lines = new ArrayList<>();
+        try {
+            for (Map.Entry<String, TextField> entry : allocationFields.entrySet()) {
+                String text = entry.getValue().getText();
+                BigDecimal amount = text == null || text.isBlank() ? BigDecimal.ZERO : new BigDecimal(text.trim());
+                if (amount.compareTo(BigDecimal.ZERO) < 0) {
+                    throw new NumberFormatException("negative allocation");
+                }
+                if (amount.compareTo(BigDecimal.ZERO) > 0) {
+                    BudgetLine line = new BudgetLine();
+                    line.setVoteheadCode(entry.getKey());
+                    line.setAllocatedAmount(amount);
+                    lines.add(line);
+                }
+            }
+            Budget budget = budgetService.createBudget(nameField.getText(), yearField.getText().trim(), lines);
+            refreshBudgetList();
+            budgetBox.setValue(budget);
+            AlertUtil.info("Budget created", "Budget \"" + budget.getName() + "\" created with "
+                    + lines.size() + " votehead line(s).");
+        } catch (NumberFormatException e) {
+            AlertUtil.error("Invalid allocation", "Enter non-negative amounts only.");
+        } catch (Exception e) {
+            AlertUtil.error("Cannot create budget", e.getMessage());
+        }
+    }
+
+    private void approveSelectedBudget() {
+        Budget budget = budgetBox.getValue();
+        if (budget == null) {
+            AlertUtil.warn("Select budget", "Select a budget to approve.");
+            return;
+        }
+        if (!AlertUtil.confirm("Approve budget", "Approve \"" + budget.getName()
+                + "\"? Approved budgets authorise expenditure against their voteheads.")) {
+            return;
+        }
+        try {
+            budgetService.approveBudget(budget);
+            refreshBudgetList();
+            AlertUtil.info("Budget approved", "Budget \"" + budget.getName() + "\" is now approved.");
+        } catch (Exception e) {
+            AlertUtil.error("Cannot approve budget", e.getMessage());
+        }
+    }
+
+    private static String validateDateRange(LocalDate from, LocalDate to) {
+        if (from != null && to != null && from.isAfter(to)) {
+            return "'From' must be on or before 'To'.";
+        }
+        return null;
+    }
+
     private static String fundingGroup(String label) {
         if (label == null) return null;
         if (label.contains("GOVT")) return "GOVT";
@@ -1368,6 +1757,108 @@ private final DatePicker trialToDate = new DatePicker(LocalDate.of(
 
     private String safe(String value) {
         return value == null ? "" : value;
+    }
+
+    private void exportGeneralLedger() {
+        List<String> headers = List.of("Date", "Reference", "Description", "Votehead",
+                "Debit", "Credit", "Balance");
+        List<List<String>> rows = generalLedgerTable.getItems().stream().map(r -> List.of(
+                DateUtil.format(r.getDate()), safe(r.getReference()), safe(r.getDescription()),
+                safe(r.getVoteheadCode()), CurrencyUtil.formatPlain(r.getDebit()),
+                CurrencyUtil.formatPlain(r.getCredit()), CurrencyUtil.formatPlain(r.getBalance()))).toList();
+        exportCsv("General Ledger", "general-ledger.csv", headers, rows);
+    }
+
+    private void exportGeneralLedgerPdf() {
+        List<String> headers = List.of("Date", "Reference", "Description", "Debit", "Credit", "Balance");
+        List<List<String>> rows = generalLedgerTable.getItems().stream().map(r -> List.of(
+                DateUtil.format(r.getDate()), safe(r.getReference()), safe(r.getDescription()),
+                CurrencyUtil.formatPlain(r.getDebit()), CurrencyUtil.formatPlain(r.getCredit()),
+                CurrencyUtil.formatPlain(r.getBalance()))).toList();
+        exportPdf("General Ledger", "general-ledger.pdf", headers, rows);
+    }
+
+    private void exportJournalRegister() {
+        List<String> headers = List.of("Date", "Reference", "Narration", "Total Debit", "Total Credit",
+                "Lines", "Balanced");
+        List<List<String>> rows = journalTable.getItems().stream().map(r -> List.of(
+                DateUtil.format(r.getDate()), safe(r.getReference()), safe(r.getDescription()),
+                CurrencyUtil.formatPlain(r.getTotalDebit()), CurrencyUtil.formatPlain(r.getTotalCredit()),
+                String.valueOf(r.getLineCount()), r.isBalanced() ? "Yes" : "No")).toList();
+        exportCsv("Journal Register", "journal-register.csv", headers, rows);
+    }
+
+    private void exportReceiptRegister() {
+        List<String> headers = List.of("Date", "Receipt No", "Admission No", "Student",
+                "Mode", "Amount", "Status");
+        List<List<String>> rows = receiptRegisterTable.getItems().stream().map(r -> List.of(
+                DateUtil.format(r.getDate()), r.getReceiptNumberDisplay(), safe(r.getAdmissionNumber()),
+                safe(r.getStudentName()), r.getPaymentMode() != null ? r.getPaymentMode().getDisplayName() : "",
+                CurrencyUtil.formatPlain(r.getAmount()), r.isReversed() ? "Reversed" : "Posted")).toList();
+        exportCsv("Receipt Register", "receipt-register.csv", headers, rows);
+    }
+
+    private void exportVoucherRegister() {
+        List<String> headers = List.of("Date", "Voucher No", "Creditor", "Votehead", "Amount",
+                "Status", "Prepared By", "Approved By");
+        List<List<String>> rows = voucherRegisterTable.getItems().stream().map(r -> List.of(
+                DateUtil.format(r.getDate()), r.getVoucherNumberDisplay(), safe(r.getCreditorName()),
+                safe(r.getVoteheadName()), CurrencyUtil.formatPlain(r.getAmount()),
+                r.getStatus() != null ? r.getStatus().getDisplayName() : "",
+                safe(r.getPreparedBy()), safe(r.getApprovedBy()))).toList();
+        exportCsv("Voucher Register", "voucher-register.csv", headers, rows);
+    }
+
+    private void exportBudgetVariance() {
+        List<String> headers = List.of("Votehead", "Allocated", "Spent", "Committed",
+                "Available", "Utilisation %");
+        List<List<String>> rows = budgetVarianceTable.getItems().stream().map(r -> List.of(
+                safe(r.getVoteheadCode()), CurrencyUtil.formatPlain(r.getAllocated()),
+                CurrencyUtil.formatPlain(r.getSpent()), CurrencyUtil.formatPlain(r.getCommitted()),
+                CurrencyUtil.formatPlain(r.getAvailable()),
+                String.format("%.2f", r.getUtilizationPercent()))).toList();
+        exportCsv("Budget vs Actual", "budget-vs-actual.csv", headers, rows);
+    }
+
+    private void exportBudgetVariancePdf() {
+        List<String> headers = List.of("Votehead", "Allocated", "Spent", "Committed",
+                "Available", "Utilisation %");
+        List<List<String>> rows = budgetVarianceTable.getItems().stream().map(r -> List.of(
+                safe(r.getVoteheadCode()), CurrencyUtil.formatPlain(r.getAllocated()),
+                CurrencyUtil.formatPlain(r.getSpent()), CurrencyUtil.formatPlain(r.getCommitted()),
+                CurrencyUtil.formatPlain(r.getAvailable()),
+                String.format("%.2f", r.getUtilizationPercent()))).toList();
+        exportPdf("Budget vs Actual", "budget-vs-actual.pdf", headers, rows);
+    }
+
+    private void exportCsv(String title, String defaultName, List<String> headers, List<List<String>> rows) {
+        File file = chooseSaveFile("Export " + title, defaultName);
+        if (file == null) {
+            return;
+        }
+        try {
+            exportService.export(file.toPath(), title, headers, rows);
+            AlertUtil.info("Export complete", title + " exported to:\n" + file.getAbsolutePath());
+        } catch (IOException e) {
+            AlertUtil.error("Export failed", e.getMessage());
+        }
+    }
+
+    private void exportPdf(String title, String defaultName, List<String> headers, List<List<String>> rows) {
+        File file = choosePdfFile("Export " + title + " PDF", defaultName);
+        if (file == null) {
+            return;
+        }
+        File finalFile = file;
+        CompletableFuture.runAsync(() -> {
+            try {
+                pdfExportService.exportTable(finalFile.toPath(), title, headers, rows);
+                Platform.runLater(() -> AlertUtil.info("Export complete",
+                        "PDF exported to:\n" + finalFile.getAbsolutePath()));
+            } catch (IOException e) {
+                Platform.runLater(() -> AlertUtil.error("Export failed", e.getMessage()));
+            }
+        });
     }
 
     private File choosePdfFile(String title, String initialFileName) {

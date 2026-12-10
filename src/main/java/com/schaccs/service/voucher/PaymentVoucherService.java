@@ -205,6 +205,18 @@ public class PaymentVoucherService {
     }
 
     public void approveVoucher(PaymentVoucher voucher) {
+        com.schaccs.util.RoleGuard.requireFinanceAdmin();
+        if (voucher == null) {
+            throw new IllegalArgumentException("Select a voucher to approve.");
+        }
+        if (voucher.getStatus() == VoucherStatus.PAID) {
+            throw new IllegalStateException("Voucher " + voucher.getVoucherNumber()
+                    + " is already paid and cannot be re-approved.");
+        }
+        if (voucher.getStatus() == VoucherStatus.CANCELLED) {
+            throw new IllegalStateException("Voucher " + voucher.getVoucherNumber()
+                    + " is cancelled and cannot be approved.");
+        }
         if (voucher.getApprovedBy() != null) {
             throw new IllegalStateException("Voucher " + voucher.getVoucherNumber() + " is already approved.");
         }
@@ -214,6 +226,9 @@ public class PaymentVoucherService {
         }
         voucher.setApprovedBy(currentUser);
         voucher.setStatus(VoucherStatus.APPROVED);
+        auditService.log("VOUCHER_APPROVED", "PaymentVoucher", voucher.getId(),
+                "{\"voucherNumber\":" + voucher.getVoucherNumber()
+                        + ",\"amount\":" + voucher.getAmount() + "}");
         PersistenceService.getInstance().saveAll();
     }
 

@@ -5,9 +5,14 @@ import com.schaccs.config.CurrencyConfig;
 import com.schaccs.config.SchoolProfile;
 import com.schaccs.config.db.DatasourceManager;
 import com.schaccs.enums.PaymentMode;
+import com.schaccs.model.finance.FiscalYear;
 import com.schaccs.repository.Database;
 import com.schaccs.repository.PersistenceService;
+import com.schaccs.service.finance.BackupService;
+import com.schaccs.service.finance.FiscalYearService;
 import com.schaccs.service.setup.SystemResetService;
+import com.schaccs.store.AccountStore;
+import com.schaccs.ui.component.TypeToConfirmDialog;
 import com.schaccs.ui.layout.MainLayout;
 import com.schaccs.update.UpdateService;
 import com.schaccs.update.UpdateSettingsView;
@@ -85,6 +90,7 @@ public class SettingsView extends VBox implements MainLayout.Refreshable {
     private final Label stampWarning = new Label();
     private final Label signatureWarning = new Label();
     private final TableView<String[]> migrationTable = new TableView<>();
+    private final TableView<FiscalYear> fiscalTable = new TableView<>();
     private final TextField jdbcUrl = new TextField();
     private final TextField dbUser = new TextField();
     private final PasswordField dbPassword = new PasswordField();
@@ -200,6 +206,8 @@ public class SettingsView extends VBox implements MainLayout.Refreshable {
 
         VBox dbCard = buildDatabaseConfigCard();
         VBox dbStorageCard = buildDatabaseStorageCard();
+        VBox fiscalCard = buildFiscalPeriodCard();
+        VBox backupCard = buildBackupCard();
         VBox purgeCard = buildSystemPurgeCard();
 
         UpdateSettingsView updateCard = new UpdateSettingsView(updateService);
@@ -207,7 +215,8 @@ public class SettingsView extends VBox implements MainLayout.Refreshable {
         boolean isAdmin = "ADMIN".equalsIgnoreCase(AppConfig.getInstance().getCurrentUserRole());
         purgeCard.setVisible(isAdmin);
         purgeCard.setManaged(isAdmin);
-        VBox allContent = new VBox(14, heading, card, paymentModesCard, historyCard, dbCard, dbStorageCard, purgeCard, updateCard);
+        VBox allContent = new VBox(14, heading, card, paymentModesCard, historyCard,
+                fiscalCard, backupCard, dbCard, dbStorageCard, purgeCard, updateCard);
         allContent.setPadding(new Insets(0, 0, 60, 0));
         ScrollPane mainScroll = new ScrollPane(allContent);
         mainScroll.setFitToWidth(true);
@@ -760,6 +769,205 @@ public class SettingsView extends VBox implements MainLayout.Refreshable {
         mockPreview.setImage(null);
     }
 
+
+    private VBox buildFiscalPeriodCard() {
+        Label heading = new Label("Financial Periods");
+        heading.getStyleClass().add("section-title");
+        Label sub = new Label("Open a fiscal year and close the current one. Closing posts the year-end "
+                + "surplus or deficit to retained earnings and locks the period against further posting.");
+        sub.setWrapText(true);
+        sub.getStyleClass().add("muted");
+
+        TableColumn<FiscalYear, String> yearCol = new TableColumn<>("Year");
+        yearCol.setCellValueFactory(c -> new SimpleStringProperty(String.valueOf(c.getValue().getYear())));
+        TableColumn<FiscalYear, String> startCol = new TableColumn<>("Start");
+        startCol.setCellValueFactory(c -> new SimpleStringProperty(
+                c.getValue().getStartDate() != null ? c.getValue().getStartDate().toString() : ""));
+        TableColumn<FiscalYear, String> endCol = new TableColumn<>("End");
+        endCol.setCellValueFactory(c -> new SimpleStringProperty(
+                c.getValue().getEndDate() != null ? c.getValue().getEndDate().toString() : ""));
+        TableColumn<FiscalYear, String> statusCol = new TableColumn<>("Status");
+        statusCol.setCellValueFactory(c -> new SimpleStringProperty(
+                c.getValue().isOpen() ? "Open" : c.getValue().isClosed() ? "Closed" : "Inactive"));
+        TableColumn<FiscalYear, String> closedByCol = new TableColumn<>("Closed By");
+        closedByCol.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getClosedBy()));
+        TableColumn<FiscalYear, String> closedAtCol = new TableColumn<>("Closed At");
+        closedAtCol.setCellValueFactory(c -> new SimpleStringProperty(
+                c.getValue().getClosedAt() != null ? c.getValue().getClosedAt().toString() : ""));
+        @SuppressWarnings("unchecked")
+        var fiscalCols = new TableColumn[]{yearCol, startCol, endCol, statusCol, closedByCol, closedAtCol};
+        fiscalTable.getColumns().addAll(fiscalCols);
+        fiscalTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        fiscalTable.setPrefHeight(180);
+
+        Button refresh = new Button("Refresh");
+        refresh.getStyleClass().add("secondary-button");
+        refresh.setOnAction(e -> loadFiscalYears());
+        Button open = new Button("Open Fiscal Year...");
+        open.getStyleClass().add("primary-button");
+        open.setOnAction(e -> openFiscalYearDialog());
+        Button close = new Button("Close Selected Year...");
+        close.getStyleClass().add("danger-button");
+        close.setOnAction(e -> closeSelectedFiscalYear());
+
+        VBox card = new VBox(10, heading, sub, fiscalTable, new HBox(10, refresh, open, close));
+        card.getStyleClass().add("card");
+        loadFiscalYears();
+        return card;
+    }
+
+    private void loadFiscalYears() {
+        List<FiscalYear> years = new java.util.ArrayList<>(AccountStore.getInstance().getFiscalYears());
+        years.sort(java.util.Comparator.comparingInt(FiscalYear::getYear).reversed());
+        fiscalTable.getItems().setAll(years);
+    }
+
+    private void openFiscalYearDialog() {
+        int suggested = AccountStore.getInstance().getFiscalYears().stream()
+                .mapToInt(FiscalYear::getYear).max()
+                .orElse(AppConfig.getInstance().getAcademicYear()) + 1;
+        javafx.scene.control.TextInputDialog dialog = new javafx.scene.control.TextInputDialog(
+                String.valueOf(suggested));
+        dialog.setTitle("Open Fiscal Year");
+        dialog.setHeaderText("Create a new fiscal year (1 January to 31 December).");
+        dialog.setContentText("Year:");
+        var result = dialog.showAndWait();
+        if (result.isEmpty()) {
+            return;
+        }
+        try {
+            int year = Integer.parseInt(result.get().trim());
+            if (year < 2000 || year > 2100) {
+                throw new NumberFormatException("out of range");
+            }
+            new FiscalYearService().openFiscalYear(year);
+            loadFiscalYears();
+            AlertUtil.info("Fiscal year opened", "FY " + year + " is now open.");
+        } catch (NumberFormatException e) {
+            AlertUtil.error("Invalid year", "Enter a four-digit year between 2000 and 2100.");
+        } catch (Exception e) {
+            AlertUtil.error("Cannot open fiscal year", e.getMessage());
+        }
+    }
+
+    private void closeSelectedFiscalYear() {
+        FiscalYear year = fiscalTable.getSelectionModel().getSelectedItem();
+        if (year == null) {
+            AlertUtil.warn("Select a year", "Select the open fiscal year to close.");
+            return;
+        }
+        if (!year.isOpen()) {
+            AlertUtil.warn("Already closed", "FY " + year.getYear() + " is not open.");
+            return;
+        }
+        javafx.scene.control.TextInputDialog reasonDialog = new javafx.scene.control.TextInputDialog(
+                "Year-end close");
+        reasonDialog.setTitle("Close Fiscal Year");
+        reasonDialog.setHeaderText("Close FY " + year.getYear()
+                + ". This posts the year-end result to retained earnings and locks the period.");
+        reasonDialog.setContentText("Reason / note:");
+        var reason = reasonDialog.showAndWait();
+        if (reason.isEmpty()) {
+            return;
+        }
+        if (!AlertUtil.confirm("Confirm year-end close",
+                "Close FY " + year.getYear() + " now? This cannot be undone from this screen.")) {
+            return;
+        }
+        try {
+            new FiscalYearService().closeFiscalYear(year, reason.get());
+            loadFiscalYears();
+            AlertUtil.info("Fiscal year closed",
+                    "FY " + year.getYear() + " closed. A new year was opened for continued posting.");
+        } catch (Exception e) {
+            AlertUtil.error("Cannot close fiscal year", e.getMessage());
+        }
+    }
+
+    private VBox buildBackupCard() {
+        Label heading = new Label("Backup & Restore");
+        heading.getStyleClass().add("section-title");
+        Label sub = new Label("Create a complete, consistent database backup before updates, restores and "
+                + "year-end close. Automatic snapshots run hourly and are retained for 30 days in "
+                + "Documents\\HesabuDeskPro_Backups.");
+        sub.setWrapText(true);
+        sub.getStyleClass().add("muted");
+
+        Label location = new Label("Database: " + BackupService.getInstance().getDatabasePath());
+        location.getStyleClass().add("muted");
+        location.setWrapText(true);
+
+        Button backup = new Button("Create Backup...");
+        backup.getStyleClass().add("primary-button");
+        backup.setOnAction(e -> createManualBackup());
+        Button restore = new Button("Restore from Backup...");
+        restore.getStyleClass().add("danger-button");
+        restore.setOnAction(e -> restoreFromBackup());
+
+        VBox card = new VBox(10, heading, sub, location, new HBox(10, backup, restore));
+        card.getStyleClass().add("card");
+        return card;
+    }
+
+    private void createManualBackup() {
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle("Save Database Backup");
+        chooser.setInitialFileName("HesabuDeskPro-backup-"
+                + java.time.LocalDate.now() + ".db");
+        java.nio.file.Path dbPath = BackupService.getInstance().getDatabasePath();
+        if (dbPath != null && dbPath.getParent() != null) {
+            chooser.setInitialDirectory(dbPath.getParent().toFile());
+        }
+        File file = chooser.showSaveDialog(getScene() != null ? getScene().getWindow() : null);
+        if (file == null) {
+            return;
+        }
+        try {
+            BackupService.getInstance().backupAuthorized(file.getAbsolutePath());
+            long size = BackupService.getInstance().getBackupSize(file.getAbsolutePath());
+            AlertUtil.info("Backup complete", "Database backup written to:\n"
+                    + file.getAbsolutePath() + "\nSize: " + (size / 1024) + " KB");
+        } catch (SecurityException e) {
+            AlertUtil.error("Permission denied", e.getMessage());
+        } catch (Exception e) {
+            AlertUtil.error("Backup failed", e.getMessage());
+        }
+    }
+
+    private void restoreFromBackup() {
+        if (!"ADMIN".equalsIgnoreCase(AppConfig.getInstance().getCurrentUserRole())) {
+            AlertUtil.warn("Restricted", "Only an Administrator can restore a database backup.");
+            return;
+        }
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle("Select Database Backup");
+        chooser.getExtensionFilters().add(
+                new FileChooser.ExtensionFilter("SQLite database", "*.db", "*.sqlite", "*.sqlite3"));
+        File file = chooser.showOpenDialog(getScene() != null ? getScene().getWindow() : null);
+        if (file == null) {
+            return;
+        }
+        TypeToConfirmDialog confirm = new TypeToConfirmDialog(
+                "Restore Database",
+                "This replaces ALL current data with the selected backup. "
+                        + "Create a fresh backup first if you are unsure.",
+                "RESTORE", "Restore Database");
+        if (!confirm.showAndWait().orElse(false)) {
+            return;
+        }
+        try {
+            BackupService.getInstance().restoreAuthorized(file.getAbsolutePath());
+            load();
+            loadFiscalYears();
+            loadMigrationHistory();
+            AlertUtil.info("Restore complete",
+                    "The database was restored. Close and reopen HesabuDeskPro before continuing.");
+        } catch (SecurityException e) {
+            AlertUtil.error("Permission denied", e.getMessage());
+        } catch (Exception e) {
+            AlertUtil.error("Restore failed", e.getMessage());
+        }
+    }
 
     private VBox buildSystemPurgeCard() {
         Label heading = new Label("System Purge & Reset");

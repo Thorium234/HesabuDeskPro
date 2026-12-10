@@ -1,13 +1,17 @@
 package com.schaccs.service;
 
+import com.schaccs.AuthenticatedTestSession;
 import com.schaccs.accounting.AccountingEngine;
 import com.schaccs.config.CurrencyConfig;
 import com.schaccs.enums.AccountType;
+import com.schaccs.enums.UserRole;
+import com.schaccs.enums.VoucherStatus;
 import com.schaccs.model.finance.Votehead;
 import com.schaccs.model.voucher.Creditor;
 import com.schaccs.model.voucher.Imprest;
 import com.schaccs.model.voucher.Invoice;
 import com.schaccs.model.voucher.Lpo;
+import com.schaccs.model.voucher.PaymentVoucher;
 import com.schaccs.service.voucher.PaymentVoucherService;
 import com.schaccs.store.FeeStructureStore;
 import com.schaccs.store.VoucherStore;
@@ -19,6 +23,8 @@ import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class VoucherCoreTest {
@@ -73,5 +79,28 @@ class VoucherCoreTest {
         assertTrue(service.updateImprest(imprest, "Officer", votehead, CurrencyConfig.money("800"), "Trip", LocalDate.now()).contains("Surrendered imprests cannot be edited."));
         assertTrue(service.surrenderImprest(imprest, CurrencyConfig.money("800"), LocalDate.now()).contains("Imprest is already surrendered."));
         assertTrue(service.deleteImprest(imprest).contains("Surrendered imprests cannot be deleted."));
+    }
+
+    @Test
+    @DisplayName("voucher approval requires a finance role and records the approver")
+    void approveVoucherRequiresFinanceRole() {
+        PaymentVoucher voucher = new PaymentVoucher();
+        voucher.setVoucherNumber(9);
+        voucher.setAmount(CurrencyConfig.money("500"));
+        voucher.setPreparedBy("Preparer");
+        VoucherStore.getInstance().addVoucher(voucher);
+        PaymentVoucherService service =
+                new PaymentVoucherService(VoucherStore.getInstance(), new AccountingEngine());
+
+        try (AuthenticatedTestSession clerk = AuthenticatedTestSession.as("Clerk", UserRole.CLERK)) {
+            assertThrows(SecurityException.class, () -> service.approveVoucher(voucher));
+        }
+
+        try (AuthenticatedTestSession bursar = AuthenticatedTestSession.as("Bursar", UserRole.BURSAR)) {
+            service.approveVoucher(voucher);
+            assertEquals("Bursar", voucher.getApprovedBy());
+            assertEquals(VoucherStatus.APPROVED, voucher.getStatus());
+            assertThrows(IllegalStateException.class, () -> service.approveVoucher(voucher));
+        }
     }
 }

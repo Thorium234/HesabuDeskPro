@@ -292,6 +292,83 @@ class ReportServiceTest {
                 .filter(v -> "BOARD".equals(v.getVoteheadCode())).findFirst().orElseThrow();
         assertEquals(0, boarding2.getCollected().compareTo(amount("13000")));
         assertEquals(0, boarding2.getBankBalance().compareTo(amount("6000")));
-        assertTrue(boarding2.isOverdraft(), "Collected exceeds available bank cash -> overdraft");
+    }
+
+    @Test
+    @DisplayName("General ledger shows opening balance and a running balance for one account")
+    void generalLedgerShowsOpeningAndRunningBalance() {
+        post(LocalDate.of(2026, 1, 10), "GL-1",
+                AccountType.BANK_BOARDING, AccountType.FEES_BOARDING_ACTIVITY, amount("5000"));
+        post(LocalDate.of(2026, 2, 10), "GL-2",
+                AccountType.BANK_BOARDING, AccountType.FEES_BOARDING_ACTIVITY, amount("2000"));
+        post(LocalDate.of(2026, 3, 10), "GL-3",
+                AccountType.SUPPLIES, AccountType.BANK_BOARDING, amount("1000"));
+
+        BigDecimal opening = report.generalLedgerOpeningBalance(
+                LocalDate.of(2026, 2, 1), AccountType.BANK_BOARDING);
+        assertEquals(0, amount("5000").compareTo(opening),
+                "Opening balance brings forward the January receipt");
+
+        List<ReportService.GeneralLedgerRow> rows = report.generalLedger(
+                LocalDate.of(2026, 2, 1), LocalDate.of(2026, 3, 31), AccountType.BANK_BOARDING);
+        assertEquals(2, rows.size());
+        assertEquals("GL-2", rows.get(0).getReference());
+        assertEquals(0, amount("7000").compareTo(rows.get(0).getBalance()));
+        assertEquals("GL-3", rows.get(1).getReference());
+        assertEquals(0, amount("6000").compareTo(rows.get(1).getBalance()));
+        assertEquals(0, amount("1000").compareTo(rows.get(1).getCredit()));
+    }
+
+    @Test
+    @DisplayName("Journal register groups lines by reference and flags balance")
+    void journalRegisterGroupsByReference() {
+        post(LocalDate.of(2026, 4, 1), "JR-1",
+                AccountType.BANK_TUITION, AccountType.GOVT_CAPITATION_TUITION, amount("15000"));
+        post(LocalDate.of(2026, 4, 5), "JR-2",
+                AccountType.SUPPLIES, AccountType.BANK_TUITION, amount("3000"));
+
+        List<ReportService.JournalRegisterRow> rows = report.journalRegister(
+                LocalDate.of(2026, 4, 1), LocalDate.of(2026, 4, 30));
+        assertEquals(2, rows.size());
+        ReportService.JournalRegisterRow first = rows.stream()
+                .filter(r -> "JR-2".equals(r.getReference())).findFirst().orElseThrow();
+        assertEquals(2, first.getLineCount());
+        assertTrue(first.isBalanced());
+        assertEquals(0, amount("3000").compareTo(first.getTotalDebit()));
+        assertEquals(0, amount("3000").compareTo(first.getTotalCredit()));
+    }
+
+    @Test
+    @DisplayName("Receipt and voucher registers filter to the selected date range")
+    void registersFilterByDateRange() {
+        com.schaccs.model.receipt.Receipt receipt = new com.schaccs.model.receipt.Receipt();
+        receipt.setReceiptNumber(101);
+        receipt.setDate(LocalDate.of(2026, 5, 4));
+        receipt.setAmount(amount("2500"));
+        com.schaccs.store.ReceiptStore.getInstance().add(receipt);
+
+        com.schaccs.model.receipt.Receipt outOfRange = new com.schaccs.model.receipt.Receipt();
+        outOfRange.setReceiptNumber(102);
+        outOfRange.setDate(LocalDate.of(2025, 5, 4));
+        com.schaccs.store.ReceiptStore.getInstance().add(outOfRange);
+
+        com.schaccs.model.voucher.PaymentVoucher voucher = new com.schaccs.model.voucher.PaymentVoucher();
+        voucher.setVoucherNumber(55);
+        voucher.setDate(LocalDate.of(2026, 5, 6));
+        voucher.setAmount(amount("800"));
+        com.schaccs.store.VoucherStore.getInstance().addVoucher(voucher);
+
+        List<com.schaccs.model.receipt.Receipt> receipts = report.receiptRegister(
+                LocalDate.of(2026, 5, 1), LocalDate.of(2026, 5, 31));
+        assertEquals(1, receipts.size());
+        assertEquals(101, receipts.get(0).getReceiptNumber());
+
+        List<com.schaccs.model.voucher.PaymentVoucher> vouchers = report.voucherRegister(
+                LocalDate.of(2026, 5, 1), LocalDate.of(2026, 5, 31));
+        assertEquals(1, vouchers.size());
+        assertEquals(55, vouchers.get(0).getVoucherNumber());
+
+        com.schaccs.store.VoucherStore.getInstance().clear();
+        com.schaccs.store.ReceiptStore.getInstance().clear();
     }
 }

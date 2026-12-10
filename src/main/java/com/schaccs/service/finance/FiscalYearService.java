@@ -11,6 +11,7 @@ import com.schaccs.model.finance.JournalEntry;
 import com.schaccs.model.finance.LedgerEntry;
 import com.schaccs.store.AccountStore;
 import com.schaccs.store.LedgerStore;
+import com.schaccs.service.audit.AuditService;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -50,6 +51,8 @@ public class FiscalYearService {
         fy.setClosed(false);
 
         accountStore.getFiscalYears().add(fy);
+        new AuditService().log("FISCAL_YEAR_OPENED", "FiscalYear", fy.getId(),
+                "{\"year\":" + year + "}");
         return fy;
     }
 
@@ -68,6 +71,10 @@ public class FiscalYearService {
     }
 
     public void closeFiscalYear(FiscalYear fy) {
+        closeFiscalYear(fy, null);
+    }
+
+    public void closeFiscalYear(FiscalYear fy, String reason) {
         com.schaccs.util.RoleGuard.requireFinanceAdmin();
         if (!fy.isOpen()) {
             throw new IllegalStateException("Fiscal year " + fy.getYear() + " is not open");
@@ -134,6 +141,10 @@ public class FiscalYearService {
         fy.setClosed(true);
         fy.setClosedAt(LocalDateTime.now());
         fy.setClosedBy(user);
+        new AuditService().log("FISCAL_YEAR_CLOSED", "FiscalYear", fy.getId(),
+                "{\"year\":" + fy.getYear() + ",\"reason\":\""
+                        + (reason == null ? "" : reason.replace("\\", "\\\\").replace("\"", "'"))
+                        + "\"}");
 
         int nextYear = fy.getYear() + 1;
         Optional<FiscalYear> nextFyOpt = accountStore.findFiscalYearByYear(nextYear);

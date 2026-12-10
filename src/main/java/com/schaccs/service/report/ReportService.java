@@ -6,8 +6,10 @@ import com.schaccs.enums.AccountType;
 import com.schaccs.enums.PaymentMode;
 import com.schaccs.enums.StudentStatus;
 import com.schaccs.model.finance.FinancialTransaction;
+import com.schaccs.model.finance.LedgerEntry;
 import com.schaccs.model.finance.Votehead;
 import com.schaccs.model.receipt.Receipt;
+import com.schaccs.model.voucher.PaymentVoucher;
 import com.schaccs.model.report.AgeingBucket;
 import com.schaccs.model.report.CollectionSummary;
 import com.schaccs.model.report.TrialBalanceRow;
@@ -553,5 +555,206 @@ public class ReportService {
                 || type == AccountType.BANK_TUITION
                 || type == AccountType.BANK_INFRASTRUCTURE
                 || type == AccountType.BANK_BOARDING;
+    }
+
+    /**
+     * Account-level general ledger for a single account over a date range.
+     * Shows the opening balance brought forward, every movement, and a running
+     * balance, matching the ledger's normal-balance convention (debit-normal
+     * accounts increase on debit; credit-normal accounts increase on credit).
+     */
+    public List<GeneralLedgerRow> generalLedger(LocalDate from, LocalDate to, AccountType account) {
+        List<GeneralLedgerRow> rows = new ArrayList<>();
+        if (account == null) {
+            return rows;
+        }
+        LocalDate start = from != null ? from : LocalDate.MIN;
+        LocalDate end = to != null ? to : LocalDate.MAX;
+
+        List<LedgerEntry> chronological = new ArrayList<>(ledgerStore.getLedgerEntries());
+        java.util.Collections.reverse(chronological);
+        List<LedgerEntry> entries = chronological.stream()
+                .filter(e -> e.getAccountType() == account && e.getDate() != null)
+                .sorted(Comparator.comparing(LedgerEntry::getDate))
+                .toList();
+
+        BigDecimal running = CurrencyConfig.zero();
+        for (LedgerEntry entry : entries) {
+            if (entry.getDate().isBefore(start)) {
+                running = applyMovement(running, account, entry.getDebit(), entry.getCredit());
+            }
+        }
+        for (LedgerEntry entry : entries) {
+            if (entry.getDate().isBefore(start) || entry.getDate().isAfter(end)) {
+                continue;
+            }
+            BigDecimal debit = orZero(entry.getDebit());
+            BigDecimal credit = orZero(entry.getCredit());
+            running = applyMovement(running, account, debit, credit);
+            rows.add(new GeneralLedgerRow(entry.getDate(), entry.getReference(),
+                    entry.getDescription(), entry.getVoteheadCode(), debit, credit, running));
+        }
+        return rows;
+    }
+
+    /** Opening balance for an account immediately before {@code from}. */
+    public BigDecimal generalLedgerOpeningBalance(LocalDate from, AccountType account) {
+        if (account == null) {
+            return CurrencyConfig.zero();
+        }
+        LocalDate start = from != null ? from : LocalDate.MIN;
+        BigDecimal running = CurrencyConfig.zero();
+        for (LedgerEntry entry : ledgerStore.getLedgerEntries()) {
+            if (entry.getAccountType() == account && entry.getDate() != null
+                    && entry.getDate().isBefore(start)) {
+                running = applyMovement(running, account, entry.getDebit(), entry.getCredit());
+            }
+        }
+        return running;
+    }
+
+    private static BigDecimal applyMovement(BigDecimal current, AccountType account,
+                                            BigDecimal debit, BigDecimal credit) {
+        BigDecimal d = orZero(debit);
+        BigDecimal c = orZero(credit);
+        BigDecimal next = account.isDebitNormal()
+                ? current.add(d).subtract(c)
+                : current.add(c).subtract(d);
+        return CurrencyConfig.money(next);
+    }
+
+    private static BigDecimal orZero(BigDecimal value) {
+        return value != null ? value : CurrencyConfig.zero();
+    }
+
+    /**
+     * Journal register: groups posted ledger lines by their journal reference
+     * and date so an auditor can see each journal's total debit, total credit
+     * and whether it balances.
+     */
+    public List<JournalRegisterRow> journalRegister(LocalDate from, LocalDate to) {
+        LocalDate start = from != null ? from : LocalDate.MIN;
+        LocalDate end = to != null ? to : LocalDate.MAX;
+        Map<String, List<FinancialTransaction>> grouped = new LinkedHashMap<>();
+        List<FinancialTransaction> filtered = ledgerStore.getTransactions().stream()
+                .filter(t -> t.getDate() != null && !t.getDate().isBefore(start) && !t.getDate().isAfter(end))
+                .toList();
+        for (FinancialTransaction tx : filtered) {
+            String reference = tx.getReference() != null && !tx.getReference().isBlank()
+                    ? tx.getReference() : "(no reference)";
+            String key = reference + "\u0000" + tx.getDate();
+            grouped.computeIfAbsent(key, k -> new ArrayList<>()).add(tx);
+        }
+        List<JournalRegisterRow> rows = new ArrayList<>();
+        for (List<FinancialTransaction> lines : grouped.values()) {
+            FinancialTransaction first = lines.get(0);
+            BigDecimal debit = lines.stream().map(FinancialTransaction::getDebit)
+                    .reduce(CurrencyConfig.zero(), BigDecimal::add);
+            BigDecimal credit = lines.stream().map(FinancialTransaction::getCredit)
+                    .reduce(CurrencyConfig.zero(), BigDecimal::add);
+            String description = lines.stream()
+                    .map(FinancialTransaction::getDescription)
+                    .filter(d -> d != null && !d.isBlank())
+                    .findFirst().orElse("");
+            rows.add(new JournalRegisterRow(first.getDate(), first.getReference(),
+                    description, CurrencyConfig.money(debit), CurrencyConfig.money(credit),
+                    lines.size(), debit.compareTo(credit) == 0));
+        }
+        rows.sort(Comparator.comparing(JournalRegisterRow::getDate).reversed()
+                .thenComparing(JournalRegisterRow::getReference,
+                        Comparator.nullsLast(String::compareToIgnoreCase)));
+        return rows;
+    }
+
+    /** Receipt register for a date range, newest first, including reversed receipts. */
+    public List<Receipt> receiptRegister(LocalDate from, LocalDate to) {
+        LocalDate start = from != null ? from : LocalDate.MIN;
+        LocalDate end = to != null ? to : LocalDate.MAX;
+        List<Receipt> receipts = new ArrayList<>();
+        for (Receipt receipt : receiptStore.getReceipts()) {
+            if (receipt.getDate() != null && !receipt.getDate().isBefore(start)
+                    && !receipt.getDate().isAfter(end)) {
+                receipts.add(receipt);
+            }
+        }
+        receipts.sort(Comparator.comparing(Receipt::getDate).reversed());
+        return receipts;
+    }
+
+    /** Payment voucher register for a date range, newest first. */
+    public List<PaymentVoucher> voucherRegister(LocalDate from, LocalDate to) {
+        LocalDate start = from != null ? from : LocalDate.MIN;
+        LocalDate end = to != null ? to : LocalDate.MAX;
+        List<PaymentVoucher> vouchers = new ArrayList<>();
+        for (PaymentVoucher voucher : com.schaccs.store.VoucherStore.getInstance().getVouchers()) {
+            if (voucher.getDate() != null && !voucher.getDate().isBefore(start)
+                    && !voucher.getDate().isAfter(end)) {
+                vouchers.add(voucher);
+            }
+        }
+        vouchers.sort(Comparator.comparing(PaymentVoucher::getDate).reversed());
+        return vouchers;
+    }
+
+    /** One movement line in an account-level general ledger. */
+    public static class GeneralLedgerRow {
+        private final LocalDate date;
+        private final String reference;
+        private final String description;
+        private final String voteheadCode;
+        private final BigDecimal debit;
+        private final BigDecimal credit;
+        private final BigDecimal balance;
+
+        public GeneralLedgerRow(LocalDate date, String reference, String description,
+                                String voteheadCode, BigDecimal debit, BigDecimal credit,
+                                BigDecimal balance) {
+            this.date = date;
+            this.reference = reference;
+            this.description = description;
+            this.voteheadCode = voteheadCode;
+            this.debit = debit;
+            this.credit = credit;
+            this.balance = balance;
+        }
+
+        public LocalDate getDate() { return date; }
+        public String getReference() { return reference; }
+        public String getDescription() { return description; }
+        public String getVoteheadCode() { return voteheadCode; }
+        public BigDecimal getDebit() { return debit; }
+        public BigDecimal getCredit() { return credit; }
+        public BigDecimal getBalance() { return balance; }
+    }
+
+    /** A journal in the journal register with its aggregate debit/credit. */
+    public static class JournalRegisterRow {
+        private final LocalDate date;
+        private final String reference;
+        private final String description;
+        private final BigDecimal totalDebit;
+        private final BigDecimal totalCredit;
+        private final int lineCount;
+        private final boolean balanced;
+
+        public JournalRegisterRow(LocalDate date, String reference, String description,
+                                  BigDecimal totalDebit, BigDecimal totalCredit,
+                                  int lineCount, boolean balanced) {
+            this.date = date;
+            this.reference = reference;
+            this.description = description;
+            this.totalDebit = totalDebit;
+            this.totalCredit = totalCredit;
+            this.lineCount = lineCount;
+            this.balanced = balanced;
+        }
+
+        public LocalDate getDate() { return date; }
+        public String getReference() { return reference; }
+        public String getDescription() { return description; }
+        public BigDecimal getTotalDebit() { return totalDebit; }
+        public BigDecimal getTotalCredit() { return totalCredit; }
+        public int getLineCount() { return lineCount; }
+        public boolean isBalanced() { return balanced; }
     }
 }

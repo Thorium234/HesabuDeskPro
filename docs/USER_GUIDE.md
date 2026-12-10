@@ -56,9 +56,31 @@ If the result is uncertain, do not submit the payment again. Check the receipt l
 
 Only make a payment against an approved commitment and supporting documentation.
 
+### Create a budget and compare it with actual spend
+
+1. Sign in as a Bursar, Principal, or Administrator.
+2. Open **Reports > Budget vs Actual**.
+3. Select **New Budget...**, choose the fiscal year, and enter the amount allocated to each votehead.
+4. Select **Approve Selected** before using the budget to authorise expenditure.
+5. After payment vouchers are posted, reopen the tab to compare allocated, spent, committed, and available amounts.
+
+Do not create a second budget for the same year to work around an exhausted votehead. Ask the Principal or Administrator to approve a revised budget instead.
+
+### Close a financial year
+
+1. Create a backup from **Settings > Backup & Restore**.
+2. Confirm all receipts and payment vouchers for the year have been posted, and that no transaction is dated after 31 December.
+3. Open **Settings > Financial Periods**, select the open year, and choose **Close Selected Year...**.
+4. Enter a reason and confirm. The year-end result is posted to retained earnings and the next year is opened.
+5. Check the Trial Balance and Income & Expenditure reports after closing.
+
+A closed year cannot be reopened from the application. Contact the developer before attempting a correction that would require re-opening a closed period.
+
 ### Run a report
 
 Open **Reports**, select the report tab, set the date/year and any bank or funding filters, then refresh. Check the displayed period and filters before exporting or printing. The trial balance should balance; if it does not, stop and ask the Administrator to investigate before relying on the statements.
+
+The reports workspace also includes an account-level **General Ledger** with opening and running balances, and a **Registers** tab containing the Journal, Receipt, and Payment Voucher registers for audit review. Export or print the register instead of editing posted records.
 
 ### Create a staff account (Administrator)
 
@@ -83,7 +105,7 @@ When requesting support, provide the page name, date/time, what you clicked, wha
 ## 5. Protecting school records
 
 - Close the application normally; do not interrupt it while it is saving or migrating.
-- Keep backups in an approved secure location and verify that the backup can be restored.
+- Keep backups in an approved secure location and verify that the backup can be restored. Use **Settings > Backup & Restore** before updates, restores, and year-end close; only an Administrator should restore a database.
 - Limit access to the computer and database folder to authorized staff.
 - Never share login credentials or install a release from outside the official GitHub Releases page: <https://github.com/Thorium234/HesabuDeskPro/releases>.
 - If you suspect incorrect financial data, stop posting new transactions and contact the Administrator/Bursar.

@@ -38,6 +38,25 @@ public final class BackupService {
         return INSTANCE;
     }
 
+    /**
+     * Manual backup initiated by a signed-in user. Automatic snapshots use
+     * {@link #backup(String)} directly because they can run without an
+     * interactive session.
+     */
+    public void backupAuthorized(String filePath) throws SQLException, IOException {
+        com.schaccs.util.RoleGuard.requireFinanceAdmin();
+        backup(filePath);
+    }
+
+    /**
+     * Restore is destructive and restricted to administrators. Callers must
+     * also obtain an explicit typed confirmation before invoking this method.
+     */
+    public void restoreAuthorized(String filePath) throws SQLException, IOException {
+        com.schaccs.util.RoleGuard.requireAdministrator();
+        restore(filePath);
+    }
+
     public synchronized void backup(String filePath) throws SQLException, IOException {
         PersistenceService.getInstance().saveAll();
         Path target = Path.of(filePath);

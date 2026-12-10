@@ -417,19 +417,22 @@
           <details class="topic">
             <summary>8.1 Budgets</summary>
             <ol>
-              <li>Open <b>Budget</b> and select the academic or fiscal year.</li>
-              <li>Enter the approved amount for each votehead or account.</li>
-              <li>Review the total against the approved school budget.</li>
-              <li>Save and check that commitments and actual spending report against the correct lines.</li>
+              <li>Open <b>Reports</b> and select the <b>Budget vs Actual</b> tab.</li>
+              <li>Choose <b>New Budget...</b>, confirm the fiscal year, and enter the approved amount for each votehead. Leave zero for voteheads with no allocation.</li>
+              <li>Select the budget and choose <b>Approve Selected</b>. Only a Bursar, Principal or Administrator can create or approve a budget.</li>
+              <li>After payment vouchers are posted, reopen the tab to compare allocated, spent, committed and available amounts for each votehead.</li>
+              <li>Do not create a duplicate budget for the same year to work around an exhausted votehead. Ask the Principal or Administrator to approve a revision instead.</li>
             </ol>
           </details>
 
           <details class="topic">
             <summary>8.2 Fiscal years</summary>
             <ul>
+              <li>Open <b>Settings</b> and use the <b>Financial Periods</b> card to open a new fiscal year (1 January to 31 December).</li>
               <li>A fiscal year defines the accounting period. Close a year only after all transactions, reconciliations and reports for that period are complete.</li>
-              <li>A closed year blocks new postings. Reopening a closed year is a controlled action; record the reason and approval.</li>
-              <li>Take a database backup before closing or reopening a fiscal year.</li>
+              <li>Closing posts the year-end result to retained earnings, opens the following year, and locks the closed period against new postings.</li>
+              <li>Closing is one-way from the application. A closed year cannot be reopened on screen; contact the developer before any correction that would require re-opening.</li>
+              <li>Take a database backup from <b>Settings &gt; Backup &amp; Restore</b> before closing a fiscal year.</li>
             </ul>
           </details>
 
@@ -1238,7 +1241,9 @@ mvn javafx:run</code></pre>
 
           <h3>17.5 Backups and restore</h3>
           <ul>
+            <li>Create an on-demand backup from <b>Settings &gt; Backup &amp; Restore &gt; Create Backup...</b>. The backup role is restricted to a Bursar, Principal or Administrator.</li>
             <li><code>BackupService</code> writes a complete snapshot with <code>VACUUM INTO</code>; restore validates the SQLite header and <code>PRAGMA integrity_check</code>, stages the file, removes stale sidecars and moves it atomically.</li>
+            <li>Restore from <b>Settings &gt; Backup &amp; Restore</b> is limited to an Administrator and requires typing the confirmation word. Restart the application after a restore.</li>
             <li><code>DisasterRecoveryEngine</code> runs hourly, after 20 receipts and at shutdown, keeping 30 days under <code>Documents\HesabuDeskPro_Backups</code>. Override the root with <code>schaccs.backup.dir</code>.</li>
             <li>Never restore over the only live copy. Preserve the replaced database and verify the latest receipt and reports after restore.</li>
           </ul>

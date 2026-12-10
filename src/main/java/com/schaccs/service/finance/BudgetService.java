@@ -1,18 +1,25 @@
 package com.schaccs.service.finance;
 
+import com.schaccs.config.AppConfig;
 import com.schaccs.config.CurrencyConfig;
 import com.schaccs.model.finance.Budget;
 import com.schaccs.model.finance.BudgetLine;
+import com.schaccs.model.finance.FiscalYear;
+import com.schaccs.service.audit.AuditService;
 import com.schaccs.store.AccountStore;
+import com.schaccs.util.RoleGuard;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 public class BudgetService {
 
     private final AccountStore accountStore;
+    private final AuditService auditService = new AuditService();
 
     public BudgetService() {
         this(AccountStore.getInstance());
@@ -23,24 +30,49 @@ public class BudgetService {
     }
 
     public Budget createBudget(String name, String fiscalYearId, List<BudgetLine> lines) {
+        RoleGuard.requireFinanceAdmin();
+        if (name == null || name.isBlank()) {
+            throw new IllegalArgumentException("Budget name is required.");
+        }
+        if (lines == null) {
+            lines = List.of();
+        }
+        for (BudgetLine line : lines) {
+            if (line.getAllocatedAmount().compareTo(CurrencyConfig.zero()) < 0) {
+                throw new IllegalArgumentException("Budget allocations cannot be negative.");
+            }
+        }
         Budget budget = new Budget();
-        budget.setName(name);
+        budget.setName(name.trim());
         budget.setFiscalYearId(fiscalYearId);
         accountStore.getBudgets().add(budget);
         for (BudgetLine line : lines) {
             line.setBudgetId(budget.getId());
             accountStore.getBudgetLines().add(line);
         }
+        auditService.log("BUDGET_CREATED", "Budget", budget.getId(),
+                "{\"name\":\"" + escape(budget.getName()) + "\",\"fiscalYearId\":\""
+                        + escape(String.valueOf(fiscalYearId)) + "\",\"lines\":" + lines.size() + "}");
         return budget;
     }
 
     public void approveBudget(Budget budget) {
+        RoleGuard.requireFinanceAdmin();
+        if (budget == null) {
+            throw new IllegalArgumentException("Select a budget to approve.");
+        }
+        if (budget.isApproved()) {
+            throw new IllegalStateException("Budget " + budget.getName() + " is already approved.");
+        }
         budget.setApproved(true);
         budget.setApprovedAt(LocalDateTime.now());
+        budget.setApprovedBy(AppConfig.getInstance().getCurrentUser());
+        auditService.log("BUDGET_APPROVED", "Budget", budget.getId(),
+                "{\"name\":\"" + escape(budget.getName()) + "\"}");
     }
 
     public boolean checkBudget(String voteheadCode, BigDecimal amount) {
-        List<BudgetLine> lines = accountStore.findBudgetLinesByVoteheadCode(voteheadCode);
+        List<BudgetLine> lines = linesForCurrentYear(voteheadCode);
         if (lines.isEmpty()) return true;
         BigDecimal totalAvailable = CurrencyConfig.zero();
         for (BudgetLine line : lines) {
@@ -50,20 +82,18 @@ public class BudgetService {
     }
 
     public void recordSpend(String voteheadCode, BigDecimal amount) {
-        List<BudgetLine> lines = accountStore.findBudgetLinesByVoteheadCode(voteheadCode);
-        for (BudgetLine line : lines) {
-            BigDecimal current = line.getSpentAmount();
-            line.setSpentAmount(current.add(amount));
-            return; // only record against the first matching budget line
+        RoleGuard.requireFinanceAdmin();
+        BudgetLine line = preferredLine(voteheadCode);
+        if (line != null) {
+            line.setSpentAmount(line.getSpentAmount().add(amount));
         }
     }
 
     public void recordCommitment(String voteheadCode, BigDecimal amount) {
-        List<BudgetLine> lines = accountStore.findBudgetLinesByVoteheadCode(voteheadCode);
-        for (BudgetLine line : lines) {
-            BigDecimal current = line.getCommittedAmount();
-            line.setCommittedAmount(current.add(amount));
-            return; // only record against the first matching budget line
+        RoleGuard.requireFinanceAdmin();
+        BudgetLine line = preferredLine(voteheadCode);
+        if (line != null) {
+            line.setCommittedAmount(line.getCommittedAmount().add(amount));
         }
     }
 
@@ -82,6 +112,16 @@ public class BudgetService {
         return rows;
     }
 
+    /** Budgets belonging to the open fiscal year, or all budgets when none is open. */
+    public List<Budget> budgetsForCurrentFiscalYear() {
+        return accountStore.findOpenFiscalYear()
+                .map(fy -> accountStore.getBudgets().stream()
+                        .filter(b -> fy.getId().equals(b.getFiscalYearId())
+                                || String.valueOf(fy.getYear()).equals(b.getFiscalYearId()))
+                        .collect(Collectors.toList()))
+                .orElseGet(() -> new ArrayList<>(accountStore.getBudgets()));
+    }
+
     public double getOverallUtilization(String fiscalYearId) {
         BigDecimal totalAllocated = CurrencyConfig.zero();
         BigDecimal totalUsed = CurrencyConfig.zero();
@@ -96,6 +136,45 @@ public class BudgetService {
         return totalUsed.multiply(BigDecimal.valueOf(100))
                 .divide(totalAllocated, 2, java.math.RoundingMode.HALF_UP)
                 .doubleValue();
+    }
+
+    /**
+     * Restricts budget checks and spend recording to the open fiscal year so an
+     * old year's exhausted allocation cannot block the current year. Legacy
+     * budgets without a matching fiscal-year identifier remain usable.
+     */
+    private List<BudgetLine> linesForCurrentYear(String voteheadCode) {
+        List<BudgetLine> all = accountStore.findBudgetLinesByVoteheadCode(voteheadCode);
+        FiscalYear open = accountStore.findOpenFiscalYear().orElse(null);
+        if (open == null) {
+            return all;
+        }
+        Set<String> budgetIds = accountStore.getBudgets().stream()
+                .filter(b -> open.getId().equals(b.getFiscalYearId())
+                        || String.valueOf(open.getYear()).equals(b.getFiscalYearId()))
+                .map(Budget::getId)
+                .collect(Collectors.toSet());
+        List<BudgetLine> scoped = all.stream()
+                .filter(line -> budgetIds.contains(line.getBudgetId()))
+                .collect(Collectors.toList());
+        return scoped.isEmpty() ? all : scoped;
+    }
+
+    private BudgetLine preferredLine(String voteheadCode) {
+        List<BudgetLine> lines = linesForCurrentYear(voteheadCode);
+        if (lines.isEmpty()) return null;
+        Set<String> approvedBudgetIds = accountStore.getBudgets().stream()
+                .filter(Budget::isApproved)
+                .map(Budget::getId)
+                .collect(Collectors.toSet());
+        return lines.stream()
+                .filter(line -> approvedBudgetIds.contains(line.getBudgetId()))
+                .findFirst()
+                .orElse(lines.get(0));
+    }
+
+    private static String escape(String value) {
+        return value == null ? "" : value.replace("\\", "\\\\").replace("\"", "'");
     }
 
     public static class BudgetVarianceRow {
