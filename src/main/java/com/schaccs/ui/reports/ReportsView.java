@@ -407,6 +407,7 @@ private final DatePicker trialToDate = new DatePicker(LocalDate.of(
             statementArea.setText(sb.toString());
         });
         statementArea.setEditable(false);
+        statementArea.setWrapText(false);
         statementArea.setStyle("-fx-font-family: monospace;");
         Button print = new Button("Print Statement");
         print.getStyleClass().add("secondary-button");
@@ -446,7 +447,8 @@ private final DatePicker trialToDate = new DatePicker(LocalDate.of(
             }
         });
         reprintPreview.setEditable(false);
-        reprintPreview.setStyle("-fx-font-family: monospace; -fx-font-size: 12px;");
+        reprintPreview.setWrapText(false);
+        reprintPreview.setStyle("-fx-font-family: monospace; -fx-font-size: 11px;");
         Button exportBtn = new Button("Export Selected");
         exportBtn.getStyleClass().add("secondary-button");
         exportBtn.setOnAction(e -> exportSelectedReceipt());

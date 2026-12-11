@@ -184,8 +184,9 @@ public class ReceiptView extends VBox implements MainLayout.Refreshable {
         VBox.setVgrow(allocationTable, Priority.SOMETIMES);
 
         previewArea.setEditable(false);
+        previewArea.setWrapText(false);
         previewArea.setPrefRowCount(16);
-        previewArea.setStyle("-fx-font-family: monospace; -fx-font-size: 12px;");
+        previewArea.setStyle("-fx-font-family: monospace; -fx-font-size: 11px;");
         Label previewTitle = new Label("Official Receipt Preview");
         previewTitle.getStyleClass().add("section-title");
         Label previewHint = new Label("Preview the official receipt wording before printing or exporting PDF.");
