@@ -69,9 +69,12 @@ Name: "{autodesktop}\{#AppDisplayName}"; Filename: "{app}\{#AppExe}"; Tasks: des
 [Run]
 ; Creates the final "Completed Setup" screen with the launch checkbox
 ; (checked by default). Finish starts the JavaFX dashboard immediately.
+; Do NOT add skipifsilent: the in-app updater runs this installer silently,
+; and this entry is what restarts the newly installed version afterwards.
+; runasoriginaluser keeps the restarted app at normal user rights.
 Filename: "{app}\{#AppExe}"; \
     Description: "{cm:LaunchProgram,{#AppDisplayName}}"; \
-    Flags: nowait postinstall skipifsilent
+    Flags: nowait postinstall runasoriginaluser
 
 ; NOTE: Uninstall preserves user data â€” the SQLite database lives under
 ; %APPDATA% and is intentionally left in place when the app is removed.

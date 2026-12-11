@@ -98,13 +98,58 @@ public class UpdateService {
             asset.browserDownloadUrl(), asset.size(), asset.digest(), dialog::setProgress);
     }
 
-    public void installUpdate(Path installerPath) {
+    /**
+     * Starts the silent installer and closes the application so its files can
+     * be replaced. The installer restarts the new version when it finishes.
+     *
+     * <p>The app is not closed immediately: if the installer cannot start
+     * (for example the Windows permission prompt is declined), the failure is
+     * reported and the current version stays open instead of leaving the user
+     * with nothing.
+     *
+     * @param failureHandler receives a user-facing failure message on the
+     *                       JavaFX thread; may be {@code null}
+     */
+    public void installUpdate(Path installerPath, Consumer<String> failureHandler) {
+        final Process process;
         try {
-            InstallerLauncher.launch(installerPath);
-            Platform.exit();
+            process = InstallerLauncher.launch(installerPath);
         } catch (IOException e) {
-            Platform.runLater(() -> showError(
-                "Failed to launch installer: " + e.getMessage()));
+            reportInstallFailure(failureHandler,
+                    "Failed to launch installer: " + e.getMessage());
+            return;
+        }
+
+        Thread watchdog = new Thread(() -> {
+            try {
+                // Give setup a moment to start or fail before closing the app.
+                boolean exitedEarly = process.waitFor(
+                        3, java.util.concurrent.TimeUnit.SECONDS);
+                if (exitedEarly && process.exitValue() != 0) {
+                    reportInstallFailure(failureHandler,
+                            "The installer stopped with exit code "
+                                    + process.exitValue()
+                                    + ". Approve the Windows permission prompt and try again.");
+                    return;
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            Platform.runLater(Platform::exit);
+        }, "update-installer-watchdog");
+        watchdog.setDaemon(true);
+        watchdog.start();
+    }
+
+    public void installUpdate(Path installerPath) {
+        installUpdate(installerPath, null);
+    }
+
+    private void reportInstallFailure(Consumer<String> failureHandler, String message) {
+        if (failureHandler == null) {
+            Platform.runLater(() -> showError(message));
+        } else {
+            Platform.runLater(() -> failureHandler.accept(message));
         }
     }
 }

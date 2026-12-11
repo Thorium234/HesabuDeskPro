@@ -86,7 +86,16 @@ public class UpdateDialog extends Dialog<ButtonType> {
         downloadButton.setOnAction(e -> startDownload(release, service));
         installButton.setOnAction(e -> {
             if (downloadedFile != null) {
-                service.installUpdate(downloadedFile);
+                installButton.setDisable(true);
+                cancelButton.setDisable(true);
+                statusLabel.setText("Installing... Windows may ask for permission. "
+                        + "The app will restart when the update finishes.");
+                service.installUpdate(downloadedFile, message -> {
+                    installButton.setDisable(false);
+                    cancelButton.setDisable(false);
+                    statusLabel.setText("The update could not start.");
+                    showError(message);
+                });
             }
         });
         cancelButton.setOnAction(e -> close());

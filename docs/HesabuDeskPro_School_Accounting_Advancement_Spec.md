@@ -653,7 +653,7 @@ After implementation:
 
 ## 20. Implementation Status Appendix (December 2026)
 
-This appendix records the source-code audit performed against this specification. Full test suite: **470 tests, 0 failures, 0 errors, 3 skipped**.
+This appendix records the source-code audit performed against this specification. Full test suite: **472 tests, 0 failures, 0 errors, 3 skipped**.
 
 ### 20.1 Implemented and verified in this pass
 

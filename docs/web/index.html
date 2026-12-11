@@ -1285,6 +1285,8 @@ mvn javafx:run</code></pre>
 
           <h3>17.9 Release and update process</h3>
           <p>GitHub Actions tests and packages Windows distributions after pushes to <code>main</code>. A successful build publishes an installer, portable ZIP and checksum files as a stable release on <a href="https://github.com/Thorium234/HesabuDeskPro/releases">github.com/Thorium234/HesabuDeskPro/releases</a>. No other repository or download page is supported. The updater reads the latest stable release, follows GitHub's HTTP 302 asset redirect to storage, and verifies the published SHA-256 digest before offering the installer.</p>
+          <p><b>Applying an update:</b> after verification, the updater starts the installer silently and closes the application. The installer replaces the program files, then starts the newly installed version again as the original (non-elevated) user. Windows may ask for administrator permission; the update cannot complete if that prompt is declined. The application deliberately does not close until the installer has started, so an immediate failure leaves the current version open with an error message. Update diagnostics are written to <code>%USERPROFILE%\.hesabudeskpro\logs\update.log</code>.</p>
+          <p>Releases built before this restart fix may install but not relaunch. Install one current release manually from the official release page; later in-app updates will restart automatically.</p>
           <ul>
             <li>Confirm the test, build and release jobs succeeded on the Actions page.</li>
             <li>Confirm the release assets exist and the version is newer than the installed app.</li>

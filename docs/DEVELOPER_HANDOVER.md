@@ -103,6 +103,14 @@ Do not delete the database to fix a startup issue. Do not edit financial tables 
 - GitHub redirects release downloads with HTTP 302. The updater follows redirects with Java's modern `HttpClient` and `Redirect.NORMAL`, then verifies size and SHA-256. Do not add an `Authorization` header to the asset request; it is not needed and can break storage-signed redirects.
 - Do not bypass checksum verification or ask users to run an unverified installer.
 
+### Update downloads/installs but the new version does not start
+
+- Check `%USERPROFILE%\.hesabudeskpro\logs\update.log` for the installer command and any setup output.
+- Confirm the Windows permission (UAC) prompt was approved. A declined prompt aborts a silent install.
+- Confirm `installer.iss` has no `skipifsilent` flag in `[Run]`. The updater runs the installer with `/SILENT`, so that flag would install the files but skip relaunching the app. The `[Run]` entry also uses `runasoriginaluser` so the restarted app is not elevated.
+- `InstallerLauncher` keeps the current window open for three seconds to catch an immediate installer failure; otherwise it closes the app and the installer restarts the new version. `UpdatePackagingTest` guards this packaging contract.
+- A release built before the restart fix will install silently without relaunching. Install one current release manually, then retry in-app updates.
+
 ### Sign-in/account problems
 
 - Authentication records are local to the app database and use salted PBKDF2 hashes.
