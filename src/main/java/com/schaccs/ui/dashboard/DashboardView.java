@@ -1,32 +1,22 @@
 package com.schaccs.ui.dashboard;
 
-import com.schaccs.config.AppConfig;
-import com.schaccs.config.SchoolProfile;
 import com.schaccs.config.ThemeConfig;
 import com.schaccs.config.ThemeManager;
 import com.schaccs.enums.AccountType;
 import com.schaccs.enums.PaymentMode;
 import com.schaccs.model.receipt.Receipt;
-import com.schaccs.model.student.Student;
 import com.schaccs.model.student.StudentBalance;
 import com.schaccs.service.Services;
-import com.schaccs.service.export.PdfExportService;
 import com.schaccs.service.finance.AccountingService;
 import com.schaccs.service.report.ReportService;
 import com.schaccs.service.student.StudentService;
 import com.schaccs.store.AccountStore;
 import com.schaccs.store.ReceiptStore;
-import com.schaccs.store.StudentStore;
 import com.schaccs.ui.component.DashboardCard;
-import com.schaccs.util.AlertUtil;
 import com.schaccs.ui.layout.MainLayout;
 import com.schaccs.ui.layout.Sidebar;
 import com.schaccs.util.CurrencyUtil;
 import com.schaccs.util.DateUtil;
-import com.schaccs.util.FileDialogMemory;
-import com.schaccs.util.FileNamingUtil;
-import com.schaccs.util.MailMergeEngine;
-import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -39,21 +29,17 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
-import javafx.scene.input.Clipboard;
-import javafx.scene.input.ClipboardContent;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
-import javafx.stage.FileChooser;
 import org.kordamp.ikonli.fontawesome5.FontAwesomeSolid;
 import org.kordamp.ikonli.javafx.FontIcon;
 
-import java.io.File;
-import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -61,14 +47,15 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.CompletableFuture;
 
 public class DashboardView extends VBox implements MainLayout.Refreshable {
+
+    private static final int RECENT_RECEIPT_LIMIT = 10;
+    private static final int TOP_DEFAULTER_LIMIT = 10;
 
     private final ReportService reportService = Services.getInstance().report();
     private final StudentService studentService = Services.getInstance().student();
     private final AccountingService accountingService = Services.getInstance().accounting();
-    private final PdfExportService pdfExportService = new PdfExportService();
 
     private final DashboardCard studentsCard;
     private final DashboardCard collectionCard;
@@ -78,7 +65,8 @@ public class DashboardView extends VBox implements MainLayout.Refreshable {
     private final LineChart<String, Number> trendChart = createTrendChart();
     private final TableView<Receipt> recentReceipts = new TableView<>();
     private final TableView<StudentBalance> topDefaulters = new TableView<>();
-    private final TableView<StudentBalance> reminderTable = new TableView<>();
+    private final Label recentSummary = new Label();
+    private final Label defaulterSummary = new Label();
     private final Label integrityBanner = new Label();
     private final PieChart paymentModeChart = new PieChart();
     private final ProgressBar budgetProgressBar = new ProgressBar(0);
@@ -146,6 +134,14 @@ public class DashboardView extends VBox implements MainLayout.Refreshable {
         FlowPane chartsGaugeBox = new FlowPane(16, 16);
         chartsGaugeBox.getChildren().addAll(pieBox, budgetBox);
 
+        recentSummary.getStyleClass().add("muted");
+        recentSummary.setWrapText(true);
+        defaulterSummary.getStyleClass().add("muted");
+        defaulterSummary.setWrapText(true);
+
+        integrityBanner.setVisible(false);
+        integrityBanner.setManaged(false);
+
         Label recentTitle = new Label("Recent Receipts");
         recentTitle.getStyleClass().add("section-title");
         setupRecentReceipts();
@@ -154,12 +150,14 @@ public class DashboardView extends VBox implements MainLayout.Refreshable {
         defTitle.getStyleClass().add("section-title");
         setupDefaulters();
 
-        VBox recentBox = new VBox(8, recentTitle, recentReceipts);
+        VBox recentBox = new VBox(4, recentTitle, recentSummary, recentReceipts);
         recentBox.getStyleClass().add("card");
+        recentBox.setPadding(new Insets(12));
         VBox.setVgrow(recentReceipts, Priority.ALWAYS);
 
-        VBox defBox = new VBox(8, defTitle, topDefaulters);
+        VBox defBox = new VBox(4, defTitle, defaulterSummary, topDefaulters);
         defBox.getStyleClass().add("card");
+        defBox.setPadding(new Insets(12));
         VBox.setVgrow(topDefaulters, Priority.ALWAYS);
 
         FlowPane tables = new FlowPane(16, 16);
@@ -188,10 +186,8 @@ public class DashboardView extends VBox implements MainLayout.Refreshable {
         tableScroll.getStyleClass().add("inline-scroll-pane");
         VBox.setVgrow(tableScroll, Priority.ALWAYS);
 
-        VBox feeReminderSection = buildFeeReminderSection();
-
         VBox allContent = new VBox(16, headerRow, integrityBanner, cards, chartBox, chartsGaugeBox,
-                tableScroll, feeReminderSection);
+                tableScroll);
         allContent.setPadding(new Insets(4));
 
         ScrollPane mainScroll = new ScrollPane(allContent);
@@ -255,160 +251,6 @@ public class DashboardView extends VBox implements MainLayout.Refreshable {
         });
     }
 
-    private VBox buildFeeReminderSection() {
-        Label reminderTitle = new Label("Fee Reminder \u2014 Mail Merge");
-        reminderTitle.getStyleClass().add("section-title");
-        Label reminderSub = new Label("Review defaulters and export personalised fee reminder letters or copy message templates.");
-        reminderSub.getStyleClass().add("muted");
-        reminderSub.setWrapText(true);
-
-        TableColumn<StudentBalance, String> adm = new TableColumn<>("Adm No");
-        adm.setCellValueFactory(c -> c.getValue().admissionNumberProperty());
-        TableColumn<StudentBalance, String> name = new TableColumn<>("Name");
-        name.setCellValueFactory(c -> c.getValue().studentNameProperty());
-        TableColumn<StudentBalance, String> phone = new TableColumn<>("Phone");
-        phone.setCellValueFactory(c -> {
-            String admNo = c.getValue().getAdmissionNumber();
-            Student s = StudentStore.getInstance().findByAdmissionNumber(admNo).orElse(null);
-            return new SimpleStringProperty(s != null && s.getPhone() != null ? s.getPhone() : "");
-        });
-        TableColumn<StudentBalance, String> cls = new TableColumn<>("Class");
-        cls.setCellValueFactory(c -> c.getValue().classLabelProperty());
-        TableColumn<StudentBalance, String> charged = new TableColumn<>("Term Fee");
-        charged.setCellValueFactory(c -> new SimpleStringProperty(CurrencyUtil.format(c.getValue().getTotalCharged())));
-        TableColumn<StudentBalance, String> paid = new TableColumn<>("Paid");
-        paid.setCellValueFactory(c -> new SimpleStringProperty(CurrencyUtil.format(c.getValue().getTotalPaid())));
-        TableColumn<StudentBalance, String> bal = new TableColumn<>("Balance");
-        bal.setCellValueFactory(c -> new SimpleStringProperty(CurrencyUtil.format(c.getValue().getBalance())));
-        @SuppressWarnings("unchecked")
-        TableColumn<StudentBalance, String>[] columns1 = new TableColumn[]{adm, name, phone, cls, charged, paid, bal};
-        reminderTable.getColumns().addAll(columns1);
-        reminderTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
-        reminderTable.setPrefHeight(280);
-
-        Button refreshBtn = new Button("Refresh");
-        refreshBtn.getStyleClass().add("secondary-button");
-        refreshBtn.setOnAction(e -> {
-            List<StudentBalance> def = reportService.defaulters(null);
-            reminderTable.getItems().setAll(def);
-        });
-
-        Button exportPdf = new Button("Export All Reminders to PDF");
-        exportPdf.getStyleClass().add("primary-button");
-        exportPdf.setOnAction(e -> exportFeeRemindersPdf());
-
-        Button copySms = new Button("Copy SMS Template");
-        copySms.getStyleClass().add("secondary-button");
-        copySms.setOnAction(e -> copySmsTemplate());
-
-        Button copyEmail = new Button("Copy Email Template");
-        copyEmail.getStyleClass().add("secondary-button");
-        copyEmail.setOnAction(e -> copyEmailTemplate());
-
-        FlowPane bar = new FlowPane(10, 10, refreshBtn, exportPdf, copySms, copyEmail);
-
-        VBox section = new VBox(10, reminderTitle, reminderSub, bar, reminderTable);
-        section.getStyleClass().add("card");
-        section.setPadding(new Insets(12));
-        return section;
-    }
-
-    private void exportFeeRemindersPdf() {
-        List<StudentBalance> defaulters = reminderTable.getItems();
-        if (defaulters.isEmpty()) {
-            AlertUtil.warn("No defaulters", "Refresh the defaulter list first.");
-            return;
-        }
-        FileChooser chooser = new FileChooser();
-        FileDialogMemory.applyTo(chooser);
-        chooser.setTitle("Export Fee Reminders PDF");
-        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("PDF files", "*.pdf"));
-        chooser.setInitialFileName(FileNamingUtil.suggest("fee-reminders.pdf"));
-        File file = chooser.showSaveDialog(getScene() != null ? getScene().getWindow() : null);
-        if (file == null) return;
-        FileDialogMemory.remember(file);
-        File finalFile = file;
-        List<StudentBalance> defs = List.copyOf(defaulters);
-        CompletableFuture.runAsync(() -> {
-            try {
-                pdfExportService.exportFeeRemindersPdf(finalFile.toPath(), defs, StudentStore.getInstance(), reportService);
-                Platform.runLater(() -> AlertUtil.info("Export complete", "Fee reminders PDF exported to:\n" + finalFile.getAbsolutePath()));
-            } catch (IOException e) {
-                Platform.runLater(() -> AlertUtil.error("Export failed", e.getMessage()));
-            }
-        });
-    }
-
-    private void copySmsTemplate() {
-        List<StudentBalance> defaulters = reminderTable.getItems();
-        if (defaulters.isEmpty()) {
-            AlertUtil.warn("No defaulters", "Refresh the defaulter list first.");
-            return;
-        }
-        StringBuilder sb = new StringBuilder();
-        sb.append("FEE REMINDER BULK SMS\n");
-        sb.append("=====================\n\n");
-        for (StudentBalance b : defaulters) {
-            var fields = MailMergeEngine.resolveFields(b);
-            String phone = fields.getOrDefault("Student_Phone", "NO-PHONE");
-            sb.append("To: ").append(phone).append("\n");
-            String sms = MailMergeEngine.merge(
-                    "Dear {Guardian_Name}, this is a reminder that KSh {Total_Due} in school fees for {Student_Name} ({Adm_No} - {Class}) remains unpaid. Kindly clear the balance to avoid disruption. Thank you.",
-                    fields);
-            sb.append(sms);
-            sb.append("\n\n");
-        }
-        ClipboardContent content = new ClipboardContent();
-        content.putString(sb.toString());
-        Clipboard.getSystemClipboard().setContent(content);
-        AlertUtil.info("Copied", "SMS template copied to clipboard (" + defaulters.size() + " messages).");
-    }
-
-    private void copyEmailTemplate() {
-        List<StudentBalance> defaulters = reminderTable.getItems();
-        if (defaulters.isEmpty()) {
-            AlertUtil.warn("No defaulters", "Refresh the defaulter list first.");
-            return;
-        }
-        SchoolProfile school = AppConfig.getInstance().getSchoolProfile();
-        StringBuilder sb = new StringBuilder();
-        sb.append("<html><body>");
-        sb.append("<h2>Fee Reminder - Bulk Email Template</h2>");
-        sb.append("<hr>");
-        for (StudentBalance b : defaulters) {
-            var fields = MailMergeEngine.resolveFields(b);
-            sb.append("<div style='border:1px solid #ccc; padding:12px; margin:12px 0; font-family:Arial,sans-serif;'>");
-            String emailBody = MailMergeEngine.merge(
-                    "<p><strong>Dear {Guardian_Name},</strong></p>"
-                    + "<p>This is a reminder regarding outstanding school fees for <strong>{Student_Name}</strong> (Adm: {Adm_No}, Class: {Class}).</p>"
-                    + "<table border='1' cellpadding='6' style='border-collapse:collapse;'>"
-                    + "<tr><td><strong>Description</strong></td><td><strong>Amount (KSh)</strong></td></tr>"
-                    + "<tr><td>Term Fee Charged</td><td>{Billed_Fee}</td></tr>"
-                    + "<tr><td>Amount Paid</td><td>{Paid_Amount}</td></tr>"
-                    + "<tr><td>Arrears B/F</td><td>{Arrears}</td></tr>"
-                    + "<tr style='background:#ffe0e0;'><td><strong>BALANCE DUE</strong></td><td><strong>{Total_Due}</strong></td></tr>"
-                    + "</table>"
-                    + "<p>Payment can be made via:<br>"
-                    + "Bank: " + safe(school.getBankName()) + " | A/C: " + safe(school.getBankAccount()) + "<br>"
-                    + "M-Pesa PayBill: " + safe(school.getPayBill()) + " | Account: " + safe(school.getPayBillAccount()) + "</p>"
-                    + "<p>Thank you for your prompt attention.</p>"
-                    + "<p>Yours faithfully,<br><strong>" + safe(school.getPrincipal()) + "</strong><br>Principal, " + safe(school.getSchoolName()) + "</p>",
-                    fields);
-            sb.append(emailBody);
-            sb.append("</div>");
-            sb.append("<hr>");
-        }
-        sb.append("</body></html>");
-        ClipboardContent content = new ClipboardContent();
-        content.putString(sb.toString());
-        Clipboard.getSystemClipboard().setContent(content);
-        AlertUtil.info("Copied", "Email HTML template copied to clipboard (" + defaulters.size() + " messages).");
-    }
-
-    private String safe(String value) {
-        return value == null ? "" : value;
-    }
-
     private void configureNavigation() {
         studentsCard.setHint("Click to open Students");
         studentsCard.setOnNavigate(() -> navigateTo(Sidebar.STUDENTS));
@@ -445,45 +287,57 @@ public class DashboardView extends VBox implements MainLayout.Refreshable {
     private void setupRecentReceipts() {
         TableColumn<Receipt, String> num = new TableColumn<>("Receipt #");
         num.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getReceiptNumberDisplay()));
-        num.setPrefWidth(78);
 
         TableColumn<Receipt, String> student = new TableColumn<>("Student");
         student.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getStudentName()));
-        student.setPrefWidth(145);
+
+        TableColumn<Receipt, String> mode = new TableColumn<>("Mode");
+        mode.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getPaymentMode() == null
+                ? "" : c.getValue().getPaymentMode().getDisplayName()));
 
         TableColumn<Receipt, String> amount = new TableColumn<>("Amount");
         amount.setCellValueFactory(c -> new SimpleStringProperty(CurrencyUtil.format(c.getValue().getAmount())));
-        amount.setPrefWidth(105);
 
         TableColumn<Receipt, String> date = new TableColumn<>("Date");
         date.setCellValueFactory(c -> new SimpleStringProperty(DateUtil.format(c.getValue().getDate())));
-        date.setPrefWidth(85);
 
         @SuppressWarnings("unchecked")
-        TableColumn<Receipt, String>[] columns2 = new TableColumn[]{num, student, amount, date};
-        recentReceipts.getColumns().addAll(columns2);
+        TableColumn<Receipt, String>[] columns = new TableColumn[]{num, student, mode, amount, date};
+        recentReceipts.getColumns().addAll(columns);
         recentReceipts.setPrefHeight(260);
         recentReceipts.setMaxWidth(Double.MAX_VALUE);
-        recentReceipts.setPlaceholder(new Label("No recent receipts"));
+        recentReceipts.setPlaceholder(new Label("No receipts recorded yet"));
         recentReceipts.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
     }
 
     private void setupDefaulters() {
+        TableColumn<StudentBalance, String> rank = new TableColumn<>("#");
+        rank.setSortable(false);
+        rank.setPrefWidth(40);
+        rank.setMaxWidth(52);
+        rank.setCellFactory(column -> new TableCell<>() {
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                setText(empty || getIndex() < 0 ? null : String.valueOf(getIndex() + 1));
+            }
+        });
+
         TableColumn<StudentBalance, String> adm = new TableColumn<>("Adm No");
         adm.setCellValueFactory(c -> c.getValue().admissionNumberProperty());
-        adm.setPrefWidth(78);
 
-        TableColumn<StudentBalance, String> name = new TableColumn<>("Name");
+        TableColumn<StudentBalance, String> name = new TableColumn<>("Student");
         name.setCellValueFactory(c -> c.getValue().studentNameProperty());
-        name.setPrefWidth(145);
+
+        TableColumn<StudentBalance, String> cls = new TableColumn<>("Class");
+        cls.setCellValueFactory(c -> c.getValue().classLabelProperty());
 
         TableColumn<StudentBalance, String> bal = new TableColumn<>("Balance");
         bal.setCellValueFactory(c -> new SimpleStringProperty(CurrencyUtil.format(c.getValue().getBalance())));
-        bal.setPrefWidth(105);
 
         @SuppressWarnings("unchecked")
-        TableColumn<StudentBalance, String>[] columns3 = new TableColumn[]{adm, name, bal};
-        topDefaulters.getColumns().addAll(columns3);
+        TableColumn<StudentBalance, String>[] columns = new TableColumn[]{rank, adm, name, cls, bal};
+        topDefaulters.getColumns().addAll(columns);
         topDefaulters.setPrefHeight(260);
         topDefaulters.setMaxWidth(Double.MAX_VALUE);
         topDefaulters.setPlaceholder(new Label("No outstanding balances"));
@@ -511,25 +365,54 @@ public class DashboardView extends VBox implements MainLayout.Refreshable {
         if (reportService.isLedgerBalanced()) {
             integrityBanner.setText("");
             integrityBanner.getStyleClass().removeAll("policy-banner", "danger-banner");
+            integrityBanner.setVisible(false);
+            integrityBanner.setManaged(false);
         } else {
             integrityBanner.setText("\u26A0 Ledger is out of balance \u2014 debits do not equal credits. "
                     + "Run the Trial Balance report and review recent postings.");
             integrityBanner.getStyleClass().setAll("policy-banner", "danger-banner");
+            integrityBanner.setVisible(true);
+            integrityBanner.setManaged(true);
         }
-        List<Receipt> receipts = ReceiptStore.getInstance().getReceipts();
-        List<Receipt> latestReceipts = receipts.stream()
-                .sorted(Comparator.comparing(Receipt::getDate,
-                        Comparator.nullsLast(Comparator.reverseOrder())))
-                .limit(10)
-                .toList();
-        recentReceipts.getItems().setAll(latestReceipts);
 
-        List<StudentBalance> def = reportService.defaulters(null).stream().limit(8).toList();
-        topDefaulters.getItems().setAll(def);
-
-        reminderTable.getItems().setAll(reportService.defaulters(null));
+        refreshRecentReceipts();
+        refreshTopDefaulters();
         refreshTrendChart();
         refreshPieChart();
         refreshBudgetGauge();
+    }
+
+    private void refreshRecentReceipts() {
+        List<Receipt> latest = ReceiptStore.getInstance().getReceipts().stream()
+                .filter(r -> !r.isReversed())
+                .sorted(Comparator
+                        .comparing(Receipt::getDate, Comparator.nullsLast(Comparator.reverseOrder()))
+                        .thenComparing(Receipt::getReceiptNumber, Comparator.reverseOrder()))
+                .limit(RECENT_RECEIPT_LIMIT)
+                .toList();
+        recentReceipts.getItems().setAll(latest);
+
+        List<Receipt> today = ReceiptStore.getInstance().forDate(LocalDate.now()).stream()
+                .filter(r -> !r.isReversed())
+                .toList();
+        BigDecimal todayTotal = today.stream()
+                .map(Receipt::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        recentSummary.setText(latest.size() + " most recent receipt(s) \u00B7 Today: "
+                + CurrencyUtil.format(todayTotal) + " from " + today.size() + " receipt(s)");
+    }
+
+    private void refreshTopDefaulters() {
+        List<StudentBalance> allDefaulters = reportService.defaulters(null);
+        BigDecimal outstanding = allDefaulters.stream()
+                .map(StudentBalance::getBalance)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        List<StudentBalance> top = allDefaulters.stream()
+                .sorted(Comparator.comparing(StudentBalance::getBalance).reversed())
+                .limit(TOP_DEFAULTER_LIMIT)
+                .toList();
+        topDefaulters.getItems().setAll(top);
+        defaulterSummary.setText("Top " + top.size() + " of " + allDefaulters.size()
+                + " defaulters \u00B7 " + CurrencyUtil.format(outstanding) + " outstanding");
     }
 }
