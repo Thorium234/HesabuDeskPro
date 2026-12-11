@@ -68,7 +68,6 @@ public final class ReceiptPrinter {
         sb.append("A/C:  ").append(school.getBankAccount()).append('\n');
         sb.append("PayBill: ").append(school.getPayBill())
                 .append("  Acc: ").append(school.getPayBillAccount()).append('\n');
-        sb.append('\n');
         sb.append(school.getCashPolicy()).append('\n');
         sb.append("=".repeat(52)).append('\n');
         return sb.toString();

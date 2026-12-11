@@ -484,7 +484,7 @@ private final DatePicker trialToDate = new DatePicker(LocalDate.of(
             AlertUtil.warn("Select receipt", "Select a receipt to print.");
             return;
         }
-        boolean printed = PrintUtil.printText("Receipt " + r.getReceiptNumberDisplay(),
+        boolean printed = PrintUtil.printReceipt("Receipt " + r.getReceiptNumberDisplay(),
                 ReceiptPrinter.format(r), getScene() != null ? getScene().getWindow() : null);
         if (!printed) {
             AlertUtil.warn("Print cancelled", "No receipt was printed.");

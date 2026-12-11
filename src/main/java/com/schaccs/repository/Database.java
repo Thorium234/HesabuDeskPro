@@ -442,7 +442,8 @@ public final class Database {
                 new com.schaccs.repository.migration.MigrationV32PayrollStatutory(),
                 new MigrationV33UserAccounts(),
                 new MigrationV34AccountSecurity(),
-                new MigrationV35SchoolAccountsAndFundSources()
+                new MigrationV35SchoolAccountsAndFundSources(),
+                new com.schaccs.repository.migration.MigrationV36DeduplicateReceiptLines()
         );
         int version = fromVersion;
         for (SchemaMigration migration : migrations) {

@@ -32,4 +32,21 @@ class PrintUtilTest {
     void paginateReturnsNoPagesForEmptyInput() {
         assertTrue(PrintUtil.paginate(List.of(), 10).isEmpty());
     }
+
+    @Test
+    void thermalPaperHeightClampsToTheRollMinimum() {
+        assertEquals(PrintUtil.mmToPoints(50), PrintUtil.thermalPaperHeight(1, 12), 0.001);
+    }
+
+    @Test
+    void thermalPaperHeightClampsToASingleA4Length() {
+        assertEquals(PrintUtil.mmToPoints(297), PrintUtil.thermalPaperHeight(500, 12), 0.001);
+    }
+
+    @Test
+    void thermalPaperHeightGrowsWithTheLineCount() {
+        double few = PrintUtil.thermalPaperHeight(10, 12);
+        double many = PrintUtil.thermalPaperHeight(40, 12);
+        assertTrue(many > few);
+    }
 }

@@ -1149,10 +1149,12 @@ public final class PersistenceService {
             ps.setString(1, r.getId());
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    ReceiptLine line = new ReceiptLine(
-                            rs.getString("votehead_code"),
-                            rs.getString("votehead_name"),
-                            parseMoney(rs.getString("amount")));
+                    // Preserve the persisted id: generating a new one here made
+                    // every later save insert another copy of the same line.
+                    ReceiptLine line = ReceiptLine.withId(rs.getString("id"));
+                    line.setVoteheadCode(rs.getString("votehead_code"));
+                    line.setVoteheadName(rs.getString("votehead_name"));
+                    line.setAmount(parseMoney(rs.getString("amount")));
                     String ob = rs.getString("outstanding_before");
                     if (ob != null && !ob.isBlank()) {
                         line.setOutstandingBefore(parseMoney(ob));

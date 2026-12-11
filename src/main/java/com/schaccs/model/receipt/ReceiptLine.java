@@ -15,7 +15,20 @@ public class ReceiptLine {
     private BigDecimal outstandingBefore = CurrencyConfig.zero();
 
     public ReceiptLine() {
-        this.id = UUID.randomUUID().toString();
+        this(UUID.randomUUID().toString());
+    }
+
+    private ReceiptLine(String id) {
+        this.id = id != null ? id : UUID.randomUUID().toString();
+    }
+
+    /**
+     * Rehydrates a persisted line, keeping the stored identifier so that saving
+     * an already-loaded receipt updates the existing row instead of inserting a
+     * duplicate copy on every save.
+     */
+    public static ReceiptLine withId(String id) {
+        return new ReceiptLine(id);
     }
 
     public ReceiptLine(String voteheadCode, String voteheadName, BigDecimal amount) {

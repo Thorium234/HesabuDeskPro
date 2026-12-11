@@ -461,7 +461,7 @@ public class ReceiptView extends VBox implements MainLayout.Refreshable {
         selectStudent(selected);
         studentTable.refresh();
 
-        PrintUtil.printText("Official Fee Receipt - " + receipt.getReceiptNumberDisplay(),
+        PrintUtil.printReceipt("Official Fee Receipt - " + receipt.getReceiptNumberDisplay(),
                 ReceiptPrinter.format(receipt),
                 getScene() != null ? getScene().getWindow() : null);
     }
@@ -500,7 +500,7 @@ public class ReceiptView extends VBox implements MainLayout.Refreshable {
             AlertUtil.warn("No receipt", "Generate or select a receipt preview first.");
             return;
         }
-        boolean printed = PrintUtil.printText("Receipt Preview", content,
+        boolean printed = PrintUtil.printReceipt("Receipt Preview", content,
                 getScene() != null ? getScene().getWindow() : null);
         if (!printed) {
             AlertUtil.warn("Print cancelled", "No receipt was printed.");

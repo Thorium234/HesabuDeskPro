@@ -472,7 +472,7 @@ public class PayView extends VBox implements MainLayout.Refreshable {
                 "Receipt No. " + receipt.getReceiptNumberDisplay() + " for "
                         + CurrencyUtil.format(receipt.getAmount()) + " posted successfully.");
 
-        boolean printed = PrintUtil.printText("Official Fee Receipt - " + receipt.getReceiptNumberDisplay(),
+        boolean printed = PrintUtil.printReceipt("Official Fee Receipt - " + receipt.getReceiptNumberDisplay(),
                 ReceiptPrinter.format(receipt),
                 getScene() != null ? getScene().getWindow() : null);
         if (!printed) {
