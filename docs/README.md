@@ -1,0 +1,45 @@
+# HesabuDeskPro Documentation Index
+
+This index keeps the manual, support, release, and design documents in one place. Start with the document that matches your role.
+
+## 1. Start here
+
+| Document | Audience | Purpose |
+|---|---|---|
+| [README](../README.md) | Everyone | Project overview, requirements, run commands, and module map. |
+| [User Guide](USER_GUIDE.md) | School staff | Printable guide to daily tasks, school accounts, backups, and troubleshooting. |
+| [Offline Help Centre](web/index.html) | School staff and support | Bundled manual that opens from the application sidebar and works offline. |
+
+## 2. Installation, release, and support
+
+| Document | Audience | Purpose |
+|---|---|---|
+| [Installation](../INSTALLATION.md) | School staff | Install the Windows build and sign in for the first time. |
+| [Deployment](../DEPLOYMENT.md) | Maintainer | Build and package the Windows installer and portable distribution. |
+| [Release process](../RELEASE.md) | Maintainer | CI release flow, versioning, and update assets. |
+| [Portable build guide](../PORTABLE.md) | Maintainer | Produce the portable ZIP and setup wizard artifacts. |
+| [Developer Handover](DEVELOPER_HANDOVER.md) | Maintainer and support | Architecture, schema migrations, backup, recovery, and first-line diagnostics. |
+
+The only supported release source is <https://github.com/Thorium234/HesabuDeskPro/releases>. Do not publish or install builds from any other location.
+
+## 3. Accounting and product specifications
+
+| Document | Audience | Purpose |
+|---|---|---|
+| [School Accounting Advancement Specification](HesabuDeskPro_School_Accounting_Advancement_Spec.md) | Developer and reviewers | Requirements, acceptance criteria, and the implementation-status appendix. |
+| [Feature implementation guide](../newdev.md) | Developer | Architectural rules for incremental feature work. |
+| [Payroll specification](../payroll.md) | Developer and payroll reviewer | Kenyan statutory payroll rules and module requirements. |
+| [Use cases and edge cases](../usecase.md) | Product and QA | Real-world bursar, parent, audit, and reconciliation scenarios. |
+| [Cashbook and reconciliation design](../v2.md) | Developer | Cashbook and bank-reconciliation design notes. |
+| [Code review](../HesabuDeskPro-CodeReview.md) | Maintainer | Historical static review of the V1.3 codebase. |
+
+## 4. Current schema and feature notes
+
+- The latest schema migration is **V35** (`MigrationV35SchoolAccountsAndFundSources`). It adds the `fund_sources` register, `accounts.fund_source_id`, and `accounts.account_type`, and seeds Government Capitation, Fund Raising, and Donors and Grants.
+- School accounts are managed from the **School Accounts** sidebar item. The screen has two tabs: **Bank & Income Accounts** and **Sources of Funds**.
+- The student registry form no longer shows a course-code field. The legacy `course_code` database column is retained only so older databases upgrade without data loss.
+- Schema changes must always ship as a versioned migration plus an upgrade test. Front-end-only changes are not an acceptable substitute.
+
+## 5. Keeping documentation current
+
+When a feature changes, update the user-facing task in [USER_GUIDE.md](USER_GUIDE.md) and [web/index.html](web/index.html), then update the technical notes in [DEVELOPER_HANDOVER.md](DEVELOPER_HANDOVER.md) and the status appendix in the [advancement specification](HesabuDeskPro_School_Accounting_Advancement_Spec.md). Add new documents to this index.

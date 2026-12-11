@@ -16,6 +16,7 @@ public class Account {
     private AccountType accountType;
     private NormalBalance normalBalance;
     private StatementCategory statementCategory;
+    private String fundSourceId;
     private boolean active = true;
     private boolean isControlAccount;
 
@@ -50,6 +51,8 @@ public class Account {
     public void setNormalBalance(NormalBalance normalBalance) { this.normalBalance = normalBalance; }
     public StatementCategory getStatementCategory() { return statementCategory; }
     public void setStatementCategory(StatementCategory statementCategory) { this.statementCategory = statementCategory; }
+    public String getFundSourceId() { return fundSourceId; }
+    public void setFundSourceId(String fundSourceId) { this.fundSourceId = fundSourceId; }
     public boolean isActive() { return active; }
     public void setActive(boolean active) { this.active = active; }
     public boolean isControlAccount() { return isControlAccount; }

@@ -37,6 +37,17 @@ Use **Import Fees Balance** only for an existing fees-balance workbook. Confirm 
 
 If a student has no expected fee structure, check the selected academic year, class, boarding status, and structure first. Do not create a duplicate fee structure to work around an unclear balance.
 
+### Manage school accounts and sources of funds
+
+1. Sign in as a Bursar, Principal, or Administrator.
+2. Open **School Accounts** in the sidebar.
+3. On **Bank & Income Accounts**, use **Add Account** to create a bank or income account. Choose the account type carefully: tuition, operations, and infrastructure accounts are the ones that receive government capitation.
+4. Link each account to its **Source of Funds** where applicable. The standard sources are **Government Capitation**, **Fund Raising**, and **Donors and Grants**.
+5. Open the **Sources of Funds** tab to add or rename a source. Use **Activate / Deactivate** instead of deleting a source that has already been used.
+6. Confirm the account code, name, type, funding source, and status before saving. Existing accounts can be edited by double-clicking the row.
+
+Do not create a second account with almost the same name to work around a missing source. Correct the account type or funding source instead, and ask the Administrator before deactivating an account that is still receiving money.
+
 ### Receive a student payment
 
 1. Open **Pay** or **Receipting** and find the student by name or admission number.

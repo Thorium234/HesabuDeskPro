@@ -653,7 +653,7 @@ After implementation:
 
 ## 20. Implementation Status Appendix (December 2026)
 
-This appendix records the source-code audit performed against this specification. Full test suite: **466 tests, 0 failures, 0 errors, 3 skipped**.
+This appendix records the source-code audit performed against this specification. Full test suite: **470 tests, 0 failures, 0 errors, 3 skipped**.
 
 ### 20.1 Implemented and verified in this pass
 
@@ -667,6 +667,10 @@ This appendix records the source-code audit performed against this specification
 | Budget and voucher-approval RBAC | `IMPLEMENTED_AND_WORKING` | `RoleGuard.requireFinanceAdmin()` in `BudgetService` mutators and `PaymentVoucherService.approveVoucher`; `BudgetServiceTest.budgetChangesRequireFinanceRole`; `VoucherCoreTest.approveVoucherRequiresFinanceRole` |
 | Fiscal year open/close UI with reason and audit record | `IMPLEMENTED_AND_WORKING` | `FiscalYearService.openFiscalYear`, `closeFiscalYear(fy, reason)`, `AuditService`; `SettingsView` Financial Periods card; `FiscalYearServiceTest` |
 | Manual whole-database backup and guarded restore UI | `IMPLEMENTED_AND_WORKING` | `BackupService.backupAuthorized`, `restoreAuthorized`; `SettingsView` Backup & Restore card; `DisasterRecoveryEngineTest` |
+| School accounts management with government-capitation, operations, and infrastructure bank accounts | `IMPLEMENTED_AND_WORKING` | `SchoolAccountService`, `SchoolAccountsView`; `AccountType.BANK_OPERATIONS`, `GOVT_CAPITATION_OPERATIONS`, `OPERATIONS_EXPENSE`; sidebar **School Accounts** |
+| Sources of funds register (capitation, fund raising, donors) linked to accounts | `IMPLEMENTED_AND_WORKING` | `FundSource`, `AccountStore.getFundSources`, `accounts.fund_source_id`; `SchoolAccountsView` **Sources of Funds** tab; `SchoolAccountServiceTest` |
+| Schema V35 upgrade for accounts, funding sources, and explicit account types | `IMPLEMENTED_AND_WORKING` | `MigrationV35SchoolAccountsAndFundSources`; `MigrationUpgradeTest` verifies V35 columns, table, seeded sources, and idempotent re-run |
+| Course code removed from the student registry form | `IMPLEMENTED_AND_WORKING` | `StudentView` no longer renders `courseCodeField`; legacy `course_code` column retained for upgrade compatibility |
 
 ### 20.2 Implemented but still incomplete
 

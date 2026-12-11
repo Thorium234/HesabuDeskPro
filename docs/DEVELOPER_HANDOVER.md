@@ -1,5 +1,7 @@
 # HesabuDeskPro Developer Handover
 
+> See the [documentation index](README.md) for the full set of user, support, release, and design documents.
+
 > The offline, browser-based Help Centre in [`web/index.html`](./web/index.html) is the current handover guide. Its Developer Handover section is bundled with the application and opens locally from the sidebar.
 
 This document is for the person responsible for maintaining and supporting the application. The installed system is a Java desktop application; normal school staff do not need a JDK, Maven, or source-code access.
@@ -115,8 +117,22 @@ Do not delete the database to fix a startup issue. Do not edit financial tables 
 - `repository/migration`: versioned schema migrations. Add new schema changes as a migration and cover upgrade paths with tests.
 - `service/` and `accounting/`: business operations and double-entry behavior.
 - `repository/` and `store/`: SQLite persistence and in-memory observable stores.
-- `ui/`: JavaFX screens, including Help, student registry, reports, audit, and vouchers.
+- `ui/`: JavaFX screens, including Help, school accounts, student registry, reports, audit, and vouchers.
 - `update/`: GitHub Release discovery, checksum-verified installer download, and launch.
+
+### School accounts and sources of funds (schema V35)
+
+Migration `MigrationV35SchoolAccountsAndFundSources` adds the funding-source register and links it to the chart of accounts:
+
+- New `fund_sources` table: `id`, `code`, `name`, `description`, `active`.
+- New `accounts.fund_source_id` column linking each account to a funding source.
+- New `accounts.account_type` column storing the explicit `AccountType`, so renamed accounts keep their accounting classification.
+- Default sources seeded with stable ids: `CAP` (Government Capitation), `FUND` (Fund Raising), and `DONOR` (Donors and Grants).
+- Missing standard `AccountType` rows are inserted for older databases, including `BANK_OPERATIONS`, `GOVT_CAPITATION_OPERATIONS`, `FUND_RAISING_INCOME`, `DONATIONS_INCOME`, and `OPERATIONS_EXPENSE`.
+
+Persistence loads and saves `fund_sources` before `accounts` so the foreign link is available. The UI is `ui/accounts/SchoolAccountsView`, backed by `service/finance/SchoolAccountService`; it is registered as **School Accounts** in the sidebar. All account and funding-source mutations require the Bursar, Principal, or Administrator role.
+
+The student registry form no longer exposes a course-code field. The legacy `course_code` column is retained so existing databases upgrade without data loss; new student records simply leave it blank.
 
 ## Safe maintenance checklist
 

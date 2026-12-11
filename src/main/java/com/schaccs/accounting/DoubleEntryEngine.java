@@ -132,6 +132,7 @@ public class DoubleEntryEngine {
         if (incomeAccount == null) return AccountType.CASH_AT_BANK;
         return switch (incomeAccount) {
             case GOVT_CAPITATION_TUITION -> AccountType.BANK_TUITION;
+            case GOVT_CAPITATION_OPERATIONS -> AccountType.BANK_OPERATIONS;
             case INFRASTRUCTURE_GRANT -> AccountType.BANK_INFRASTRUCTURE;
             case FEES_BOARDING_ACTIVITY -> AccountType.BANK_BOARDING;
             case TUITION_FEES -> AccountType.BANK_TUITION;
@@ -151,6 +152,7 @@ public class DoubleEntryEngine {
         return switch (expenseAccount) {
             case TEACHING_LEARNING_MATERIALS -> AccountType.BANK_TUITION;
             case INFRASTRUCTURE_EXPANSION -> AccountType.BANK_INFRASTRUCTURE;
+            case OPERATIONS_EXPENSE -> AccountType.BANK_OPERATIONS;
             default -> {
                 String group = expenseAccount.getRestrictedGroup();
                 yield switch (group != null ? group : "") {

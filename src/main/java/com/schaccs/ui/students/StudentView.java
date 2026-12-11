@@ -87,7 +87,6 @@ public class StudentView extends VBox implements MainLayout.Refreshable {
     private final TextField phoneField = new TextField();
     private final TextField parentNameField = new TextField();
     private final Label feeStructureLabel = new Label();
-    private final TextField courseCodeField = new TextField();
     private final TextField durationValueField = new TextField();
     private final ComboBox<com.schaccs.enums.DurationUnit> durationUnitBox = new ComboBox<>();
     private final javafx.scene.control.DatePicker enrollmentDatePicker = new javafx.scene.control.DatePicker();
@@ -191,7 +190,6 @@ public class StudentView extends VBox implements MainLayout.Refreshable {
         nameField.setPromptText("Full name");
         phoneField.setPromptText("Phone (e.g. 0712345678)");
         parentNameField.setPromptText("Parent / Guardian name");
-        courseCodeField.setPromptText("e.g. KCSE, Certificate, Diploma");
         durationValueField.setPromptText("e.g. 4");
         durationUnitBox.getItems().addAll(com.schaccs.enums.DurationUnit.values());
         durationUnitBox.setValue(com.schaccs.enums.DurationUnit.YEARS);
@@ -238,15 +236,14 @@ public class StudentView extends VBox implements MainLayout.Refreshable {
                 labeled("Unit", durationUnitBox));
         durationRow.setAlignment(Pos.BOTTOM_LEFT);
 
-        // Column 1 (cont.) - Course tracking
-        grid.add(labeled("Course Code (optional)", courseCodeField), 0, 6);
-        grid.add(durationRow, 0, 7);
-        grid.add(labeled("Enrollment Date", enrollmentDatePicker), 0, 8);
+        // Column 1 (cont.) - Course duration tracking
+        grid.add(durationRow, 0, 6);
+        grid.add(labeled("Enrollment Date", enrollmentDatePicker), 0, 7);
 
         completionLabel.getStyleClass().add("muted");
         completionLabel.setWrapText(true);
         completionLabel.setMaxWidth(Double.MAX_VALUE);
-        grid.add(completionLabel, 0, 9, 2, 1);
+        grid.add(completionLabel, 0, 8, 2, 1);
 
         feeStructureLabel.getStyleClass().add("muted");
         boardingBox.setOnAction(e -> updateFeeStructureLabel());
@@ -415,7 +412,6 @@ public class StudentView extends VBox implements MainLayout.Refreshable {
         statusBox.setValue(StudentStatus.ACTIVE);
         phoneField.clear();
         parentNameField.clear();
-        courseCodeField.clear();
         durationValueField.clear();
         durationUnitBox.setValue(com.schaccs.enums.DurationUnit.YEARS);
         enrollmentDatePicker.setValue(null);
@@ -439,7 +435,6 @@ public class StudentView extends VBox implements MainLayout.Refreshable {
         statusBox.setValue(s.getStatus() != null ? s.getStatus() : StudentStatus.ACTIVE);
         phoneField.setText(safe(s.getPhone()));
         parentNameField.setText(safe(s.getParentName()));
-        courseCodeField.setText(safe(s.getCourseCode()));
         durationValueField.setText(s.getDurationValue() != null ? String.valueOf(s.getDurationValue()) : "");
         durationUnitBox.setValue(s.getDurationUnit() != null ? s.getDurationUnit() : com.schaccs.enums.DurationUnit.YEARS);
         enrollmentDatePicker.setValue(s.getEnrollmentDate());
@@ -549,7 +544,6 @@ public class StudentView extends VBox implements MainLayout.Refreshable {
     }
 
     private void applyCourseFields(Student s) {
-        s.setCourseCode(txt(courseCodeField).isEmpty() ? null : txt(courseCodeField));
         Integer value = null;
         try {
             value = txt(durationValueField).isEmpty()

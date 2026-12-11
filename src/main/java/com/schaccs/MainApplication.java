@@ -13,6 +13,7 @@ import com.schaccs.util.AlertUtil;
 import com.schaccs.ui.auth.AuthenticationView;
 import com.schaccs.ui.dashboard.DashboardView;
 import com.schaccs.ui.dashboard.FeeReminderView;
+import com.schaccs.ui.accounts.SchoolAccountsView;
 import com.schaccs.ui.calendar.CalendarView;
 import com.schaccs.ui.fees.FeeStructureView;
 import com.schaccs.ui.layout.MainLayout;
@@ -168,6 +169,7 @@ public class MainApplication extends Application {
         layout.register(Sidebar.FEE_REMINDER, Sidebar.FEE_REMINDER, FeeReminderView::new);
         layout.register(Sidebar.SMS, Sidebar.SMS, SmsView::new);
         layout.register(Sidebar.AUDIT_LOG, Sidebar.AUDIT_LOG, AuditLogView::new);
+        layout.register(Sidebar.SCHOOL_ACCOUNTS, Sidebar.SCHOOL_ACCOUNTS, SchoolAccountsView::new);
         layout.register(Sidebar.BANK_RECONCILIATION, Sidebar.BANK_RECONCILIATION, BankReconciliationView::new);
         layout.register(Sidebar.SYNC, Sidebar.SYNC, SyncStatusView::new);
         layout.register(Sidebar.FIXED_ASSETS, Sidebar.FIXED_ASSETS, FixedAssetView::new);

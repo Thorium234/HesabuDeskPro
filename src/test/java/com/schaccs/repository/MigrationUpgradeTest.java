@@ -33,7 +33,7 @@ class MigrationUpgradeTest {
 
             Database.getInstance().migrateDatabase(conn, Integer.MAX_VALUE);
 
-            assertEquals(34, schemaVersion(conn), "Latest schema must include the V34 account-security upgrade");
+            assertEquals(35, schemaVersion(conn), "Latest schema must include the V35 school-accounts upgrade");
             assertEquals(schemaVersion(conn), latestRecordedMigration(conn),
                     "schema_version must equal the newest recorded migration");
             assertEquals("Sample FinTech Academy", schoolName(conn), "Seeded data must survive the upgrade");
@@ -49,11 +49,17 @@ class MigrationUpgradeTest {
             assertColumnPresent(conn, "app_users", "disabled");
             assertColumnPresent(conn, "app_users", "failed_attempts");
             assertColumnPresent(conn, "app_users", "locked_until");
+            assertTablePresent(conn, "fund_sources");
+            assertColumnPresent(conn, "accounts", "fund_source_id");
+            assertColumnPresent(conn, "accounts", "account_type");
+            assertEquals(3, countFundSources(conn), "Default capitation, fund raising and donor sources must be seeded");
+            assertTrue(accountLinkedToFundSource(conn, "3000"), "Capitation income must link to a source of funds");
 
             int history = migrationHistoryCount(conn);
             Database.getInstance().migrateDatabase(conn, Integer.MAX_VALUE);
             assertEquals(history, migrationHistoryCount(conn), "Re-running migrations must be idempotent");
             assertEquals("Sample FinTech Academy", schoolName(conn), "Re-running migrations must not touch data");
+            assertEquals(3, countFundSources(conn), "Re-running migrations must not duplicate default sources");
         }
     }
 
@@ -117,6 +123,23 @@ class MigrationUpgradeTest {
              ResultSet rs = st.executeQuery(
                      "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = '" + table + "'")) {
             assertTrue(rs.next(), "Expected table " + table);
+        }
+    }
+
+    private static int countFundSources(Connection conn) throws SQLException {
+        try (Statement st = conn.createStatement();
+             ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM fund_sources")) {
+            return rs.next() ? rs.getInt(1) : 0;
+        }
+    }
+
+    private static boolean accountLinkedToFundSource(Connection conn, String code) throws SQLException {
+        try (java.sql.PreparedStatement ps = conn.prepareStatement(
+                "SELECT fund_source_id FROM accounts WHERE code = ?")) {
+            ps.setString(1, code);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() && rs.getString(1) != null && !rs.getString(1).isBlank();
+            }
         }
     }
 }

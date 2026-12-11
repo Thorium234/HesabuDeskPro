@@ -129,7 +129,7 @@
               <tbody>
                 <tr><td>Administrator</td><td>Full system access, including User Accounts, audit log, system settings and protected administration.</td><td>Create, disable, delete and reset accounts; last active Administrator is protected.</td></tr>
                 <tr><td>Principal</td><td>Full access to school operations, approvals, fiscal-year controls and reporting.</td><td>User-account management remains Administrator-only.</td></tr>
-                <tr><td>Bursar</td><td>Receipts, payments, vouchers, bank reconciliation, budgets, payroll posting and financial reports.</td><td>Can perform financial corrections where the workflow permits.</td></tr>
+                <tr><td>Bursar</td><td>Receipts, payments, vouchers, school accounts and funding sources, bank reconciliation, budgets, payroll posting and financial reports.</td><td>Can perform financial corrections where the workflow permits.</td></tr>
                 <tr><td>Clerk</td><td>Student and fee data entry, enrollment, imports and receipt preparation.</td><td>Cannot approve payments or perform destructive actions.</td></tr>
                 <tr><td>Viewer</td><td>Read-only access to permitted screens and reports.</td><td>No write operations.</td></tr>
               </tbody>
@@ -399,12 +399,25 @@
           </details>
 
           <details class="topic">
-            <summary>7.2 Ring-fenced bank accounts</summary>
+            <summary>7.2 School accounts and sources of funds</summary>
+            <p>Open <b>School Accounts</b> to maintain the bank and income accounts used by the school, including the tuition, operations and infrastructure accounts that receive government capitation.</p>
+            <ol>
+              <li>On <b>Bank &amp; Income Accounts</b>, choose <b>Add Account</b> and enter the account code and name.</li>
+              <li>Choose the correct <b>Account type</b>. The type controls the normal balance, statement classification and the bank account used for ring-fencing.</li>
+              <li>Link the account to a <b>Source of funds</b> where applicable. The standard sources are Government Capitation, Fund Raising, and Donors and Grants.</li>
+              <li>Open the <b>Sources of Funds</b> tab to add, rename, or deactivate a funding source. Use <b>Activate / Deactivate</b> instead of deleting a source that has already been used.</li>
+              <li>Double-click an account or source to edit it. Confirm the saved values in the table before collecting or spending money.</li>
+            </ol>
+            <p>Only a Bursar, Principal or Administrator can change school accounts or sources of funds. Do not create a duplicate account to work around a missing source; correct the account type or funding link instead.</p>
+          </details>
+
+          <details class="topic">
+            <summary>7.3 Ring-fenced bank accounts</summary>
             <p>Tuition, boarding and other restricted funds may be routed to specific bank accounts. The application checks the income/expense account type and the destination bank. If a payment is blocked, confirm the votehead mapping and the restricted group; do not change the bank merely to make the transaction pass.</p>
           </details>
 
           <details class="topic">
-            <summary>7.3 Cash policy and negative balances</summary>
+            <summary>7.4 Cash policy and negative balances</summary>
             <p>Settings define the permitted cash policy. The application may block a payment that would take a cash or bank account below zero. Check outstanding receipts, uncleared deposits and the correct account before overriding policy. Any override must follow the school's approval rules.</p>
           </details>
         </section>
@@ -1177,6 +1190,7 @@
             <div><b>Voucher</b><span>The document authorising and recording a payment.</span></div>
             <div><b>LPO</b><span>Local purchase order issued to a supplier.</span></div>
             <div><b>Ring-fencing</b><span>Restricting funds to the purpose or bank account that generated them.</span></div>
+            <div><b>Source of funds</b><span>The funding stream behind an account, such as government capitation, fund raising or donors.</span></div>
             <div><b>Fiscal year</b><span>The accounting period controlled for opening, closing and reporting.</span></div>
             <div><b>Trial balance</b><span>A report proving that total debits equal total credits.</span></div>
             <div><b>Double entry</b><span>Every transaction has equal debit and credit postings.</span></div>
@@ -1267,6 +1281,7 @@ mvn javafx:run</code></pre>
             <li>Run <code>mvn clean test</code>, including the upgrade-path test.</li>
             <li>Back up production data before deploying a release with a new migration.</li>
           </ol>
+          <p>The current schema includes V35 (<code>MigrationV35SchoolAccountsAndFundSources</code>), which adds <code>fund_sources</code>, <code>accounts.fund_source_id</code>, and <code>accounts.account_type</code>. The upgrade test asserts that an older database keeps its data, gains the new table and columns, and seeds the standard capitation, fund-raising and donor sources once.</p>
 
           <h3>17.9 Release and update process</h3>
           <p>GitHub Actions tests and packages Windows distributions after pushes to <code>main</code>. A successful build publishes an installer, portable ZIP and checksum files as a stable release on <a href="https://github.com/Thorium234/HesabuDeskPro/releases">github.com/Thorium234/HesabuDeskPro/releases</a>. No other repository or download page is supported. The updater reads the latest stable release, follows GitHub's HTTP 302 asset redirect to storage, and verifies the published SHA-256 digest before offering the installer.</p>

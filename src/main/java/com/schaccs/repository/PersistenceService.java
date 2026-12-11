@@ -34,6 +34,7 @@ import com.schaccs.model.finance.BudgetLine;
 import com.schaccs.model.finance.DepreciationSchedule;
 import com.schaccs.model.finance.FinancialTransaction;
 import com.schaccs.model.finance.FiscalYear;
+import com.schaccs.model.finance.FundSource;
 import com.schaccs.model.finance.LedgerEntry;
 import com.schaccs.model.finance.Votehead;
 import com.schaccs.model.payroll.Employee;
@@ -475,6 +476,7 @@ public final class PersistenceService {
             st.executeUpdate("DELETE FROM budgets");
             st.executeUpdate("DELETE FROM fiscal_years");
             st.executeUpdate("DELETE FROM accounts");
+            st.executeUpdate("DELETE FROM fund_sources");
             st.executeUpdate("DELETE FROM payroll_items");
             st.executeUpdate("DELETE FROM payroll_runs");
             st.executeUpdate("DELETE FROM salary_structures");
@@ -2097,12 +2099,30 @@ public final class PersistenceService {
     private void saveAccountStoreEntities(Connection conn) throws SQLException {
         AccountStore store = AccountStore.getInstance();
         try (PreparedStatement ps = conn.prepareStatement("""
-                INSERT INTO accounts (id, code, name, parent_id, normal_balance, statement_category, active, is_control_account)
-                VALUES (?,?,?,?,?,?,?,?)
+                INSERT INTO fund_sources (id, code, name, description, active)
+                VALUES (?,?,?,?,?)
+                ON CONFLICT(id) DO UPDATE SET code=excluded.code, name=excluded.name,
+                    description=excluded.description, active=excluded.active
+                """)) {
+            for (FundSource source : store.getFundSources()) {
+                ps.setString(1, source.getId());
+                ps.setString(2, source.getCode());
+                ps.setString(3, source.getName());
+                ps.setString(4, source.getDescription());
+                ps.setInt(5, source.isActive() ? 1 : 0);
+                ps.addBatch();
+            }
+            ps.executeBatch();
+        }
+        try (PreparedStatement ps = conn.prepareStatement("""
+                INSERT INTO accounts (id, code, name, parent_id, normal_balance, statement_category,
+                    active, is_control_account, fund_source_id, account_type)
+                VALUES (?,?,?,?,?,?,?,?,?,?)
                 ON CONFLICT(id) DO UPDATE SET code=excluded.code, name=excluded.name,
                     parent_id=excluded.parent_id,
                     normal_balance=excluded.normal_balance, statement_category=excluded.statement_category,
-                    active=excluded.active, is_control_account=excluded.is_control_account
+                    active=excluded.active, is_control_account=excluded.is_control_account,
+                    fund_source_id=excluded.fund_source_id, account_type=excluded.account_type
                 """)) {
             for (Account a : store.getAccounts()) {
                 ps.setString(1, a.getId());
@@ -2113,6 +2133,8 @@ public final class PersistenceService {
                 ps.setString(6, enumName(a.getStatementCategory()));
                 ps.setInt(7, a.isActive() ? 1 : 0);
                 ps.setInt(8, a.isControlAccount() ? 1 : 0);
+                ps.setString(9, a.getFundSourceId());
+                ps.setString(10, enumName(a.getAccountType()));
                 ps.addBatch();
             }
             ps.executeBatch();
@@ -2247,6 +2269,17 @@ public final class PersistenceService {
     private void loadAccountStoreEntities(Connection conn) throws SQLException {
         AccountStore store = AccountStore.getInstance();
         try (Statement st = conn.createStatement();
+             ResultSet rs = st.executeQuery("SELECT * FROM fund_sources ORDER BY code")) {
+            while (rs.next()) {
+                FundSource source = FundSource.withId(rs.getString("id"));
+                source.setCode(rs.getString("code"));
+                source.setName(rs.getString("name"));
+                source.setDescription(rs.getString("description"));
+                source.setActive(rs.getInt("active") != 0);
+                store.getFundSources().add(source);
+            }
+        }
+        try (Statement st = conn.createStatement();
              ResultSet rs = st.executeQuery("SELECT * FROM accounts ORDER BY code")) {
             while (rs.next()) {
                 Account a = Account.withId(rs.getString("id"));
@@ -2254,7 +2287,10 @@ public final class PersistenceService {
                 a.setName(rs.getString("name"));
                 a.setParentId(rs.getString("parent_id"));
                 String code = rs.getString("code");
-                AccountType at = resolveAccountTypeByCode(code);
+                AccountType at = accountType(rs.getString("account_type"));
+                if (at == null) {
+                    at = resolveAccountTypeByCode(code);
+                }
                 if (at != null) {
                     a.setAccountType(at);
                 }
@@ -2262,6 +2298,7 @@ public final class PersistenceService {
                 if (nb != null && at == null) a.setNormalBalance(NormalBalance.valueOf(nb));
                 String sc = rs.getString("statement_category");
                 if (sc != null && at == null) a.setStatementCategory(StatementCategory.valueOf(sc));
+                a.setFundSourceId(rs.getString("fund_source_id"));
                 a.setActive(rs.getInt("active") != 0);
                 a.setControlAccount(rs.getInt("is_control_account") != 0);
                 store.getAccounts().add(a);
@@ -2795,6 +2832,15 @@ public final class PersistenceService {
             if (at.getCode().equals(code)) return at;
         }
         return null;
+    }
+
+    private static AccountType accountType(String name) {
+        if (name == null || name.isBlank()) return null;
+        try {
+            return AccountType.valueOf(name.trim().toUpperCase(java.util.Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     private static String enumName(Enum<?> e) {

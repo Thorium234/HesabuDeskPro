@@ -15,7 +15,9 @@ public enum AccountType {
     // =====================================================================
     BANK_TUITION("Bank - Subsidized Tuition", "1000", NormalBalance.DEBIT,
             StatementCategory.BALANCE_SHEET, "GOVT"),
-    BANK_INFRASTRUCTURE("Bank - Operation / Infrastructure", "1010", NormalBalance.DEBIT,
+    BANK_INFRASTRUCTURE("Bank - Infrastructure", "1010", NormalBalance.DEBIT,
+            StatementCategory.BALANCE_SHEET, "GOVT"),
+    BANK_OPERATIONS("Bank - Operations", "1015", NormalBalance.DEBIT,
             StatementCategory.BALANCE_SHEET, "GOVT"),
     BANK_BOARDING("Bank - Boarding / PTA Account", "1020", NormalBalance.DEBIT,
             StatementCategory.BALANCE_SHEET, "PARENT"),
@@ -53,8 +55,14 @@ public enum AccountType {
     // =====================================================================
     GOVT_CAPITATION_TUITION("Government Capitation - Tuition", "3000", NormalBalance.CREDIT,
             StatementCategory.INCOME_EXPENDITURE, "GOVT"),
+    GOVT_CAPITATION_OPERATIONS("Government Capitation - Operations", "3005", NormalBalance.CREDIT,
+            StatementCategory.INCOME_EXPENDITURE, "GOVT"),
     INFRASTRUCTURE_GRANT("Infrastructure Grant", "3010", NormalBalance.CREDIT,
             StatementCategory.INCOME_EXPENDITURE, "GOVT"),
+    FUND_RAISING_INCOME("Fund Raising Income", "3030", NormalBalance.CREDIT,
+            StatementCategory.INCOME_EXPENDITURE, null),
+    DONATIONS_INCOME("Donations and Grants", "3040", NormalBalance.CREDIT,
+            StatementCategory.INCOME_EXPENDITURE, null),
 
     // =====================================================================
     // INCOME â€” Parent-Funded Fees (Credit Normal, I&E)
@@ -88,6 +96,8 @@ public enum AccountType {
     // EXPENSES â€” Infrastructure (Debit Normal, I&E)
     // =====================================================================
     INFRASTRUCTURE_EXPANSION("Infrastructure Expansion", "4010", NormalBalance.DEBIT,
+            StatementCategory.INCOME_EXPENDITURE, "GOVT"),
+    OPERATIONS_EXPENSE("Operations Expense", "4030", NormalBalance.DEBIT,
             StatementCategory.INCOME_EXPENDITURE, "GOVT"),
 
     // =====================================================================
@@ -174,7 +184,8 @@ public enum AccountType {
     /** Returns true if this account is a ring-fenced bank account. */
     public boolean isRingFencedBank() {
         return restrictedGroup != null && isDebitNormal()
-                && (this == BANK_TUITION || this == BANK_INFRASTRUCTURE || this == BANK_BOARDING);
+                && (this == BANK_TUITION || this == BANK_INFRASTRUCTURE
+                || this == BANK_OPERATIONS || this == BANK_BOARDING);
     }
 
     @Override

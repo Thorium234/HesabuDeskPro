@@ -1,6 +1,6 @@
 # HesabuDeskPro - Financial Management System
 
-Accounting-first finance and school administration for secondary schools. Features include student registry, fee structures, receipting, double-entry postings, reports, vouchers, audit history, and authenticated staff accounts.
+Accounting-first finance and school administration for secondary schools. Features include student registry, fee structures, receipting, double-entry postings, school accounts and funding sources, reports, vouchers, audit history, and authenticated staff accounts.
 
 ## Requirements
 
@@ -48,6 +48,7 @@ Supported export points include student registry, fee balances, defaulters, dail
 
 ## Documentation
 
+- [Documentation index](docs/README.md)
 - [Offline user guide and troubleshooting](docs/web/index.html#user-guide)
 - [Offline developer handover, build, release, and recovery](docs/web/index.html#developer-guide)
 - [Installation](INSTALLATION.md)
@@ -60,6 +61,7 @@ Supported export points include student registry, fee balances, defaulters, dail
 |--------|-------------|
 | **Students** | Registry, imports, clean-data review, transitions, and balances |
 | **Fees and receipting** | Fee structures, payment capture, allocation, and receipt reprints |
+| **School accounts** | Bank and income accounts receiving government capitation, plus sources of funds (capitation, fund raising, donors) |
 | **Finance** | Payment vouchers, commitments, budgeting, reconciliation, and payroll |
 | **Reports and audit** | Cashbook, trial balance, financial statements, exports, and audit history |
 | **Administration** | User accounts, school settings, updates, and recovery settings |

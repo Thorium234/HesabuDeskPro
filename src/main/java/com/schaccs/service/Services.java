@@ -9,6 +9,7 @@ import com.schaccs.service.finance.BackupService;
 import com.schaccs.service.finance.BankReconciliationService;
 import com.schaccs.service.finance.BudgetService;
 import com.schaccs.service.finance.FiscalYearService;
+import com.schaccs.service.finance.SchoolAccountService;
 import com.schaccs.service.receipt.ReceiptService;
 import com.schaccs.service.report.ReportService;
 import com.schaccs.service.school.AcademicCalendarService;
@@ -47,6 +48,7 @@ public final class Services {
     private final AuditService auditService = new AuditService();
     private final BankReconciliationService bankReconciliationService = new BankReconciliationService();
     private final FiscalYearService fiscalYearService = new FiscalYearService();
+    private final SchoolAccountService schoolAccountService = new SchoolAccountService();
     private final BudgetService budgetService = new BudgetService();
     private final BackupService backupService = new BackupService();
     private final SchoolCustomService schoolCustomService = new SchoolCustomService();
@@ -113,6 +115,10 @@ public final class Services {
 
     public FiscalYearService fiscalYear() {
         return fiscalYearService;
+    }
+
+    public SchoolAccountService schoolAccount() {
+        return schoolAccountService;
     }
 
     public BudgetService budget() {
