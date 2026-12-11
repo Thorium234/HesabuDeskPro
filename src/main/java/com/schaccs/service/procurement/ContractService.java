@@ -34,6 +34,7 @@ public class ContractService {
     // ---- Contract Lifecycle ----
 
     public List<String> createContract(Contract contract) {
+        com.schaccs.util.RoleGuard.requireDataEntry();
         List<String> errors = new ArrayList<>();
         if (contract.getSupplierId() == null || contract.getSupplierId().isBlank()) {
             errors.add("Supplier is required.");
@@ -68,6 +69,7 @@ public class ContractService {
     }
 
     public List<String> activateContract(Contract contract) {
+        com.schaccs.util.RoleGuard.requireFinanceAdmin();
         List<String> errors = new ArrayList<>();
         if (contract == null) {
             errors.add("Select a contract.");
@@ -91,6 +93,7 @@ public class ContractService {
     }
 
     public List<String> completeContract(Contract contract) {
+        com.schaccs.util.RoleGuard.requireFinanceAdmin();
         List<String> errors = new ArrayList<>();
         if (contract == null) {
             errors.add("Select a contract.");
@@ -109,6 +112,7 @@ public class ContractService {
     }
 
     public List<String> extendContract(Contract contract, LocalDate newEndDate) {
+        com.schaccs.util.RoleGuard.requireFinanceAdmin();
         List<String> errors = new ArrayList<>();
         if (contract == null) {
             errors.add("Select a contract.");
@@ -143,6 +147,7 @@ public class ContractService {
     }
 
     public List<String> terminateContract(Contract contract, String reason) {
+        com.schaccs.util.RoleGuard.requireFinanceAdmin();
         List<String> errors = new ArrayList<>();
         if (contract == null) {
             errors.add("Select a contract.");
@@ -174,6 +179,7 @@ public class ContractService {
     // ---- Milestones ----
 
     public List<String> addMilestone(ContractMilestone milestone) {
+        com.schaccs.util.RoleGuard.requireDataEntry();
         List<String> errors = new ArrayList<>();
         if (milestone.getContractId() == null || milestone.getContractId().isBlank()) {
             errors.add("Contract is required.");
@@ -202,6 +208,7 @@ public class ContractService {
     }
 
     public List<String> completeMilestone(ContractMilestone milestone) {
+        com.schaccs.util.RoleGuard.requireFinanceAdmin();
         List<String> errors = new ArrayList<>();
         if (milestone == null) {
             errors.add("Select a milestone.");

@@ -106,10 +106,11 @@ public final class RoleGuard {
     }
 
     /**
-     * Requires BURSAR, PRINCIPAL, or ADMIN. Use for payment receipt
-     * creation (collecting money from students).
+     * Requires CLERK, BURSAR, PRINCIPAL, or ADMIN. Receipt creation (collecting
+     * money from students) is a data-entry operation; reversal and reissue
+     * stay with finance administrators.
      */
     public static void requireReceiptCreation() {
-        requireFinanceAdmin();
+        requireDataEntry();
     }
 }

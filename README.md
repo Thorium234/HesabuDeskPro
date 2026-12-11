@@ -8,6 +8,10 @@ Accounting-first finance and school administration for secondary schools. Featur
 - Maven 3.9+
 - JavaFX (resolved via Maven)
 
+Windows is the supported release target: the signed installer and portable ZIP are built for
+Windows only. Maven profiles select the correct JavaFX classifier automatically, so
+`mvn clean test` and `mvn javafx:run` also work on Linux and macOS for development.
+
 ## Run from source
 
 ```bash

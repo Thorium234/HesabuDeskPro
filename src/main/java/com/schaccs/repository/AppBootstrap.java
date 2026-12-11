@@ -40,6 +40,11 @@ public final class AppBootstrap {
             LOG.severe("Ledger integrity check FAILED: " + chain.message()
                     + ". The ledger may have been modified outside the application.");
         }
+        if (!com.schaccs.util.IntegrityKey.isKeyed()) {
+            LOG.severe("Ledger sealing is unavailable; new receipts and ledger rows "
+                    + "will use the legacy unkeyed SHA-256 format. Set SCHACCS_INTEGRITY_KEY "
+                    + "or protect the local integrity.key file.");
+        }
 
         AcademicCalendarService calendar = Services.getInstance().academicCalendar();
         if (!calendar.getPeriods().isEmpty()) {

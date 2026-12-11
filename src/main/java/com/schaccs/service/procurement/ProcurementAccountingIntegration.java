@@ -56,6 +56,7 @@ public class ProcurementAccountingIntegration {
     public void postGoodsReceived(String contractId, String supplierName,
                                   BigDecimal amount, String accountTypeCode,
                                   String description) {
+        com.schaccs.util.RoleGuard.requireFinanceAdmin();
         AccountType expenseAccount = resolveAccountType(accountTypeCode);
 
         JournalEntry journal = new JournalEntry();
@@ -88,6 +89,7 @@ public class ProcurementAccountingIntegration {
      */
     public void postSupplierInvoice(String contractId, String supplierName,
                                     BigDecimal amount, String voteheadCode) {
+        com.schaccs.util.RoleGuard.requireFinanceAdmin();
         // Liability already recognized at GRN time â€” no double-counting.
     }
 
@@ -98,6 +100,7 @@ public class ProcurementAccountingIntegration {
      */
     public void postSupplierPayment(String contractId, String supplierName,
                                     BigDecimal amount, String voteheadCode) {
+        com.schaccs.util.RoleGuard.requireFinanceAdmin();
         AccountType expenseAccount = resolveAccountType(voteheadCode);
         AccountType bankAccount = DoubleEntryEngine.resolveBankForExpense(expenseAccount);
         String ringError = FinancialConstraintService.getInstance().checkRingFencing(expenseAccount, bankAccount);
@@ -132,6 +135,7 @@ public class ProcurementAccountingIntegration {
      * Delegates to postSupplierPayment using the milestone amount and contract details.
      */
     public void postMilestonePayment(Contract contract, ContractMilestone milestone) {
+        com.schaccs.util.RoleGuard.requireFinanceAdmin();
         String voteheadCode = contract.getVoteheadCode() != null
                 ? contract.getVoteheadCode() : "SUPPLIES";
         postSupplierPayment(

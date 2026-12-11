@@ -1,6 +1,8 @@
 package com.schaccs.service.importer;
 
+import com.schaccs.AuthenticatedTestSession;
 import com.schaccs.config.CurrencyConfig;
+import com.schaccs.enums.UserRole;
 import com.schaccs.model.student.Student;
 import com.schaccs.model.student.StudentFeeLedger;
 import com.schaccs.repository.PersistenceService;
@@ -25,6 +27,8 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class FeesBalanceTemplateTest {
 
+    private AuthenticatedTestSession session;
+
     @TempDir
     Path tempDir;
 
@@ -32,12 +36,14 @@ class FeesBalanceTemplateTest {
 
     @BeforeEach
     void setUp() {
+        session = AuthenticatedTestSession.as("Test Bursar", UserRole.BURSAR);
         PersistenceService.getInstance().clearAll();
         service = new FeesBalanceImportService();
     }
 
     @AfterEach
     void tearDown() {
+        if (session != null) { session.close(); }
         PersistenceService.getInstance().clearAll();
     }
 

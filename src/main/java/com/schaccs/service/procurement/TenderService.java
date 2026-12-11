@@ -31,6 +31,7 @@ public class TenderService {
     // â”€â”€ Tender Lifecycle â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     public List<String> createTender(Tender tender) {
+        com.schaccs.util.RoleGuard.requireDataEntry();
         List<String> errors = new ArrayList<>();
 
         if (tender.getTitle() == null || tender.getTitle().isBlank()) {
@@ -64,6 +65,7 @@ public class TenderService {
     }
 
     public List<String> publishTender(Tender tender) {
+        com.schaccs.util.RoleGuard.requireFinanceAdmin();
         List<String> errors = validateStatus(tender, TenderStatus.DRAFT, "publish");
         if (!errors.isEmpty()) return errors;
 
@@ -75,6 +77,7 @@ public class TenderService {
     }
 
     public List<String> closeTender(Tender tender) {
+        com.schaccs.util.RoleGuard.requireFinanceAdmin();
         List<String> errors = validateStatus(tender, TenderStatus.PUBLISHED, "close");
         if (!errors.isEmpty()) return errors;
 
@@ -86,6 +89,7 @@ public class TenderService {
     }
 
     public List<String> startEvaluation(Tender tender) {
+        com.schaccs.util.RoleGuard.requireFinanceAdmin();
         List<String> errors = validateStatus(tender, TenderStatus.CLOSED, "start evaluation for");
         if (!errors.isEmpty()) return errors;
 
@@ -97,6 +101,7 @@ public class TenderService {
     }
 
     public List<String> cancelTender(Tender tender) {
+        com.schaccs.util.RoleGuard.requireFinanceAdmin();
         if (tender == null || tender.getStatus() == null) {
             return List.of("No tender selected.");
         }
@@ -114,6 +119,7 @@ public class TenderService {
     // â”€â”€ Bid Management â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     public List<String> submitBid(TenderBid bid) {
+        com.schaccs.util.RoleGuard.requireDataEntry();
         List<String> errors = new ArrayList<>();
 
         if (bid.getTenderId() == null || bid.getSupplierId() == null) {
@@ -158,6 +164,7 @@ public class TenderService {
     }
 
     public List<String> recordEvaluation(TenderEvaluation evaluation) {
+        com.schaccs.util.RoleGuard.requireFinanceAdmin();
         List<String> errors = new ArrayList<>();
 
         if (evaluation.getTenderId() == null || evaluation.getBidId() == null) {
@@ -182,6 +189,7 @@ public class TenderService {
     // â”€â”€ Ranking & Award â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     public List<String> rankBids(String tenderId, BigDecimal technicalWeight, BigDecimal financialWeight) {
+        com.schaccs.util.RoleGuard.requireFinanceAdmin();
         List<String> errors = new ArrayList<>();
 
         if (tenderId == null) {
@@ -220,6 +228,7 @@ public class TenderService {
     }
 
     public List<String> awardTender(Tender tender, TenderAward award) {
+        com.schaccs.util.RoleGuard.requireFinanceAdmin();
         List<String> errors = new ArrayList<>();
 
         if (tender == null) {

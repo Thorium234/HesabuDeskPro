@@ -11,7 +11,7 @@ The workflow:
 
 Pull requests run validation and build artifacts, but do not publish releases. Check **Actions** and then **Releases** in GitHub before announcing a new version.
 
-The in-app updater reads the latest stable release from the current repository. GitHub serves release assets through a redirect to storage, so the updater follows redirects and then checks that the downloaded installer matches both the release asset size and GitHub's SHA-256 digest.
+The in-app updater reads the latest stable release from the current repository. GitHub does not attach SHA-256 digests to release assets, so the updater downloads the release's `checksums.txt` manifest and matches each installer against its published hash. GitHub serves release assets through a redirect to storage, so the updater follows redirects and then checks that the downloaded installer matches both the release asset size and its SHA-256 checksum. A release without a readable `checksums.txt` manifest is rejected rather than downloaded unverified.
 
 The updater then starts the installer silently and closes the app. The installer is responsible for restarting the new version: `installer.iss` runs `{app}\HesabuDeskPro.exe` at the end, including during silent installs, as the original user. Do not add `skipifsilent` to that `[Run]` entry. If the installer cannot start, the app stays open and reports the error instead of exiting. Installer output is logged to `%USERPROFILE%\.hesabudeskpro\logs\update.log`.
 

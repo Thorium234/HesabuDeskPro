@@ -60,6 +60,7 @@ public class StudentImportService {
     }
 
     public ImportResult importFile(Path path) {
+        com.schaccs.util.RoleGuard.requireDataEntry();
         return importFile(path, true);
     }
 
@@ -172,6 +173,7 @@ public class StudentImportService {
     }
 
     public ImportResult importRows(List<Map<String, String>> rows) {
+        com.schaccs.util.RoleGuard.requireDataEntry();
         return importRows(rows, true);
     }
 
@@ -180,6 +182,9 @@ public class StudentImportService {
     }
 
     public ImportResult importRows(List<Map<String, String>> rows, boolean commit) {
+        if (commit) {
+            com.schaccs.util.RoleGuard.requireDataEntry();
+        }
         List<String> warnings = new ArrayList<>();
         List<RowFailure> failures = new ArrayList<>();
         int imported = 0;
@@ -411,6 +416,7 @@ public class StudentImportService {
      * 1 fees, matching the manual add behaviour. Returns any validation errors.
      */
     public List<String> commitStudent(Student student) {
+        com.schaccs.util.RoleGuard.requireDataEntry();
         List<String> errors = validateCandidate(student, List.of());
         if (!errors.isEmpty()) {
             return errors;

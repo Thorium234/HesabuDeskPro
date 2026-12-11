@@ -1,5 +1,7 @@
 package com.schaccs.service;
 
+import com.schaccs.AuthenticatedTestSession;
+import com.schaccs.enums.UserRole;
 import com.schaccs.model.CleanDataEntry;
 import com.schaccs.model.student.Student;
 import com.schaccs.repository.PersistenceService;
@@ -26,14 +28,18 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class CleanDataTest {
 
+    private AuthenticatedTestSession session;
+
     @BeforeEach
     void setUp() {
+        session = AuthenticatedTestSession.as("Test Bursar", UserRole.BURSAR);
         PersistenceService.getInstance().clearAll();
     }
 
     @AfterEach
     void tearDown() {
         PersistenceService.getInstance().clearAll();
+        session.close();
     }
 
     private static Map<String, String> studentRow(String adm, String name, String formClass, String stream) {

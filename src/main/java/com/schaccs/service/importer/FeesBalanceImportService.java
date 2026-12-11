@@ -388,6 +388,7 @@ public class FeesBalanceImportService {
      * keep their registry details and only get the balance updated.
      */
     public ApplyResult apply(List<FeesBalanceRow> rows) {
+        com.schaccs.util.RoleGuard.requireDataEntry();
         return apply(rows, ImportContext.of(AppConfig.getInstance().getAcademicYear(),
                 AppConfig.getInstance().getCurrentUser()));
     }
@@ -400,6 +401,7 @@ public class FeesBalanceImportService {
      * the audit trail with its batch id, bursar and import timestamp.
      */
     public ApplyResult apply(List<FeesBalanceRow> rows, ImportContext context) {
+        com.schaccs.util.RoleGuard.requireDataEntry();
         int created = 0;
         int existing = 0;
         int skipped = 0;

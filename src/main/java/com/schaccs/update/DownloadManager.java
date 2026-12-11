@@ -124,7 +124,15 @@ public class DownloadManager {
 
     public static boolean verifyChecksum(Path file, String expectedSha256)
             throws IOException {
+        String expected = expectedSha256 == null ? ""
+                : expectedSha256.replaceFirst("(?i)^sha256:", "").trim();
         String actual = sha256(file);
-        return actual.equalsIgnoreCase(expectedSha256);
+        // Compare as bytes in constant time so verification does not leak how
+        // many leading characters matched.
+        return java.security.MessageDigest.isEqual(
+                actual.toLowerCase(java.util.Locale.ROOT)
+                        .getBytes(java.nio.charset.StandardCharsets.US_ASCII),
+                expected.toLowerCase(java.util.Locale.ROOT)
+                        .getBytes(java.nio.charset.StandardCharsets.US_ASCII));
     }
 }

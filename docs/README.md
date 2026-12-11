@@ -27,10 +27,11 @@ The only supported release source is <https://github.com/Thorium234/HesabuDeskPr
 | Document | Audience | Purpose |
 |---|---|---|
 | [School Accounting Advancement Specification](HesabuDeskPro_School_Accounting_Advancement_Spec.md) | Developer and reviewers | Requirements, acceptance criteria, and the implementation-status appendix. |
-| [Feature implementation guide](../newdev.md) | Developer | Architectural rules for incremental feature work. |
-| [Payroll specification](../payroll.md) | Developer and payroll reviewer | Kenyan statutory payroll rules and module requirements. |
-| [Use cases and edge cases](../usecase.md) | Product and QA | Real-world bursar, parent, audit, and reconciliation scenarios. |
-| [Cashbook and reconciliation design](../v2.md) | Developer | Cashbook and bank-reconciliation design notes. |
+| [Feature implementation guide](design/v2-developer-guide.md) | Developer | Architectural rules for incremental feature work. |
+| [Payroll specification](design/payroll-use-cases.md) | Developer and payroll reviewer | Kenyan statutory payroll rules and module requirements. |
+| [Use cases and edge cases](design/operational-use-cases.md) | Product and QA | Real-world bursar, parent, audit, and reconciliation scenarios. |
+| [Cashbook and reconciliation design](design/v2-cashbook-reconciliation.md) | Developer | Cashbook and bank-reconciliation design notes. |
+| [Fee lifecycle design](design/fee-lifecycle-design.md) | Developer | Calendar-driven fee logic, imports, and course-completion notes. |
 | [Code review](../HesabuDeskPro-CodeReview.md) | Maintainer | Historical static review of the V1.3 codebase. |
 
 ## 4. Current schema and feature notes

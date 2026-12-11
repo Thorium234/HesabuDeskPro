@@ -1,6 +1,8 @@
 package com.schaccs.service.importer;
 
+import com.schaccs.AuthenticatedTestSession;
 import com.schaccs.config.CurrencyConfig;
+import com.schaccs.enums.UserRole;
 import com.schaccs.enums.AcademicTerm;
 import com.schaccs.enums.BoardingStatus;
 import com.schaccs.model.fee.FeeStructure;
@@ -34,16 +36,20 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class FeesBalanceBatchClassTest {
 
+    private AuthenticatedTestSession session;
+
     private FeesBalanceImportService service;
 
     @BeforeEach
     void setUp() {
+        session = AuthenticatedTestSession.as("Test Bursar", UserRole.BURSAR);
         PersistenceService.getInstance().clearAll();
         service = new FeesBalanceImportService();
     }
 
     @AfterEach
     void tearDown() {
+        if (session != null) { session.close(); }
         PersistenceService.getInstance().clearAll();
     }
 

@@ -52,14 +52,39 @@ public final class SmsGatewayClient {
     }
 
     public String getPassword() {
-        return PREFS.get(K_PASS, "");
+        return revealPassword(PREFS.get(K_PASS, ""));
     }
 
     public void saveSettings(String host, int port, String username, String password) {
         PREFS.put(K_HOST, host == null ? "" : host.trim());
         PREFS.putInt(K_PORT, port);
         PREFS.put(K_USER, username == null ? "" : username.trim());
-        PREFS.put(K_PASS, password == null ? "" : password.trim());
+        PREFS.put(K_PASS, protectPassword(password));
+    }
+
+    /** Encrypts a gateway password before it is written to OS preferences. */
+    static String protectPassword(String password) {
+        if (password == null || password.isBlank()) {
+            return "";
+        }
+        return "enc:" + com.schaccs.util.CredentialCrypto.encrypt(password.trim());
+    }
+
+    /** Reads both encrypted values and legacy plaintext values. */
+    static String revealPassword(String stored) {
+        if (stored == null || stored.isEmpty()) {
+            return "";
+        }
+        if (stored.startsWith("enc:")) {
+            try {
+                return com.schaccs.util.CredentialCrypto.decrypt(
+                        stored.substring("enc:".length()));
+            } catch (RuntimeException e) {
+                // A key change or damaged value must not crash the SMS screen.
+                return "";
+            }
+        }
+        return stored;
     }
 
     public boolean isConfigured() {

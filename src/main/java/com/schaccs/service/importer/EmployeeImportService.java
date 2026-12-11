@@ -106,6 +106,7 @@ public class EmployeeImportService {
     }
 
     public ImportSummary importFile(Path file, boolean updateExisting) throws IOException {
+        com.schaccs.util.RoleGuard.requireDataEntry();
         String lower = file.getFileName().toString().toLowerCase(Locale.ROOT);
         List<Map<String, String>> rawRows;
         if (lower.endsWith(".csv")) {

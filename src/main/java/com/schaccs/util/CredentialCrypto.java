@@ -44,6 +44,9 @@ public final class CredentialCrypto {
     private static final String LOCAL_KEY_FILE = "credential.key";
     // Kept at this value so credentials encrypted by earlier releases remain
     // readable for installations that already configure SCHACCS_MASTER_KEY.
+    // This is a public, non-secret diversity salt baked into the JAR, not a
+    // confidentiality secret: the real key material comes from
+    // SCHACCS_MASTER_KEY or the owner-only credential.key file.
     private static final byte[] KEY_SALT = "Schaccs!DB2024#Secret".getBytes(StandardCharsets.UTF_8);
 
     private static final Object KEY_LOCK = new Object();

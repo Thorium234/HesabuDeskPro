@@ -1,6 +1,8 @@
 package com.schaccs.service;
 
+import com.schaccs.AuthenticatedTestSession;
 import com.schaccs.config.CurrencyConfig;
+import com.schaccs.enums.UserRole;
 import com.schaccs.enums.BoardingStatus;
 import com.schaccs.enums.StudentStatus;
 import com.schaccs.model.student.Student;
@@ -28,6 +30,8 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 class FeesBalanceImportServiceTest {
 
+    private AuthenticatedTestSession session;
+
     private static final Path REAL_FILE = Path.of(
             "FEES BALANCE AS AT 12TH JAN 2026.xlsx");
 
@@ -35,12 +39,14 @@ class FeesBalanceImportServiceTest {
 
     @BeforeEach
     void setUp() {
+        session = AuthenticatedTestSession.as("Test Bursar", UserRole.BURSAR);
         PersistenceService.getInstance().clearAll();
         service = new FeesBalanceImportService();
     }
 
     @AfterEach
     void tearDown() {
+        if (session != null) { session.close(); }
         PersistenceService.getInstance().clearAll();
     }
 

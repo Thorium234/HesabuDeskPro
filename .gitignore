@@ -20,6 +20,12 @@ hs_err_pid*
 *.tmp
 *.bak
 
+# Local backup trees created by patch/logout experiments
+.patch-backup-*/
+.logout-backup-*/
+*.orig
+*.rej
+
 # Local databases and exports (review before committing intentional fixtures)
 *.db
 *.sqlite

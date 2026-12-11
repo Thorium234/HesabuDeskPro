@@ -3,8 +3,8 @@ package com.schaccs.service;
 import com.schaccs.AuthenticatedTestSession;
 import com.schaccs.accounting.AccountingEngine;
 import com.schaccs.config.CurrencyConfig;
-import com.schaccs.enums.AccountType;
 import com.schaccs.enums.UserRole;
+import com.schaccs.enums.AccountType;
 import com.schaccs.enums.VoucherStatus;
 import com.schaccs.model.finance.Votehead;
 import com.schaccs.model.voucher.Creditor;
@@ -29,14 +29,18 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class VoucherCoreTest {
 
+    private AuthenticatedTestSession session;
+
     @BeforeEach
     void setUp() {
+        session = AuthenticatedTestSession.as("Test Bursar", UserRole.BURSAR);
         PersistenceService.getInstance().clearAll();
         FeeStructureStore.getInstance().addVotehead(new Votehead("BOARD", "Boarding", AccountType.SCHOOL_FUND, 1));
     }
 
     @AfterEach
     void tearDown() {
+        if (session != null) { session.close(); }
         PersistenceService.getInstance().clearAll();
     }
 

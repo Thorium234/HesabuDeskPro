@@ -15,6 +15,7 @@ import com.schaccs.service.audit.AuditService;
 import com.schaccs.store.EmployeeStore;
 import com.schaccs.store.LedgerStore;
 import com.schaccs.store.PayrollStore;
+import com.schaccs.util.RoleGuard;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -55,6 +56,7 @@ public class PayrollService {
      * are prorated to days worked (payroll.md Â§4).
      */
     public PayrollRun generatePayroll(int month, int year) {
+        RoleGuard.requireFinanceAdmin();
         // Check for existing run in this period
         Optional<PayrollRun> existing = payrollStore.findRunByPeriod(month, year);
         if (existing.isPresent() && existing.get().getStatus() != PayrollRun.PayrollStatus.REVERSED) {
@@ -98,6 +100,7 @@ public class PayrollService {
      * fall below one-third of their basic salary (payroll.md Â§3).
      */
     public void approvePayroll(String runId) {
+        RoleGuard.requireFinanceAdmin();
         PayrollRun run = requireRun(runId);
 
         if (run.getStatus() != PayrollRun.PayrollStatus.DRAFT
@@ -130,6 +133,7 @@ public class PayrollService {
      * double-entry journal entries (payroll.md Â§2, Â§5).
      */
     public void postPayroll(String runId) {
+        RoleGuard.requireFinanceAdmin();
         PayrollRun run = requireRun(runId);
 
         if (run.getStatus() != PayrollRun.PayrollStatus.APPROVED) {
@@ -161,6 +165,7 @@ public class PayrollService {
      * Creates reversing journal entries in the general ledger.
      */
     public void reversePayroll(String runId) {
+        RoleGuard.requireFinanceAdmin();
         PayrollRun run = requireRun(runId);
 
         if (run.getStatus() != PayrollRun.PayrollStatus.POSTED) {
@@ -183,6 +188,7 @@ public class PayrollService {
      * Recalculate payroll items for a draft run.
      */
     public void recalculatePayroll(String runId) {
+        RoleGuard.requireDataEntry();
         PayrollRun run = requireRun(runId);
 
         if (run.getStatus() != PayrollRun.PayrollStatus.DRAFT) {
@@ -204,6 +210,7 @@ public class PayrollService {
      * on the payslip and reduces gross before statutory deductions.
      */
     public void applyUnpaidLeave(String runId, String employeeId, BigDecimal unpaidLeaveDays) {
+        RoleGuard.requireDataEntry();
         PayrollRun run = requireRun(runId);
         if (run.getStatus() != PayrollRun.PayrollStatus.DRAFT) {
             throw new IllegalStateException("Only draft payroll can be adjusted. Current status: " + run.getStatus());
@@ -269,6 +276,7 @@ public class PayrollService {
      * @return the inter-votehead journal id
      */
     public String authorizeBudgetOverrun(String runId, AccountType sourceAccount, BigDecimal amount, String narration) {
+        RoleGuard.requireFinanceAdmin();
         PayrollRun run = requireRun(runId);
         if (!run.isBudgetOverrun()) {
             throw new IllegalStateException("No budget overrun to authorize for run: " + run.getRunNumber());
@@ -323,6 +331,7 @@ public class PayrollService {
      * while a budget overrun has not been authorized (payroll.md Â§2).
      */
     public String generateBankRemittance(String runId) {
+        RoleGuard.requireDataEntry();
         PayrollRun run = requireRun(runId);
         if (run.getStatus() != PayrollRun.PayrollStatus.POSTED) {
             throw new IllegalStateException("Only posted payroll can generate a bank remittance. Current status: "

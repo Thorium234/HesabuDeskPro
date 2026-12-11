@@ -187,3 +187,38 @@ Review complete — full report delivered as `HesabuDeskPro-CodeReview.md` (the 
 **What's strong:** PBKDF2 (600k iterations, per-user salt, constant-time compare, lockout); balanced double-entry posting with HMAC ledger hash chain; BigDecimal money handling; integrity-checked restores and auto-snapshots; transactional receipt saves; tests isolated from the live DB; checksum-gated updater design (just disconnected from CI); audit events and session auto-lock.
 
 **Recommended next move (P0):** fix the updater checksum pipeline, add the missing role guards with negative tests, and remove the committed backup dirs from git — details and a P0/P1/P2 plan are in the report. Note I could not compile it here (this VM has JDK 11; the build requires JDK 25 + Maven), so build/runtime claims should be verified on the CI Windows runner.
+
+---
+
+## 9. Status update � fixes applied after the review
+
+The findings below were re-checked against the codebase on 2026-12-11. The current suite runs
+**484 tests with 0 failures, 0 errors, and 3 skipped**.
+
+### Resolved
+
+| ID | Resolution |
+|----|------------|
+| F1 / S1 | `GitHubApiClient.fetchLatestRelease()` now downloads the `checksums.txt` asset and maps its hashes onto the matching release assets before `DownloadManager` verifies them. Existing valid asset digests still win; a missing manifest leaves the release unchanged. Realistic manifest tests were added to `GitHubApiClientTest`. |
+| S2 | `RoleGuard` checks added to payroll writes, voucher/LPO/invoice/imprest writes, supplier/procurement/tender/contract writes, bank-reconciliation writes, and bulk imports. `RoleGuardServiceTest` and `RoleGuardAuthenticationTest` cover VIEWER/CLERK denial paths. |
+| S5 | `StatusBar` now shows a visible warning when ledger sealing is unavailable, and `AppBootstrap` logs the condition at startup. |
+| S4 | The static `CredentialCrypto` salt is documented as a non-secret key-diversity salt; stored credential format is unchanged for backward compatibility. |
+| S6 | The SMS gateway password is AES-GCM encrypted via `CredentialCrypto` before being written to OS preferences. Legacy plaintext preferences still load, and `SmsGatewayClientTest` covers both paths. |
+| S8 | `DownloadManager.verifyChecksum` normalises the `sha256:` prefix and compares lowercase hashes with `MessageDigest.isEqual` (constant time). |
+| S10 | `RoleGuard.requireReceiptCreation()` now delegates to `requireDataEntry()`, so CLERK can create receipts while reversal/reissue remain finance-admin operations. |
+| F4 | `DatasourceManager.getActiveConnection()` is deprecated for removal and documented as a compatibility shim; callers pick local or remote explicitly. |
+| F7 | `Launcher` already redirects stdout/stderr to `%USERPROFILE%\.hesabudeskpro\logs\startup.log`, so the documented startup log exists without a JUL `FileHandler`. |
+| B1 | Linux and macOS JavaFX profiles were added to `pom.xml`, and `README.md` now states that Windows is the only packaged release target. |
+| Hygiene | The tracked `.logout-backup-*` tree was removed, `.gitignore` covers backup trees and patch leftovers, and the loose root design documents moved to `docs/design/` with an updated documentation index. |
+
+### Deferred (accepted for a later iteration)
+
+| ID | Reason |
+|----|--------|
+| F2 / F3 | Refactoring `PersistenceService` and the shared JDBC connection is an architecture change with migration and concurrency risk; it needs its own design and benchmark cycle. |
+| S3 | Database/backup encryption at rest needs key-management design and an operator migration story. |
+| S7 | Self-service password change and rotation policy are product decisions. |
+| S9 | Export actions still lack role guards; exports are treated as read operations for now and should be revisited with an export-audit policy. |
+| F5 / F6 | Migration checksum validation and multi-currency support remain open. |
+| B2 / B3 / B4 | Dependency trimming, static analysis, and packaging-path documentation remain open. |
+| LICENSE | Adding a license requires the repository owner to choose one; MIT was suggested but not applied unilaterally. |

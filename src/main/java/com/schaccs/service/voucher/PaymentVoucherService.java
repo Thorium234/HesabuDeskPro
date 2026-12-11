@@ -56,6 +56,7 @@ public class PaymentVoucherService {
     }
 
     public Creditor addCreditor(String name, String phone, String description) {
+        com.schaccs.util.RoleGuard.requireDataEntry();
         Creditor c = new Creditor(name, phone);
         c.setDescription(description);
         store.addCreditor(c);
@@ -65,6 +66,7 @@ public class PaymentVoucherService {
 
     public List<String> createCommitment(Creditor creditor, Votehead votehead, BigDecimal amount,
                                          String description, String reference, LocalDate date) {
+        com.schaccs.util.RoleGuard.requireDataEntry();
         List<String> errors = new ArrayList<>();
         if (creditor == null) {
             errors.add("Select a creditor.");
@@ -234,6 +236,7 @@ public class PaymentVoucherService {
 
     public List<String> createLpo(Creditor creditor, Votehead votehead, BigDecimal amount,
                                   String lpoNumber, String description, LocalDate date) {
+        com.schaccs.util.RoleGuard.requireDataEntry();
         List<String> errors = validateVoucherBase(creditor, votehead, amount);
         if (lpoNumber == null || lpoNumber.isBlank()) {
             errors.add("LPO number is required.");
@@ -258,6 +261,7 @@ public class PaymentVoucherService {
 
     public List<String> createInvoice(Creditor creditor, Votehead votehead, BigDecimal amount,
                                       String invoiceNumber, String description, LocalDate date, Lpo linkedLpo) {
+        com.schaccs.util.RoleGuard.requireDataEntry();
         List<String> errors = validateVoucherBase(creditor, votehead, amount);
         if (invoiceNumber == null || invoiceNumber.isBlank()) {
             errors.add("Invoice number is required.");
@@ -286,6 +290,7 @@ public class PaymentVoucherService {
 
     public List<String> createImprest(String staffName, Votehead votehead, BigDecimal amount,
                                       String purpose, LocalDate date) {
+        com.schaccs.util.RoleGuard.requireDataEntry();
         List<String> errors = new ArrayList<>();
         if (staffName == null || staffName.isBlank()) {
             errors.add("Staff name is required.");
@@ -313,6 +318,7 @@ public class PaymentVoucherService {
     }
 
     public List<String> surrenderImprest(Imprest imprest, BigDecimal surrenderedAmount, LocalDate surrenderDate) {
+        com.schaccs.util.RoleGuard.requireDataEntry();
         List<String> errors = new ArrayList<>();
         if (imprest == null) {
             errors.add("Select an imprest.");
@@ -348,6 +354,7 @@ public class PaymentVoucherService {
 
     public List<String> updateLpo(Lpo lpo, Creditor creditor, Votehead votehead, BigDecimal amount,
                                   String lpoNumber, String description, LocalDate date) {
+        com.schaccs.util.RoleGuard.requireDataEntry();
         List<String> errors = validateVoucherBase(creditor, votehead, amount);
         if (lpo == null) {
             errors.add("Select an LPO.");
@@ -376,6 +383,7 @@ public class PaymentVoucherService {
     }
 
     public List<String> cancelLpo(Lpo lpo) {
+        com.schaccs.util.RoleGuard.requireFinanceAdmin();
         List<String> errors = new ArrayList<>();
         if (lpo == null) {
             errors.add("Select an LPO.");
@@ -395,6 +403,7 @@ public class PaymentVoucherService {
     }
 
     public List<String> deleteLpo(Lpo lpo) {
+        com.schaccs.util.RoleGuard.requireFinanceAdmin();
         List<String> errors = new ArrayList<>();
         if (lpo == null) {
             errors.add("Select an LPO.");
@@ -411,6 +420,7 @@ public class PaymentVoucherService {
 
     public List<String> updateInvoice(Invoice invoice, Creditor creditor, Votehead votehead, BigDecimal amount,
                                       String invoiceNumber, String description, LocalDate date, Lpo linkedLpo) {
+        com.schaccs.util.RoleGuard.requireDataEntry();
         List<String> errors = validateVoucherBase(creditor, votehead, amount);
         if (invoice == null) {
             errors.add("Select an invoice.");
@@ -440,6 +450,7 @@ public class PaymentVoucherService {
     }
 
     public List<String> cancelInvoice(Invoice invoice) {
+        com.schaccs.util.RoleGuard.requireFinanceAdmin();
         List<String> errors = new ArrayList<>();
         if (invoice == null) {
             errors.add("Select an invoice.");
@@ -459,6 +470,7 @@ public class PaymentVoucherService {
     }
 
     public List<String> deleteInvoice(Invoice invoice) {
+        com.schaccs.util.RoleGuard.requireFinanceAdmin();
         List<String> errors = new ArrayList<>();
         if (invoice == null) {
             errors.add("Select an invoice.");
@@ -475,6 +487,7 @@ public class PaymentVoucherService {
 
     public List<String> updateImprest(Imprest imprest, String staffName, Votehead votehead, BigDecimal amount,
                                       String purpose, LocalDate date) {
+        com.schaccs.util.RoleGuard.requireDataEntry();
         List<String> errors = new ArrayList<>();
         if (imprest == null) {
             errors.add("Select an imprest.");
@@ -505,6 +518,7 @@ public class PaymentVoucherService {
     }
 
     public List<String> deleteImprest(Imprest imprest) {
+        com.schaccs.util.RoleGuard.requireFinanceAdmin();
         List<String> errors = new ArrayList<>();
         if (imprest == null) {
             errors.add("Select an imprest.");

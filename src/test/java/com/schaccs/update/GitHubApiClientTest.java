@@ -108,4 +108,77 @@ class GitHubApiClientTest {
         assertThrows(RuntimeException.class,
             () -> client.parseRelease("not valid json"));
     }
+
+    @Test
+    @DisplayName("checksums.txt is applied to assets that have no GitHub digest")
+    void applyChecksums_resolvesRealisticReleaseAssets() {
+        String json = """
+            {
+                "tag_name": "v1.3.42",
+                "name": "HesabuDeskPro 1.3.42",
+                "body": "Fixes",
+                "prerelease": false,
+                "created_at": "2026-12-11T10:00:00Z",
+                "assets": [
+                    {
+                        "name": "HesabuDeskPro_Setup_v1.3.42.exe",
+                        "size": 104857600,
+                        "browser_download_url": "https://github.com/Thorium234/HesabuDeskPro/releases/download/v1.3.42/HesabuDeskPro_Setup_v1.3.42.exe"
+                    },
+                    {
+                        "name": "HesabuDeskPro-Portable-1.3.42.zip",
+                        "size": 104857600,
+                        "browser_download_url": "https://github.com/Thorium234/HesabuDeskPro/releases/download/v1.3.42/HesabuDeskPro-Portable-1.3.42.zip"
+                    },
+                    {
+                        "name": "checksums.txt",
+                        "size": 200,
+                        "browser_download_url": "https://github.com/Thorium234/HesabuDeskPro/releases/download/v1.3.42/checksums.txt"
+                    }
+                ]
+            }
+            """;
+        String manifest = "\uFEFF"
+                + "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+                + "  HesabuDeskPro_Setup_v1.3.42.exe\r\n"
+                + "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+                + " *HesabuDeskPro-Portable-1.3.42.zip\r\n"
+                + "not-a-hash  ignored.txt\r\n";
+
+        GitHubRelease release = GitHubApiClient.applyChecksums(
+                client.parseRelease(json), manifest);
+
+        assertEquals(
+                "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                release.assets().get(0).digest());
+        assertEquals(
+                "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
+                release.assets().get(1).digest());
+        assertEquals("", release.assets().get(2).digest());
+    }
+
+    @Test
+    @DisplayName("an existing asset digest is not overwritten by the manifest")
+    void applyChecksums_keepsExistingDigest() {
+        GitHubRelease release = new GitHubRelease(
+                "v1", "Release", "", false, java.time.Instant.EPOCH,
+                java.util.List.of(new GitHubRelease.Asset(
+                        "setup.exe", 10, "https://example.com/setup.exe",
+                        "sha256:" + "a".repeat(64))));
+
+        GitHubRelease resolved = GitHubApiClient.applyChecksums(
+                release, "b".repeat(64) + "  setup.exe\n");
+
+        assertEquals("sha256:" + "a".repeat(64),
+                resolved.assets().get(0).digest());
+    }
+
+    @Test
+    @DisplayName("a malformed or empty checksum manifest is ignored")
+    void parseChecksumManifest_ignoresMalformedLines() {
+        assertTrue(GitHubApiClient.parseChecksumManifest(null).isEmpty());
+        assertTrue(GitHubApiClient.parseChecksumManifest("").isEmpty());
+        assertTrue(GitHubApiClient.parseChecksumManifest(
+                "not a checksum\n" + "a".repeat(63) + "  setup.exe\n").isEmpty());
+    }
 }

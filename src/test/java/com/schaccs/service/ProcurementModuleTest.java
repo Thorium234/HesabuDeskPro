@@ -1,5 +1,6 @@
 package com.schaccs.service;
 
+import com.schaccs.AuthenticatedTestSession;
 import com.schaccs.accounting.AccountingEngine;
 import com.schaccs.config.AppConfig;
 import com.schaccs.config.CurrencyConfig;
@@ -26,6 +27,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class ProcurementModuleTest {
 
+    private AuthenticatedTestSession session;
+
     private ProcurementStore store;
     private SupplierService supplierService;
     private ProcurementService procurementService;
@@ -37,6 +40,7 @@ class ProcurementModuleTest {
 
     @BeforeEach
     void setUp() {
+        session = AuthenticatedTestSession.as("Test Bursar", UserRole.BURSAR);
         PersistenceService.getInstance().clearAll();
         store = ProcurementStore.getInstance();
         audit = new AuditService();
@@ -54,6 +58,7 @@ class ProcurementModuleTest {
 
     @AfterEach
     void tearDown() {
+        if (session != null) { session.close(); }
         PersistenceService.getInstance().clearAll();
     }
 

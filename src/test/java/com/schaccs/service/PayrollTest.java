@@ -1,6 +1,8 @@
 package com.schaccs.service;
 
+import com.schaccs.AuthenticatedTestSession;
 import com.schaccs.config.CurrencyConfig;
+import com.schaccs.enums.UserRole;
 import com.schaccs.model.payroll.Employee;
 import com.schaccs.model.payroll.PayrollItem;
 import com.schaccs.model.payroll.PayrollRun;
@@ -24,16 +26,20 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class PayrollTest {
 
+    private AuthenticatedTestSession session;
+
     private PayrollService service;
 
     @BeforeEach
     void setUp() {
+        session = AuthenticatedTestSession.as("Test Bursar", UserRole.BURSAR);
         PersistenceService.getInstance().clearAll();
         service = new PayrollService();
     }
 
     @AfterEach
     void tearDown() {
+        if (session != null) { session.close(); }
         PersistenceService.getInstance().clearAll();
     }
 

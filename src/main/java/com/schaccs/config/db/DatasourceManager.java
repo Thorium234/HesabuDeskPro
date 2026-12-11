@@ -71,7 +71,11 @@ public final class DatasourceManager {
         throw new SQLException("Remote datasource not configured or closed.");
     }
 
+    @Deprecated(forRemoval = true)
     public Connection getActiveConnection() throws SQLException {
+        // Deprecated compatibility shim. Callers should choose the local
+        // Database or getRemoteConnection() explicitly; silently falling back
+        // can split writes between local and remote stores.
         if (online && remoteDataSource != null) {
             try {
                 return remoteDataSource.getConnection();

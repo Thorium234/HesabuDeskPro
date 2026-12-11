@@ -85,6 +85,7 @@ public class BankReconciliationService {
 
     public BankReconciliation createReconciliation(AccountType accountType, LocalDate statementDate,
                                                    BigDecimal statementBalance, String notes) {
+        com.schaccs.util.RoleGuard.requireFinanceAdmin();
         ensureMonthOpenAllowed(accountType, statementDate);
         BankReconciliation rec = new BankReconciliation();
         rec.setStatementDate(statementDate);
@@ -100,6 +101,7 @@ public class BankReconciliationService {
     }
 
     public void addItem(BankReconciliation rec, BankReconciliation.ReconciliationItem item) {
+        com.schaccs.util.RoleGuard.requireFinanceAdmin();
         ensureNotLocked(rec);
         rec.addItem(item);
         rec.calculate();
@@ -183,6 +185,7 @@ public class BankReconciliationService {
      */
     public int autoMatchFromStatement(BankReconciliation rec, AccountType accountType,
                                       List<BankStatementEntry> statements) {
+        com.schaccs.util.RoleGuard.requireFinanceAdmin();
         if (isLocked(rec)) {
             throw new IllegalStateException("Cannot auto-match: reconciliation is locked (RECONCILED).");
         }
@@ -237,6 +240,7 @@ public class BankReconciliationService {
 
     public void pairItemToStatement(BankReconciliation rec, String itemId, BankStatementEntry statement,
                                     String clearingDate) {
+        com.schaccs.util.RoleGuard.requireFinanceAdmin();
         BankReconciliation.ReconciliationItem item = rec.getItems().stream()
                 .filter(i -> i.getId().equals(itemId))
                 .findFirst()
@@ -254,6 +258,7 @@ public class BankReconciliationService {
      */
     public void markItemCleared(BankReconciliation rec, BankReconciliation.ReconciliationItem item,
                                 LocalDate clearingDate, String matchedRef, String statementId, String clearedBy) {
+        com.schaccs.util.RoleGuard.requireFinanceAdmin();
         ensureNotLocked(rec);
         if (clearingDate != null && item.getPostedDate() != null
                 && clearingDate.isBefore(item.getPostedDate())) {
@@ -274,6 +279,7 @@ public class BankReconciliationService {
      */
     public ReceiptService.Result generateReceiptFromStatement(Student student, BigDecimal amount,
                                                               LocalDate date, String reference, String notes) {
+        com.schaccs.util.RoleGuard.requireFinanceAdmin();
         return new ReceiptService().receivePayment(student, amount, PaymentMode.BANK_SLIP,
                 reference, date, notes);
     }
@@ -284,6 +290,7 @@ public class BankReconciliationService {
      */
     public void postBankCharges(AccountType bankAccount, LocalDate date, String reference,
                                 String narration, BigDecimal amount) {
+        com.schaccs.util.RoleGuard.requireFinanceAdmin();
         if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalArgumentException("Bank charge amount must be positive");
         }
@@ -311,6 +318,7 @@ public class BankReconciliationService {
      */
     public String sweepMpesaClearing(AccountType bankAccount, LocalDate date, String reference,
                                      BigDecimal amount, String narration) {
+        com.schaccs.util.RoleGuard.requireFinanceAdmin();
         if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalArgumentException("M-Pesa sweep amount must be positive");
         }
@@ -366,6 +374,7 @@ public class BankReconciliationService {
     }
 
     public void finalizeReconciliation(BankReconciliation rec) {
+        com.schaccs.util.RoleGuard.requireFinanceAdmin();
         rec.calculate();
         if (rec.getDifference() != null && rec.getDifference().compareTo(BigDecimal.ZERO) != 0) {
             throw new IllegalStateException("Cannot finalize reconciliation: difference must be zero (current: "

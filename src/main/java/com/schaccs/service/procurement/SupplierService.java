@@ -25,6 +25,7 @@ public class SupplierService {
     }
 
     public List<String> addSupplier(Supplier supplier) {
+        com.schaccs.util.RoleGuard.requireDataEntry();
         List<String> errors = new ArrayList<>();
         if (supplier.getBusinessName() == null || supplier.getBusinessName().isBlank()) {
             errors.add("Business name is required.");
@@ -57,6 +58,7 @@ public class SupplierService {
     }
 
     public List<String> updateSupplier(Supplier supplier) {
+        com.schaccs.util.RoleGuard.requireDataEntry();
         List<String> errors = new ArrayList<>();
         if (supplier.getBusinessName() == null || supplier.getBusinessName().isBlank()) {
             errors.add("Business name is required.");
@@ -92,6 +94,7 @@ public class SupplierService {
     }
 
     public boolean deactivateSupplier(Supplier supplier) {
+        com.schaccs.util.RoleGuard.requireDataEntry();
         Optional<Supplier> opt = store.findSupplierById(supplier.getId());
         if (opt.isEmpty()) return false;
         Supplier s = opt.get();
@@ -103,6 +106,7 @@ public class SupplierService {
     }
 
     public boolean activateSupplier(Supplier supplier) {
+        com.schaccs.util.RoleGuard.requireDataEntry();
         Optional<Supplier> opt = store.findSupplierById(supplier.getId());
         if (opt.isEmpty()) return false;
         Supplier s = opt.get();
@@ -114,6 +118,7 @@ public class SupplierService {
     }
 
     public boolean blacklistSupplier(Supplier supplier, String reason) {
+        com.schaccs.util.RoleGuard.requireFinanceAdmin();
         Optional<Supplier> opt = store.findSupplierById(supplier.getId());
         if (opt.isEmpty()) return false;
         Supplier s = opt.get();
@@ -126,6 +131,7 @@ public class SupplierService {
     }
 
     public boolean removeBlacklist(Supplier supplier) {
+        com.schaccs.util.RoleGuard.requireFinanceAdmin();
         Optional<Supplier> opt = store.findSupplierById(supplier.getId());
         if (opt.isEmpty()) return false;
         Supplier s = opt.get();
@@ -158,6 +164,7 @@ public class SupplierService {
     }
 
     public boolean deleteSupplier(Supplier supplier) {
+        com.schaccs.util.RoleGuard.requireFinanceAdmin();
         Optional<Supplier> opt = store.findSupplierById(supplier.getId());
         if (opt.isEmpty()) return false;
         Supplier s = opt.get();

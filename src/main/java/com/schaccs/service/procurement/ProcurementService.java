@@ -29,6 +29,7 @@ public class ProcurementService {
     }
 
     public List<String> createRequest(ProcurementRequest request) {
+        com.schaccs.util.RoleGuard.requireDataEntry();
         List<String> errors = new ArrayList<>();
         if (request.getItemDescription() == null || request.getItemDescription().isBlank()) {
             errors.add("Item description is required.");
@@ -58,6 +59,7 @@ public class ProcurementService {
     }
 
     public List<String> submitRequest(ProcurementRequest request) {
+        com.schaccs.util.RoleGuard.requireDataEntry();
         List<String> errors = new ArrayList<>();
         if (request == null) {
             errors.add("Select a procurement request.");
@@ -82,6 +84,7 @@ public class ProcurementService {
 
     public List<String> approveRequest(ProcurementRequest request, String approverName,
                                        String role, String comments) {
+        com.schaccs.util.RoleGuard.requireFinanceAdmin();
         List<String> errors = new ArrayList<>();
         if (request == null) {
             errors.add("Select a procurement request.");
@@ -105,6 +108,7 @@ public class ProcurementService {
 
     public List<String> rejectRequest(ProcurementRequest request, String approverName,
                                       String role, String comments) {
+        com.schaccs.util.RoleGuard.requireFinanceAdmin();
         List<String> errors = new ArrayList<>();
         if (request == null) {
             errors.add("Select a procurement request.");
@@ -128,6 +132,7 @@ public class ProcurementService {
 
     public List<String> returnRequest(ProcurementRequest request, String approverName,
                                       String role, String comments) {
+        com.schaccs.util.RoleGuard.requireFinanceAdmin();
         List<String> errors = new ArrayList<>();
         if (request == null) {
             errors.add("Select a procurement request.");
@@ -150,6 +155,7 @@ public class ProcurementService {
     }
 
     public void markTenderCreated(ProcurementRequest request, String tenderId) {
+        com.schaccs.util.RoleGuard.requireFinanceAdmin();
         if (request == null) {
             return;
         }
