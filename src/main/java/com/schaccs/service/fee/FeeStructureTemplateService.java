@@ -31,6 +31,7 @@ public class FeeStructureTemplateService {
     }
 
     public void saveAsTemplate(FeeStructure structure) {
+        com.schaccs.util.RoleGuard.requireDataEntry();
         FeeStructureTemplate template = new FeeStructureTemplate(structure.getName());
         for (FeeStructureItem item : structure.getItems()) {
             for (AcademicTerm term : AcademicTerm.values()) {
@@ -50,6 +51,7 @@ public class FeeStructureTemplateService {
     }
 
     public void deleteTemplate(FeeStructureTemplate template) {
+        com.schaccs.util.RoleGuard.requireDataEntry();
         store.removeTemplate(template);
         PersistenceService.getInstance().saveAll();
     }

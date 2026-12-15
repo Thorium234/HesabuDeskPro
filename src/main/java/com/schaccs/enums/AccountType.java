@@ -125,6 +125,8 @@ public enum AccountType {
     // =====================================================================
     RETAINED_EARNINGS("Retained Earnings", "RE", NormalBalance.CREDIT,
             StatementCategory.BALANCE_SHEET, null),
+    OPENING_BALANCE_EQUITY("Opening Balance Equity", "OBE", NormalBalance.CREDIT,
+            StatementCategory.BALANCE_SHEET, null),
 
     // =====================================================================
     // PAYROLL LIABILITIES (Credit Normal, Balance Sheet)

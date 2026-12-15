@@ -111,6 +111,7 @@ public class FeeStructureImportDialog extends Stage {
     }
 
     private void doImport() {
+        com.schaccs.util.RoleGuard.requireDataEntry();
         String name = nameField.getText().trim();
         if (name.isBlank()) {
             name = "Imported Fee Structure";
@@ -128,15 +129,31 @@ public class FeeStructureImportDialog extends Stage {
             java.util.List<Map<String, String>> rows = importService.parseFile(file);
             FeeStructureImportService.ImportResult result =
                     importService.parseItems(rows, boardingBox.getValue());
-            FeeStructure fs = new FeeStructure(year, formClass, boardingBox.getValue(), name);
-            for (FeeStructureItem item : result.items()) {
-                fs.addItem(item);
+            if (result.items().isEmpty()) {
+                warningsArea.setText(String.join("\n", result.warnings()));
+                summaryLabel.setText("No valid fee-structure items were found; the existing structure was not changed.");
+                return;
             }
+            if (!result.warnings().isEmpty()) {
+                warningsArea.setText(String.join("\n", result.warnings()));
+                boolean proceed = com.schaccs.util.AlertUtil.confirm("Import with warnings",
+                        "Some rows were skipped or duplicated:\n\n"
+                                + String.join("\n", result.warnings())
+                                + "\n\nReplace the existing structure for " + year + " / " + formClass
+                                + " / " + boardingBox.getValue().getDisplayName() + "?");
+                if (!proceed) {
+                    return;
+                }
+            }
+            FeeStructure fs = importService.buildStructureForReplace(
+                    name, year, formClass, boardingBox.getValue(), result);
             store.replaceStructure(fs);
             PersistenceService.getInstance().saveAll();
             close();
         } catch (IOException ex) {
             summaryLabel.setText("Could not read file: " + ex.getMessage());
+        } catch (IllegalArgumentException ex) {
+            summaryLabel.setText(ex.getMessage());
         }
     }
 }

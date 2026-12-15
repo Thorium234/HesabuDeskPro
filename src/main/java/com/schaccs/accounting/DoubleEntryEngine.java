@@ -124,6 +124,37 @@ public class DoubleEntryEngine {
     }
 
     /**
+     * Opening balance brought in from an imported fee balance: Debit Accounts
+     * Receivable (or credit it when the imported balance is a credit/advance)
+     * and balance against Opening Balance Equity. Dates are always the import
+     * year's date supplied by the caller.
+     */
+    public void postOpeningBalance(String reference, String narration, BigDecimal amount,
+                                   String voteheadCode, String studentId, String createdBy,
+                                   java.time.LocalDate date) {
+        if (amount == null || amount.compareTo(BigDecimal.ZERO) == 0) {
+            return;
+        }
+        JournalEntry journal = new JournalEntry();
+        journal.setDate(date);
+        journal.setReference(reference);
+        journal.setNarration(narration);
+        if (amount.compareTo(BigDecimal.ZERO) > 0) {
+            journal.addLine(AccountType.ACCOUNTS_RECEIVABLE, voteheadCode, amount, CurrencyConfig.zero(),
+                    "Opening receivable — " + narration);
+            journal.addLine(AccountType.OPENING_BALANCE_EQUITY, "OBE", CurrencyConfig.zero(), amount,
+                    "Opening balance equity — " + narration);
+        } else {
+            BigDecimal credit = amount.abs();
+            journal.addLine(AccountType.OPENING_BALANCE_EQUITY, "OBE", credit, CurrencyConfig.zero(),
+                    "Opening balance equity — " + narration);
+            journal.addLine(AccountType.ACCOUNTS_RECEIVABLE, voteheadCode, CurrencyConfig.zero(), credit,
+                    "Opening credit balance — " + narration);
+        }
+        postJournal(journal, createdBy, studentId, null, null, TransactionType.OPENING_BALANCE);
+    }
+
+    /**
      * Resolves the correct bank account for an income source based on its
      * restricted group and specific account type. Returns CASH_AT_BANK for
      * unrestricted accounts.

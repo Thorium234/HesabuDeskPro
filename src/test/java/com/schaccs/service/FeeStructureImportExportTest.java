@@ -1,5 +1,6 @@
 package com.schaccs.service;
 
+import com.schaccs.AuthenticatedTestSession;
 import com.schaccs.config.AppConfig;
 import com.schaccs.config.CurrencyConfig;
 import com.schaccs.enums.AcademicTerm;
@@ -32,9 +33,11 @@ import static org.junit.jupiter.api.Assertions.*;
 class FeeStructureImportExportTest {
 
     private FeeStructureStore store;
+    private AuthenticatedTestSession session;
 
     @BeforeEach
     void setUp() {
+        session = AuthenticatedTestSession.as("Test Bursar", com.schaccs.enums.UserRole.BURSAR);
         PersistenceService.getInstance().clearAll();
         store = FeeStructureStore.getInstance();
         store.addVotehead(new Votehead("BOARD", "Boarding", AccountType.SCHOOL_FUND, 1));
@@ -44,6 +47,7 @@ class FeeStructureImportExportTest {
     @AfterEach
     void tearDown() {
         PersistenceService.getInstance().clearAll();
+        if (session != null) { session.close(); }
     }
 
     private FeeStructure sampleStructure() {

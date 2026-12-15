@@ -34,18 +34,19 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * Fees-balance import with the Clean Data split: every row without a blocking
- * mistake is committed immediately when the dialog opens; rows that carry a
- * mistake (missing name or admission number, class not inferred, duplicate
- * admission number in file) are held in the Clean Data table. A held row is
- * committed automatically the moment its mistakes are cleared - either by
- * editing the details inline, or by unchecking it to skip it.
+ * Fees-balance import review: nothing is committed until the user clicks
+ * Confirm & Import. Rows are shown with their derived workbook year and table
+ * provenance; sheets with more than one side-by-side table require choosing a
+ * table before their rows can be imported. Rows that carry a blocking mistake
+ * stay in the Clean Data table with the reason shown.
  */
 public class FeesBalanceImportReviewDialog extends Dialog<ButtonType> {
 
@@ -64,6 +65,11 @@ public class FeesBalanceImportReviewDialog extends Dialog<ButtonType> {
     private final TableView<FeesBalanceRow> table = new TableView<>();
     private final Label summaryLabel = new Label();
     private final Set<String> committedAdmissionNumbers = new HashSet<>();
+    private final List<FeesBalanceRow> allRows = new ArrayList<>();
+    private final Map<String, Integer> chosenTableBySheet = new LinkedHashMap<>();
+    private final Set<FeesBalanceRow> listenedRows = new HashSet<>();
+    private final VBox tableSelectorPanel = new VBox(4);
+    private boolean confirmed;
 
     // Batch context: year first, then the class (Form/Grade) and stream.
     private final Spinner<Integer> contextYear =
@@ -87,27 +93,22 @@ public class FeesBalanceImportReviewDialog extends Dialog<ButtonType> {
         this.importService = importService;
         this.importContext = importContext;
 
-        setTitle("Import Fees Balance - Clean Data");
+        setTitle("Import Fees Balance - Review");
         initModality(Modality.APPLICATION_MODAL);
         getDialogPane().getButtonTypes().addAll(CLOSE_TYPE);
 
-        List<FeesBalanceRow> held = new ArrayList<>();
-        List<FeesBalanceRow> autoRows = new ArrayList<>();
-        for (FeesBalanceRow row : rows) {
-            if (isAutoImportable(row)) {
-                autoRows.add(row);
-            } else {
-                held.add(row);
+        allRows.addAll(rows);
+        for (FeesBalanceRow row : allRows) {
+            if (row.getSheetTableCount() > 1) {
+                row.setTableSelected(false);
             }
+            attachIncludeListener(row);
         }
-        importNow(autoRows, held);
-        cleanData.setAll(held);
-        for (FeesBalanceRow row : cleanData) {
-            row.includeProperty().addListener((obs, oldValue, newValue) -> importCleanedRows());
-        }
+        cleanData.setAll(allRows);
 
         buildTable();
         buildBatchContextPanel();
+        buildTableSelectorPanel();
         if (importContext != null) {
             contextYear.getValueFactory().setValue(importContext.year());
             String label = importContext.defaultClassLabel();
@@ -130,17 +131,21 @@ public class FeesBalanceImportReviewDialog extends Dialog<ButtonType> {
         summaryLabel.getStyleClass().add("muted");
         summaryLabel.setWrapText(true);
         summaryLabel.setMaxWidth(Double.MAX_VALUE);
-        Label hint = new Label("Clean Data: the rows below carry mistakes and were held back. "
-                + "Fix the details inline (or uncheck a row to skip it) - a row imports automatically the moment its "
-                + "mistakes are cleared. Informational notes (credit balance, penalty, totals mismatch) do not block import.");
+        Label hint = new Label("Nothing is imported until you click Confirm & Import. "
+                + "Each sheet is booked into its own derived workbook year (the Year column). "
+                + "Fix any held rows inline (or uncheck a row to skip it); informational notes "
+                + "(credit balance, penalty, totals mismatch) do not block import.");
         hint.getStyleClass().add("muted");
         hint.setWrapText(true);
 
+        Button confirmBtn = new Button("Confirm & Import");
+        confirmBtn.getStyleClass().add("primary");
+        confirmBtn.setOnAction(e -> confirmImport());
         HBox.setHgrow(summaryLabel, Priority.ALWAYS);
-        HBox toolbar = new HBox(10, summaryLabel);
+        HBox toolbar = new HBox(10, summaryLabel, confirmBtn);
         toolbar.setAlignment(Pos.CENTER_LEFT);
 
-        VBox content = new VBox(10, buildBatchContextPanel(), toolbar, table, hint);
+        VBox content = new VBox(10, buildBatchContextPanel(), buildTableSelectorPanel(), toolbar, table, hint);
         content.setPadding(new Insets(8));
         getDialogPane().setContent(content);
         getDialogPane().setPrefSize(1560, 680);
@@ -236,13 +241,93 @@ public class FeesBalanceImportReviewDialog extends Dialog<ButtonType> {
             return;
         }
 
-        int before = imported;
         afterEdit();
         updateHeader();
         contextStatusLabel.setText((classLabel == null ? "Stream " + stream : classLabel)
-                + " applied to " + changed + " row(s)"
-                + (imported > before ? " - " + (imported - before) + " row(s) imported." :
-                cleanData.isEmpty() ? "." : " - remaining rows still need attention."));
+                + " applied to " + changed + " row(s). Click Confirm & Import to apply.");
+    }
+
+    private VBox buildTableSelectorPanel() {
+        tableSelectorPanel.getChildren().clear();
+        tableSelectorPanel.getStyleClass().add("card");
+        tableSelectorPanel.setPadding(new Insets(8));
+        Set<String> multiSheets = new java.util.LinkedHashSet<>();
+        for (FeesBalanceRow row : allRows) {
+            if (row.getSheetTableCount() > 1) {
+                multiSheets.add(row.getSheetName());
+            }
+        }
+        if (multiSheets.isEmpty()) {
+            tableSelectorPanel.setVisible(false);
+            tableSelectorPanel.setManaged(false);
+            return tableSelectorPanel;
+        }
+        Label title = new Label("Sheets with multiple side-by-side tables - choose which table to import:");
+        tableSelectorPanel.getChildren().add(title);
+        for (String sheet : multiSheets) {
+            List<FeesBalanceRow> sheetRows = allRows.stream()
+                    .filter(r -> sheet != null && sheet.equals(r.getSheetName()))
+                    .toList();
+            int count = sheetRows.stream().mapToInt(FeesBalanceRow::getSheetTableCount).max().orElse(1);
+            ComboBox<String> combo = new ComboBox<>();
+            List<String> labels = new ArrayList<>();
+            for (int ti = 1; ti <= count; ti++) {
+                int idx = ti;
+                String label = sheetRows.stream().filter(r -> r.getTableIndex() == idx)
+                        .map(FeesBalanceRow::getTableLabel).filter(l -> l != null && !l.isBlank())
+                        .findFirst().orElse("Table " + ti);
+                labels.add("Table " + ti + ": " + label);
+            }
+            combo.getItems().setAll(labels);
+            combo.setPromptText("Select the table for " + sheet + " (required)");
+            combo.setPrefWidth(520);
+            combo.setOnAction(e -> {
+                int idx = combo.getSelectionModel().getSelectedIndex() + 1;
+                if (idx > 0) {
+                    selectTable(sheet, idx);
+                }
+            });
+            HBox row = new HBox(8, new Label(sheet), combo);
+            row.setAlignment(Pos.CENTER_LEFT);
+            tableSelectorPanel.getChildren().add(row);
+        }
+        return tableSelectorPanel;
+    }
+
+    private void selectTable(String sheet, int tableIndex) {
+        chosenTableBySheet.put(sheet, tableIndex);
+        for (FeesBalanceRow row : allRows) {
+            if (sheet != null && sheet.equals(row.getSheetName()) && row.getSheetTableCount() > 1) {
+                boolean chosen = row.getTableIndex() == tableIndex;
+                row.setTableSelected(chosen);
+                row.setInclude(chosen);
+            }
+        }
+        List<FeesBalanceRow> visible = new ArrayList<>();
+        for (FeesBalanceRow row : allRows) {
+            Integer chosen = chosenTableBySheet.get(row.getSheetName());
+            if (row.getSheetTableCount() > 1 && chosen != null && row.getTableIndex() != chosen) {
+                continue;
+            }
+            visible.add(row);
+        }
+        cleanData.setAll(visible);
+        for (FeesBalanceRow row : cleanData) {
+            attachIncludeListener(row);
+        }
+        revalidateCleanData();
+        updateHeader();
+        updateSummary();
+        table.refresh();
+    }
+
+    private void attachIncludeListener(FeesBalanceRow row) {
+        if (listenedRows.add(row)) {
+            row.includeProperty().addListener((obs, oldValue, newValue) -> {
+                revalidateCleanData();
+                updateSummary();
+            });
+        }
     }
 
     private void buildTable() {
@@ -257,6 +342,18 @@ public class FeesBalanceImportReviewDialog extends Dialog<ButtonType> {
         TableColumn<FeesBalanceRow, String> sheet = new TableColumn<>("Sheet");
         sheet.setCellValueFactory(c -> c.getValue().sheetNameProperty());
         sheet.setPrefWidth(90);
+
+        TableColumn<FeesBalanceRow, String> yearCol = new TableColumn<>("Year");
+        yearCol.setCellValueFactory(c -> new SimpleStringProperty(
+                c.getValue().getSheetYear() == null ? "" : String.valueOf(c.getValue().getSheetYear())));
+        yearCol.setPrefWidth(55);
+
+        TableColumn<FeesBalanceRow, String> tableCol = new TableColumn<>("Table");
+        tableCol.setCellValueFactory(c -> new SimpleStringProperty(
+                c.getValue().getSheetTableCount() > 1
+                        ? "Table " + c.getValue().getTableIndex() + "/" + c.getValue().getSheetTableCount()
+                        : ""));
+        tableCol.setPrefWidth(70);
 
         TableColumn<FeesBalanceRow, String> rowNo = new TableColumn<>("Row");
         rowNo.setCellValueFactory(c -> new SimpleStringProperty(
@@ -346,7 +443,7 @@ public class FeesBalanceImportReviewDialog extends Dialog<ButtonType> {
         notes.setPrefWidth(360);
 
         @SuppressWarnings("unchecked")
-        var columns = new TableColumn[]{include, sheet, rowNo, adm, name, form, stream, boarding,
+        var columns = new TableColumn[]{include, sheet, yearCol, tableCol, rowNo, adm, name, form, stream, boarding,
                 cfees, arrears, penalty, balance, status, notes};
         table.getColumns().addAll(columns);
         table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
@@ -367,7 +464,8 @@ public class FeesBalanceImportReviewDialog extends Dialog<ButtonType> {
 
     private void afterEdit() {
         revalidateCleanData();
-        importCleanedRows();
+        updateSummary();
+        table.refresh();
     }
 
     /**
@@ -395,8 +493,8 @@ public class FeesBalanceImportReviewDialog extends Dialog<ButtonType> {
         }
         importService.scrutinize(cleanData);
         for (FeesBalanceRow row : cleanData) {
-            String adm = normalizeAdm(row.getAdmissionNumber());
-            if (!adm.isEmpty() && committedAdmissionNumbers.contains(adm)
+            String key = commitKey(row);
+            if (!key.isEmpty() && committedAdmissionNumbers.contains(key)
                     && !row.getWarnings().contains(ALREADY_IMPORTED)) {
                 row.getWarnings().add(ALREADY_IMPORTED);
             }
@@ -404,15 +502,14 @@ public class FeesBalanceImportReviewDialog extends Dialog<ButtonType> {
     }
 
     /**
-     * Commit every held row that became importable (mistakes cleared, still
-     * ticked) immediately, and drop it from the Clean Data table. Rows that
-     * still fail to apply stay held with the failure reason shown.
+     * Explicit user confirmation: commit every included, clean row now. Nothing
+     * is imported before this method runs.
      */
-    private void importCleanedRows() {
+    private void confirmImport() {
         List<FeesBalanceRow> ready = new ArrayList<>();
         for (FeesBalanceRow row : cleanData) {
-            String adm = normalizeAdm(row.getAdmissionNumber());
-            if (isAutoImportable(row) && !committedAdmissionNumbers.contains(adm)) {
+            String key = commitKey(row);
+            if (isAutoImportable(row) && !committedAdmissionNumbers.contains(key)) {
                 ready.add(row);
             }
         }
@@ -421,10 +518,27 @@ public class FeesBalanceImportReviewDialog extends Dialog<ButtonType> {
             table.refresh();
             return;
         }
+        confirmed = true;
         importNow(ready, cleanData);
         revalidateCleanData();
+        updateHeader();
         updateSummary();
         table.refresh();
+    }
+
+    private String commitKey(FeesBalanceRow row) {
+        String adm = normalizeAdm(row.getAdmissionNumber());
+        if (adm.isEmpty()) {
+            return "";
+        }
+        return adm + "|" + effectiveYear(row);
+    }
+
+    private int effectiveYear(FeesBalanceRow row) {
+        if (row.getSheetYear() != null) {
+            return row.getSheetYear();
+        }
+        return importContext != null ? importContext.year() : LocalDate.now().getYear();
     }
 
     /**
@@ -459,26 +573,47 @@ public class FeesBalanceImportReviewDialog extends Dialog<ButtonType> {
                     }
                 }
             } else {
-                committedAdmissionNumbers.add(normalizeAdm(row.getAdmissionNumber()));
+                committedAdmissionNumbers.add(commitKey(row));
                 held.remove(row);
+                allRows.remove(row);
             }
         }
     }
 
     private void updateHeader() {
         String yearInfo = importContext != null
-                ? " (year " + importContext.year() + ", batch " + importContext.batchId() + ")"
+                ? " (fallback year " + importContext.year() + ", batch " + importContext.batchId() + ")"
                 : "";
+        Map<Integer, Integer> byYear = new java.util.TreeMap<>();
+        for (FeesBalanceRow row : allRows) {
+            if ("Skipped".equals(row.getMatchStatus())) {
+                continue;
+            }
+            byYear.merge(effectiveYear(row), 1, Integer::sum);
+        }
+        StringBuilder years = new StringBuilder();
+        for (Map.Entry<Integer, Integer> e : byYear.entrySet()) {
+            if (years.length() > 0) years.append(", ");
+            years.append(e.getKey()).append(": ").append(e.getValue());
+        }
+        long multi = allRows.stream().filter(r -> r.getSheetTableCount() > 1)
+                .map(FeesBalanceRow::getSheetName).distinct().count();
         setHeaderText("Fees balance import" + yearInfo + ": " + cleanData.size()
-                + " row(s) need cleaning"
-                + (imported > 0 ? " (" + imported + " valid row(s) were committed immediately)" : "")
-                + ". Fix the details below and each row imports automatically when its mistakes are cleared.");
+                + " row(s) staged"
+                + (imported > 0 ? " (" + imported + " already imported)" : "")
+                + ". Rows by year: " + (years.length() == 0 ? "none" : years)
+                + (multi > 0 ? ". " + multi + " sheet(s) have multiple tables - choose a table." : "")
+                + " Nothing is imported until you click Confirm & Import.");
     }
 
     private void updateSummary() {
+        long ready = cleanData.stream().filter(r -> isAutoImportable(r)
+                && !committedAdmissionNumbers.contains(commitKey(r))).count();
         summaryLabel.setText("Imported: " + imported
-                + "   |   Clean Data: " + cleanData.size()
-                + (cleanData.isEmpty() ? "   |   All rows imported." : "   |   Fix a row (or uncheck to skip) and it imports automatically."));
+                + "   |   Staged: " + cleanData.size()
+                + "   |   Ready to import: " + ready
+                + (cleanData.isEmpty() ? "   |   All rows processed."
+                : "   |   Fix any held rows, then click Confirm & Import."));
         summaryLabel.setAlignment(Pos.CENTER_LEFT);
     }
 
@@ -499,6 +634,11 @@ public class FeesBalanceImportReviewDialog extends Dialog<ButtonType> {
         } catch (NumberFormatException e) {
             return null;
         }
+    }
+
+    /** True once the user clicked Confirm & Import at least once. */
+    public boolean wasConfirmed() {
+        return confirmed;
     }
 
     public int getImportedCount() {

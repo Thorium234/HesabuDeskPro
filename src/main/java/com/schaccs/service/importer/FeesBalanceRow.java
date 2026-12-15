@@ -38,6 +38,11 @@ public class FeesBalanceRow {
     private int rowNumber;
     private String matchStatus = "New";
     private boolean hasBreakdown;
+    private Integer sheetYear;
+    private int tableIndex = 1;
+    private int sheetTableCount = 1;
+    private String tableLabel = "";
+    private boolean tableSelected = true;
     private final List<String> warnings = new ArrayList<>();
 
     public FeesBalanceRow(String sheetName, int rowNumber) {
@@ -198,6 +203,47 @@ public class FeesBalanceRow {
         return warnings;
     }
 
+    /** Year derived from the sheet name/title, or null when the sheet carries no year. */
+    public Integer getSheetYear() {
+        return sheetYear;
+    }
+
+    public void setSheetYear(Integer sheetYear) {
+        this.sheetYear = sheetYear;
+    }
+
+    public int getTableIndex() {
+        return tableIndex;
+    }
+
+    public void setTableIndex(int tableIndex) {
+        this.tableIndex = tableIndex;
+    }
+
+    public int getSheetTableCount() {
+        return sheetTableCount;
+    }
+
+    public void setSheetTableCount(int sheetTableCount) {
+        this.sheetTableCount = sheetTableCount;
+    }
+
+    public String getTableLabel() {
+        return tableLabel == null ? "" : tableLabel;
+    }
+
+    public void setTableLabel(String tableLabel) {
+        this.tableLabel = tableLabel == null ? "" : tableLabel;
+    }
+
+    public boolean isTableSelected() {
+        return tableSelected;
+    }
+
+    public void setTableSelected(boolean tableSelected) {
+        this.tableSelected = tableSelected;
+    }
+
     public boolean isHasBreakdown() {
         return hasBreakdown;
     }
@@ -222,7 +268,9 @@ public class FeesBalanceRow {
             if (warning.startsWith("No name")
                     || warning.startsWith("No admission number")
                     || warning.startsWith("Class not inferred")
-                    || warning.contains("Duplicate admission number in file")) {
+                    || warning.startsWith("Ambiguous name match")
+                    || warning.startsWith("Multiple tables on sheet")
+                    || warning.contains("Duplicate admission number in sheet")) {
                 return true;
             }
         }
@@ -249,6 +297,11 @@ public class FeesBalanceRow {
         fields.put("include", String.valueOf(isInclude()));
         fields.put("matchStatus", getMatchStatus());
         fields.put("hasBreakdown", String.valueOf(isHasBreakdown()));
+        fields.put("sheetYear", sheetYear == null ? "" : String.valueOf(sheetYear));
+        fields.put("tableIndex", String.valueOf(tableIndex));
+        fields.put("sheetTableCount", String.valueOf(sheetTableCount));
+        fields.put("tableLabel", getTableLabel());
+        fields.put("tableSelected", String.valueOf(tableSelected));
         return fields;
     }
 
@@ -276,6 +329,21 @@ public class FeesBalanceRow {
         row.setInclude(!"false".equalsIgnoreCase(fields.get("include")));
         row.setMatchStatus(value(fields, "matchStatus", "New"));
         row.setHasBreakdown(Boolean.parseBoolean(fields.get("hasBreakdown")));
+        String yearRaw = fields.get("sheetYear");
+        if (yearRaw != null && !yearRaw.isBlank()) {
+            try {
+                row.setSheetYear(Integer.parseInt(yearRaw.trim()));
+            } catch (NumberFormatException ignored) {
+                // Old Clean Data rows had no sheet year; fall back to the import context.
+            }
+        }
+        row.setTableIndex(parseInt(fields.get("tableIndex")) == 0 ? 1 : parseInt(fields.get("tableIndex")));
+        int tableCount = parseInt(fields.get("sheetTableCount"));
+        row.setSheetTableCount(tableCount == 0 ? 1 : tableCount);
+        row.setTableLabel(value(fields, "tableLabel"));
+        String selectedRaw = fields.get("tableSelected");
+        row.setTableSelected(selectedRaw == null || selectedRaw.isBlank()
+                || Boolean.parseBoolean(selectedRaw));
         return row;
     }
 

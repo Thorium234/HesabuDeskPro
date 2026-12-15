@@ -3,7 +3,9 @@ package com.schaccs.service.importer;
 import com.schaccs.config.CurrencyConfig;
 import com.schaccs.enums.AcademicTerm;
 import com.schaccs.enums.BoardingStatus;
+import com.schaccs.model.fee.FeeStructure;
 import com.schaccs.model.fee.FeeStructureItem;
+import com.schaccs.util.RoleGuard;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.DataFormatter;
 import org.apache.poi.ss.usermodel.Row;
@@ -235,6 +237,26 @@ public class FeeStructureImportService {
             }
         }
         return "";
+    }
+
+    /**
+     * Builds the structure that will replace an existing one. Refuses an empty
+     * or invalid import so a bad file can never wipe a valid structure, and
+     * requires a data-entry role (VIEWER is denied).
+     */
+    public FeeStructure buildStructureForReplace(String name, int year, String formClass,
+                                                 BoardingStatus status, ImportResult result) {
+        RoleGuard.requireDataEntry();
+        if (result == null || result.items() == null || result.items().isEmpty()) {
+            throw new IllegalArgumentException(
+                    "No valid fee-structure items were found in the file; the existing structure was not changed.");
+        }
+        FeeStructure structure = new FeeStructure(year,
+                formClass == null || formClass.isBlank() ? "ALL" : formClass, status, name);
+        for (FeeStructureItem item : result.items()) {
+            structure.addItem(item);
+        }
+        return structure;
     }
 
     public record ImportResult(List<FeeStructureItem> items, List<String> warnings) {

@@ -106,6 +106,7 @@ public class FeeStructureTemplateDialog extends Stage {
     }
 
     private void createFromTemplate() {
+        com.schaccs.util.RoleGuard.requireDataEntry();
         FeeStructureTemplate template = templateList.getSelectionModel().getSelectedItem();
         if (template == null) return;
         int year;
@@ -120,7 +121,7 @@ public class FeeStructureTemplateDialog extends Stage {
 
         FeeStructure fs = templateService.buildStructure(template, year, formClass, status,
                 template.getName() + " " + year);
-        FeeStructureStore.getInstance().addStructure(fs);
+        FeeStructureStore.getInstance().replaceStructure(fs);
         com.schaccs.repository.PersistenceService.getInstance().saveAll();
         close();
     }

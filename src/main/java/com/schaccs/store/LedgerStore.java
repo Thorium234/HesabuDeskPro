@@ -122,7 +122,7 @@ public final class LedgerStore {
      * are preserved.
      */
     public synchronized void rollbackToSnapshot(java.util.Set<String> preservedTransactionIds) {
-        if (preservedTransactionIds == null || preservedTransactionIds.isEmpty()) return;
+        if (preservedTransactionIds == null) return;
         transactions.removeIf(tx -> !preservedTransactionIds.contains(tx.getId()));
         ledgerEntries.removeIf(e -> !preservedTransactionIds.contains(e.getTransactionId()));
         recalculateBalances();

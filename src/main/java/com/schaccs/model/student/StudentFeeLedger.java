@@ -167,6 +167,11 @@ public class StudentFeeLedger {
         paidByVotehead.putAll(snapshot);
     }
 
+    public void restoreChargedByVotehead(Map<String, BigDecimal> snapshot) {
+        chargedByVotehead.clear();
+        chargedByVotehead.putAll(snapshot);
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;

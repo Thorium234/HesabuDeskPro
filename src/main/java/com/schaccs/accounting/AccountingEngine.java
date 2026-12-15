@@ -54,6 +54,13 @@ public class AccountingEngine {
                 CurrencyConfig.money(amount), studentId, user, date);
     }
 
+    public void postOpeningBalanceLine(String ref, String description, BigDecimal amount,
+                                       String voteheadCode, String studentId, LocalDate date) {
+        String user = AppConfig.getInstance().getCurrentUser();
+        doubleEntryEngine.postOpeningBalance(ref, description, CurrencyConfig.money(amount),
+                voteheadCode, studentId, user, date);
+    }
+
     public BigDecimal accountBalance(AccountType type) {
         return ledgerStore.getAccountBalance(type);
     }

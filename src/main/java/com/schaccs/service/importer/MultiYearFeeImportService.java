@@ -119,6 +119,7 @@ public class MultiYearFeeImportService {
      * created structures and any warnings.
      */
     public MultiImportResult parseAndBuild(List<Map<String, String>> rows) {
+        com.schaccs.util.RoleGuard.requireDataEntry();
         List<FeeStructure> structures = new ArrayList<>();
         List<String> warnings = new ArrayList<>();
         Map<String, FeeStructure> structureKeyMap = new HashMap<>();

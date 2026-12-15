@@ -34,6 +34,7 @@ public class FeeStructureExportService {
     }
 
     public void exportStructure(Path path, FeeStructure structure) throws IOException {
+        com.schaccs.util.RoleGuard.requireDataEntry();
         exportService.export(path, sheetName(structure), HEADERS, rowsFor(structure));
     }
 
@@ -42,6 +43,7 @@ public class FeeStructureExportService {
      * a single structure is written as a plain single-sheet export.
      */
     public void exportStructures(Path path, List<FeeStructure> structures) throws IOException {
+        com.schaccs.util.RoleGuard.requireDataEntry();
         if (structures.size() == 1) {
             exportStructure(path, structures.get(0));
             return;
@@ -53,6 +55,7 @@ public class FeeStructureExportService {
     }
 
     public void generateTemplate(Path path) throws IOException {
+        com.schaccs.util.RoleGuard.requireDataEntry();
         exportService.export(path, "Fee Structure Template", HEADERS, List.of(
                 List.of("Term 1", "BOARD", "Boarding", "5000"),
                 List.of("Term 2", "BOARD", "Boarding", "5000"),
@@ -102,6 +105,7 @@ public class FeeStructureExportService {
     }
 
     public void exportMultiYear(Path path, List<FeeStructure> structures) throws IOException {
+        com.schaccs.util.RoleGuard.requireDataEntry();
         List<List<String>> rows = new java.util.ArrayList<>();
         for (FeeStructure s : structures) {
             String category = s.getBoardingStatus() != null

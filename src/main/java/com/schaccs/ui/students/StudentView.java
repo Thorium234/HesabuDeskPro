@@ -835,6 +835,10 @@ public class StudentView extends VBox implements MainLayout.Refreshable {
                             prompt.classLabel(), prompt.stream());
             FeesBalanceImportReviewDialog dialog = new FeesBalanceImportReviewDialog(service, rows, context);
             dialog.showAndWait();
+            if (!dialog.wasConfirmed()) {
+                updateCleanDataButton();
+                return;
+            }
             List<Map<String, String>> heldFields = dialog.getHeldRows().stream()
                     .map(FeesBalanceRow::toFields)
                     .collect(Collectors.toList());
@@ -845,11 +849,11 @@ public class StudentView extends VBox implements MainLayout.Refreshable {
                 int remaining = dialog.getRemainingCount();
                 if (remaining > 0) {
                     AlertUtil.warn("Import partially complete",
-                            "Imported " + dialog.getImportedCount() + " balance(s) for " + year + " automatically. "
+                            "Imported " + dialog.getImportedCount() + " balance(s). "
                                     + remaining + " row(s) still need cleaning and were moved to Clean Data for fixing.");
                 } else {
                     AlertUtil.info("Import complete",
-                            "Imported " + dialog.getImportedCount() + " balance(s) for " + year + ".");
+                            "Imported " + dialog.getImportedCount() + " balance(s).");
                 }
             } else if (!heldFields.isEmpty()) {
                 AlertUtil.warn("Nothing imported",

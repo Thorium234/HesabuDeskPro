@@ -221,6 +221,7 @@ public class FeeStructureDialog extends Stage {
     }
 
     private void createStructure(BoardingStatus status) {
+        com.schaccs.util.RoleGuard.requireDataEntry();
         String name = nameField.getText().trim();
         if (name.isBlank()) {
             name = status == BoardingStatus.BOARDING ? "Boarding Fee Structure" : "Day Fee Structure";
@@ -245,7 +246,7 @@ public class FeeStructureDialog extends Stage {
                 fs.addItem(new FeeStructureItem(row.getCode(), row.getName(), status, t1, t2, t3));
             }
         }
-        store.addStructure(fs);
+        store.replaceStructure(fs);
         PersistenceService.getInstance().saveAll();
         try {
             new com.schaccs.service.audit.AuditService().log("CREATE", "FeeStructure", fs.getId(),
@@ -257,6 +258,7 @@ public class FeeStructureDialog extends Stage {
     }
 
     private void createBoth() {
+        com.schaccs.util.RoleGuard.requireDataEntry();
         String baseName = nameField.getText().trim();
         if (baseName.isBlank()) baseName = "Fee Structure";
 
@@ -284,7 +286,7 @@ public class FeeStructureDialog extends Stage {
                     fs.addItem(new FeeStructureItem(row.getCode(), row.getName(), status, t1, t2, t3));
                 }
             }
-            store.addStructure(fs);
+            store.replaceStructure(fs);
             try {
                 new com.schaccs.service.audit.AuditService().log("CREATE", "FeeStructure", fs.getId(),
                         "Created fee structure '" + fs.getName() + "' (" + status.getDisplayName()

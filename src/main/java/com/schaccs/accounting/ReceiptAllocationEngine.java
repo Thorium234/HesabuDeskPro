@@ -54,17 +54,13 @@ public class ReceiptAllocationEngine {
 
         BigDecimal remaining = CurrencyConfig.money(paymentAmount);
 
-        // 1. Apply existing advance/credit balance first
-        if (ledger.getAdvance().compareTo(BigDecimal.ZERO) > 0 && remaining.compareTo(BigDecimal.ZERO) > 0) {
-            BigDecimal available = ledger.getAdvance();
-            BigDecimal take = available.min(remaining);
-            if (take.compareTo(BigDecimal.ZERO) > 0) {
-                allocations.add(new FeeAllocation(StudentFeeLedger.ADVANCE_CODE, "Advance / Credit", available, take));
-                remaining = remaining.subtract(take);
-            }
-        }
+        // Existing advance credit is already deducted from the ledger balance.
+        // It must NOT consume part of a new cash payment here: doing so would
+        // both reduce the advance and record the same amount as paid, losing
+        // the student's credit. New cash goes to arrears, then charges, and any
+        // genuine overpayment becomes new advance below.
 
-        // 2. Clear historical arrears
+        // 1. Clear historical arrears
         if (ledger.getArrears().compareTo(BigDecimal.ZERO) > 0 && remaining.compareTo(BigDecimal.ZERO) > 0) {
             BigDecimal arrears = ledger.getArrears();
             BigDecimal take = arrears.min(remaining);
@@ -167,13 +163,8 @@ public class ReceiptAllocationEngine {
 
         BigDecimal remaining = CurrencyConfig.money(paymentAmount);
 
-        // Priority: existing advance credit, then confessional arrears
-        if (ledger.getAdvance().compareTo(BigDecimal.ZERO) > 0 && remaining.compareTo(BigDecimal.ZERO) > 0) {
-            BigDecimal take = ledger.getAdvance().min(remaining);
-            allocations.add(new FeeAllocation(StudentFeeLedger.ADVANCE_CODE, "Advance / Credit",
-                    ledger.getAdvance(), take));
-            remaining = remaining.subtract(take);
-        }
+        // Existing advance credit is already reflected in the ledger balance;
+        // a new cash payment is applied to arrears and charges, not to advance.
         if (ledger.getArrears().compareTo(BigDecimal.ZERO) > 0 && remaining.compareTo(BigDecimal.ZERO) > 0) {
             BigDecimal take = ledger.getArrears().min(remaining);
             allocations.add(new FeeAllocation("ARREARS", "Outstanding / Arrears",
@@ -258,14 +249,8 @@ public class ReceiptAllocationEngine {
         List<String> orderedCodes = new ArrayList<>(outstanding.keySet());
         orderedCodes.sort(Comparator.comparingInt(this::priorityOf));
 
-        if (ledger.getAdvance().compareTo(BigDecimal.ZERO) > 0 && remaining.compareTo(BigDecimal.ZERO) > 0) {
-            BigDecimal available = ledger.getAdvance();
-            BigDecimal take = available.min(remaining);
-            if (take.compareTo(BigDecimal.ZERO) > 0) {
-                allocations.add(new FeeAllocation(StudentFeeLedger.ADVANCE_CODE, "Advance / Credit", available, take));
-                remaining = remaining.subtract(take);
-            }
-        }
+        // Existing advance is already deducted from the ledger balance; do not
+        // consume part of this cash payment against it.
         if (ledger.getArrears().compareTo(BigDecimal.ZERO) > 0 && remaining.compareTo(BigDecimal.ZERO) > 0) {
             BigDecimal arrears = ledger.getArrears();
             BigDecimal take = arrears.min(remaining);

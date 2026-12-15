@@ -101,6 +101,15 @@ public class FeeCalculationService {
     }
 
     public void chargeTermFees(Student student, AcademicTerm term) {
+        chargeTermFees(student, term, LocalDate.now());
+    }
+
+    /**
+     * Charges a term's fees dated on {@code chargeDate}. Used by the fee-balance
+     * importer so a charge for an imported year is dated inside that year's term
+     * rather than on today's date.
+     */
+    public void chargeTermFees(Student student, AcademicTerm term, LocalDate chargeDate) {
         if (!isBillable(student)) {
             return;
         }
@@ -108,15 +117,15 @@ public class FeeCalculationService {
         if (term == ledger.getCurrentTerm() && !ledger.getChargedByVotehead().isEmpty()) {
             return;
         }
+        LocalDate date = chargeDate != null ? chargeDate : LocalDate.now();
         structureFor(student).ifPresent(structure -> {
             BigDecimal factor = siblingDiscountFactor(student);
             String ref = "BILL-" + student.getAdmissionNumber() + "-" + term;
-            LocalDate today = LocalDate.now();
             for (FeeStructureItem item : structure.itemsForTerm(term)) {
                 BigDecimal amount = CurrencyConfig.money(item.amountForTerm(term).multiply(factor));
                 ledger.charge(item.getVoteheadCode(), amount);
                 postBillingEntry(ref, student, item.getVoteheadCode(), item.getVoteheadName(),
-                        amount, today);
+                        amount, date);
             }
             ledger.setCurrentTerm(term);
         });
