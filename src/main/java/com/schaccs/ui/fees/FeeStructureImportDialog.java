@@ -132,7 +132,7 @@ public class FeeStructureImportDialog extends Stage {
             for (FeeStructureItem item : result.items()) {
                 fs.addItem(item);
             }
-            store.addStructure(fs);
+            store.replaceStructure(fs);
             PersistenceService.getInstance().saveAll();
             close();
         } catch (IOException ex) {

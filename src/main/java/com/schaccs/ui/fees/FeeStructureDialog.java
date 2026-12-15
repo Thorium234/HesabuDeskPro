@@ -188,11 +188,21 @@ public class FeeStructureDialog extends Stage {
     private void applySourceStructure() {
         FeeStructure source = sourceBox.getValue();
         if (source == null) return;
+        for (VoteheadRow row : rows) {
+            for (AcademicTerm term : AcademicTerm.values()) {
+                row.setAmount(term, BigDecimal.ZERO);
+            }
+        }
         for (FeeStructureItem item : source.getItems()) {
+            String code = item.getVoteheadCode();
+            if (code == null) continue;
             for (VoteheadRow row : rows) {
-                if (row.getCode().equals(item.getVoteheadCode())) {
+                if (row.getCode().equalsIgnoreCase(code)) {
                     for (AcademicTerm term : AcademicTerm.values()) {
-                        row.setAmount(term, item.amountForTerm(term));
+                        BigDecimal amount = item.amountForTerm(term);
+                        if (amount != null && amount.compareTo(BigDecimal.ZERO) > 0) {
+                            row.setAmount(term, amount);
+                        }
                     }
                     break;
                 }

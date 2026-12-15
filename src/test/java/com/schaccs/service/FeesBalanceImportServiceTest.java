@@ -196,6 +196,64 @@ class FeesBalanceImportServiceTest {
     }
 
     @Test
+    void parsesSideBySideTablesWhoseHeadersShareOneRow() {
+        Workbook wb = new XSSFWorkbook();
+        Sheet sheet = wb.createSheet("F3W");
+        row(sheet, 0, "NO.", "NAMES", "", "ADM. NO.", "C/FEES", "ARREARS", "T/FEES",
+                null, "NO.", "NAMES", null, null, null, null, "ADM.NO", "C/FEES", "ARREARS", "T/FEES");
+        Row r1 = sheet.createRow(1);
+        cell(r1, 1, "HAGGAI KIPROTICH NDIEMA");
+        cell(r1, 2, "B");
+        cell(r1, 3, 4408);
+        cell(r1, 4, 30000);
+        cell(r1, 5, 7820);
+        cell(r1, 6, 37820);
+        cell(r1, 8, 1);
+        cell(r1, 9, "ALVIN KIPTOO");
+        cell(r1, 13, "B");
+        cell(r1, 14, 4450);
+        cell(r1, 15, 40500);
+        cell(r1, 16, 28230);
+        cell(r1, 17, 68730);
+        Row r2 = sheet.createRow(2);
+        cell(r2, 1, "MORGAN ROTICH SIYOI");
+        cell(r2, 2, "B");
+        cell(r2, 3, 4427);
+        cell(r2, 4, 21660);
+        cell(r2, 5, 0);
+        cell(r2, 6, 21660);
+        cell(r2, 8, 2);
+        cell(r2, 9, "CARLOS JUMA WAFULA");
+        cell(r2, 14, 4477);
+        cell(r2, 15, 9000);
+        cell(r2, 16, 5700);
+        cell(r2, 17, 14700);
+
+        List<FeesBalanceRow> rows = service.parseWorkbook(wb);
+
+        assertEquals(4, rows.size(), "Every student from both tables must be read once");
+        FeesBalanceRow haggai = rowByName(rows, "HAGGAI KIPROTICH NDIEMA");
+        assertNotNull(haggai);
+        assertEquals("4408", haggai.getAdmissionNumber());
+        assertEquals(CurrencyConfig.money("37820"), haggai.getTotalFees());
+        assertEquals(BoardingStatus.BOARDING, haggai.getBoardingStatus());
+        FeesBalanceRow alvin = rowByName(rows, "ALVIN KIPTOO");
+        assertNotNull(alvin);
+        assertEquals("4450", alvin.getAdmissionNumber());
+        assertEquals(CurrencyConfig.money("68730"), alvin.getTotalFees());
+        assertEquals(BoardingStatus.BOARDING, alvin.getBoardingStatus());
+        FeesBalanceRow morgan = rowByName(rows, "MORGAN ROTICH SIYOI");
+        assertNotNull(morgan);
+        assertEquals("4427", morgan.getAdmissionNumber());
+        FeesBalanceRow carlos = rowByName(rows, "CARLOS JUMA WAFULA");
+        assertNotNull(carlos);
+        assertEquals("4477", carlos.getAdmissionNumber());
+        assertEquals(CurrencyConfig.money("14700"), carlos.getTotalFees());
+        assertEquals(BoardingStatus.DAY, carlos.getBoardingStatus(),
+                "Missing marker on the right table must not borrow the left row's marker");
+    }
+
+    @Test
     void parsesGrade10StyleWithDayBoardingColumnAndAmount() {
         Workbook wb = new XSSFWorkbook();
         Sheet sheet = wb.createSheet("G 10-26");

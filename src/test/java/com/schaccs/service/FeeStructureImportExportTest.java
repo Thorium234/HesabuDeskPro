@@ -75,12 +75,93 @@ class FeeStructureImportExportTest {
         FeeStructureImportService.ImportResult result =
                 importService.parseItems(rows, BoardingStatus.BOARDING);
 
-        assertEquals(4, rows.size(), "All 4 items must round-trip");
-        assertEquals(4, result.items().size(), "All rows valid");
+        assertEquals(4, rows.size(), "All 4 term rows must round-trip");
+        assertEquals(2, result.items().size(), "Rows merge into one item per votehead");
         assertEquals(0, result.warnings().size());
-        assertEquals(CurrencyConfig.money("5000"), result.items().get(0).getAmount());
-        assertEquals(AcademicTerm.TERM_1, result.items().get(0).getTerm());
-        assertEquals("BOARD", result.items().get(0).getVoteheadCode());
+        FeeStructureItem board = result.items().get(0);
+        assertEquals("BOARD", board.getVoteheadCode());
+        assertEquals(CurrencyConfig.money("5000"), board.getTerm1Amount());
+        assertEquals(CurrencyConfig.money("5000"), board.getTerm2Amount());
+        assertEquals(CurrencyConfig.money("4500"), board.getTerm3Amount());
+        FeeStructureItem tuition = result.items().get(1);
+        assertEquals("TUITION", tuition.getVoteheadCode());
+        assertEquals(CurrencyConfig.money("1000"), tuition.getTerm1Amount());
+        assertEquals(CurrencyConfig.money("0"), tuition.getTerm2Amount());
+    }
+
+    @Test
+    void termRowsMergeIntoOneItemPerVotehead() throws Exception {
+        FeeStructureImportService importService = new FeeStructureImportService();
+        Path csv = Files.createTempFile("fee-merge", ".csv");
+        Files.writeString(csv, String.join("\n",
+                "Term,Code,Vote Head,Amount",
+                "Term 1,1,BOARDING,14000.00",
+                "Term 2,1,BOARDING,6500.00",
+                "Term 3,1,BOARDING,4000.00",
+                "Term 1,2,EWC,1000.00",
+                "Term 2,2,EWC,1000.00",
+                "Term 3,2,EWC,500.00",
+                "Term 1,1,BOARDING,9999.00"));
+
+        FeeStructureImportService.ImportResult result =
+                importService.parseItems(importService.parseFile(csv), BoardingStatus.BOARDING);
+
+        assertEquals(2, result.items().size());
+        assertEquals(1, result.warnings().size(), "Duplicate votehead/term row is skipped");
+        FeeStructureItem boarding = result.items().get(0);
+        assertEquals("BOARDING", boarding.getVoteheadName());
+        assertEquals(CurrencyConfig.money("14000.00"), boarding.getTerm1Amount());
+        assertEquals(CurrencyConfig.money("6500.00"), boarding.getTerm2Amount());
+        assertEquals(CurrencyConfig.money("4000.00"), boarding.getTerm3Amount());
+        assertEquals(BoardingStatus.BOARDING, boarding.getBoardingStatus());
+        assertEquals(CurrencyConfig.money("24500.00"), boarding.annualTotal());
+        FeeStructureItem ewc = result.items().get(1);
+        assertEquals(CurrencyConfig.money("1000.00"), ewc.getTerm1Amount());
+        assertEquals(CurrencyConfig.money("1000.00"), ewc.getTerm2Amount());
+        assertEquals(CurrencyConfig.money("500.00"), ewc.getTerm3Amount());
+    }
+
+    @Test
+    void matrixStructureExportKeepsTermAmounts() throws Exception {
+        FeeStructure structure = new FeeStructure(2026, "ALL", BoardingStatus.BOARDING, "Matrix");
+        structure.addItem(new FeeStructureItem("BOARD", "Boarding", BoardingStatus.BOARDING,
+                CurrencyConfig.money("14000"), CurrencyConfig.money("6500"), CurrencyConfig.money("4000")));
+
+        FeeStructureExportService exportService = new FeeStructureExportService();
+        Path xlsx = Files.createTempFile("fee-matrix", ".xlsx");
+        exportService.exportStructure(xlsx, structure);
+
+        FeeStructureImportService importService = new FeeStructureImportService();
+        List<Map<String, String>> rows = importService.parseFile(xlsx);
+        FeeStructureImportService.ImportResult result =
+                importService.parseItems(rows, BoardingStatus.BOARDING);
+
+        assertEquals(3, rows.size(), "One exported row per term");
+        assertEquals(1, result.items().size());
+        FeeStructureItem item = result.items().get(0);
+        assertEquals(CurrencyConfig.money("14000"), item.getTerm1Amount());
+        assertEquals(CurrencyConfig.money("6500"), item.getTerm2Amount());
+        assertEquals(CurrencyConfig.money("4000"), item.getTerm3Amount());
+    }
+
+    @Test
+    void replaceStructureStopsDuplicateImport() {
+        FeeStructure first = new FeeStructure(2026, "ALL", BoardingStatus.BOARDING, "Boarding 2026");
+        first.addItem(new FeeStructureItem("BOARD", "Boarding", BoardingStatus.BOARDING,
+                CurrencyConfig.money("5000"), CurrencyConfig.money("5000"), CurrencyConfig.money("4000")));
+        store.replaceStructure(first);
+
+        FeeStructure second = new FeeStructure(2026, "ALL", BoardingStatus.BOARDING, "Boarding 2026");
+        second.addItem(new FeeStructureItem("BOARD", "Boarding", BoardingStatus.BOARDING,
+                CurrencyConfig.money("14000"), CurrencyConfig.money("6500"), CurrencyConfig.money("4000")));
+        store.replaceStructure(second);
+
+        assertEquals(1, store.getStructures().size(), "Re-import replaces the same structure key");
+        assertSame(second, store.getStructures().get(0));
+
+        FeeStructure day = new FeeStructure(2026, "ALL", BoardingStatus.DAY, "Day 2026");
+        store.replaceStructure(day);
+        assertEquals(2, store.getStructures().size(), "A different boarding status is kept");
     }
 
     @Test

@@ -717,15 +717,45 @@ public final class PersistenceService {
             ps.setString(1, structureId);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    FeeStructureItem item = new FeeStructureItem(
-                            rs.getString("votehead_code"),
-                            rs.getString("votehead_name"),
-                            AcademicTerm.valueOf(rs.getString("term")),
-                            BoardingStatus.valueOf(rs.getString("boarding_status")),
-                            parseMoney(rs.getString("amount")));
-                    item.setTerm1Amount(parseMoney(rs.getString("term1_amount")));
-                    item.setTerm2Amount(parseMoney(rs.getString("term2_amount")));
-                    item.setTerm3Amount(parseMoney(rs.getString("term3_amount")));
+                    String termRaw = rs.getString("term");
+                    AcademicTerm term = null;
+                    if (termRaw != null && !termRaw.isBlank()) {
+                        try {
+                            term = AcademicTerm.valueOf(termRaw);
+                        } catch (IllegalArgumentException ignored) {
+                            term = null;
+                        }
+                    }
+                    String boardingRaw = rs.getString("boarding_status");
+                    BoardingStatus boarding = null;
+                    if (boardingRaw != null && !boardingRaw.isBlank()) {
+                        try {
+                            boarding = BoardingStatus.valueOf(boardingRaw);
+                        } catch (IllegalArgumentException ignored) {
+                            boarding = null;
+                        }
+                    }
+                    BigDecimal amount = parseMoney(rs.getString("amount"));
+                    BigDecimal t1 = parseMoney(rs.getString("term1_amount"));
+                    BigDecimal t2 = parseMoney(rs.getString("term2_amount"));
+                    BigDecimal t3 = parseMoney(rs.getString("term3_amount"));
+                    if (t1.signum() == 0 && t2.signum() == 0 && t3.signum() == 0
+                            && term != null && amount.signum() > 0) {
+                        switch (term) {
+                            case TERM_1 -> t1 = amount;
+                            case TERM_2 -> t2 = amount;
+                            case TERM_3 -> t3 = amount;
+                        }
+                    }
+                    FeeStructureItem item = new FeeStructureItem();
+                    item.setVoteheadCode(rs.getString("votehead_code"));
+                    item.setVoteheadName(rs.getString("votehead_name"));
+                    item.setTerm(term);
+                    item.setBoardingStatus(boarding);
+                    item.setAmount(amount);
+                    item.setTerm1Amount(t1);
+                    item.setTerm2Amount(t2);
+                    item.setTerm3Amount(t3);
                     s.addItem(item);
                 }
             }

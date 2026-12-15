@@ -8,6 +8,7 @@ import com.schaccs.model.finance.Votehead;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 
+import java.util.Locale;
 import java.util.Optional;
 
 public final class FeeStructureStore {
@@ -60,6 +61,27 @@ public final class FeeStructureStore {
 
     public synchronized void addStructure(FeeStructure structure) {
         structures.add(structure);
+    }
+
+    /**
+     * Add a structure, replacing any existing structure with the same academic
+     * year, form class and boarding status. Used by the importers so importing
+     * the same file twice does not create duplicate structures.
+     */
+    public synchronized void replaceStructure(FeeStructure structure) {
+        structures.removeIf(existing -> sameStructureKey(existing, structure));
+        structures.add(structure);
+    }
+
+    private static boolean sameStructureKey(FeeStructure a, FeeStructure b) {
+        return a.getAcademicYear() == b.getAcademicYear()
+                && a.getBoardingStatus() == b.getBoardingStatus()
+                && normalizeClass(a.getFormClass()).equals(normalizeClass(b.getFormClass()));
+    }
+
+    private static String normalizeClass(String formClass) {
+        return formClass == null || formClass.isBlank()
+                ? "ALL" : formClass.trim().toUpperCase(Locale.ROOT);
     }
 
     public synchronized void addVotehead(Votehead votehead) {

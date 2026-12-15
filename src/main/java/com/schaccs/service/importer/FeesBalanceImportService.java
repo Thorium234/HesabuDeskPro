@@ -5,6 +5,7 @@ import com.schaccs.config.CurrencyConfig;
 import com.schaccs.enums.AcademicTerm;
 import com.schaccs.enums.BoardingStatus;
 import com.schaccs.enums.StudentStatus;
+import com.schaccs.model.school.TermPeriod;
 import com.schaccs.model.student.Student;
 import com.schaccs.model.student.StudentFeeLedger;
 import com.schaccs.model.student.StudentTermBalance;
@@ -28,10 +29,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -484,43 +487,88 @@ public class FeesBalanceImportService {
 
     private List<HeaderTable> findHeaderTables(Sheet sheet, DataFormatter formatter, int lastRow) {
         List<HeaderTable> tables = new ArrayList<>();
-        int scanMax = Math.min(lastRow, 20);
-        for (int r = 0; r <= scanMax; r++) {
+        for (int r = 0; r <= lastRow; r++) {
             Row row = sheet.getRow(r);
             if (row == null) {
                 continue;
             }
-            Map<Integer, String> headers = new HashMap<>();
-            boolean hasName = false;
-            boolean hasAdm = false;
-            int nameCol = -1;
-            int lastCell = row.getLastCellNum();
+            Map<Integer, String> rowHeaders = new HashMap<>();
+            List<Integer> nameCols = new ArrayList<>();
+            int lastCell = row.getLastCellNum() - 1;
             for (int c = 0; c <= lastCell; c++) {
                 String normalized = normalize(cellText(row, c, formatter));
                 if (normalized.isEmpty()) {
                     continue;
                 }
-                headers.put(c, normalized);
+                rowHeaders.put(c, normalized);
                 if (normalized.contains("name")) {
-                    hasName = true;
-                    if (nameCol == -1) {
-                        nameCol = c;
-                    }
-                }
-                if (normalized.contains("adm")) {
-                    hasAdm = true;
+                    nameCols.add(c);
                 }
             }
-            if (!hasName || !hasAdm || nameCol < 0) {
+            if (nameCols.isEmpty()) {
                 continue;
             }
-            HeaderTable table = new HeaderTable(r, nameCol, headers);
-            for (Map.Entry<Integer, String> e : headers.entrySet()) {
-                classify(e.getKey(), e.getValue(), table);
+            // Every NAMES header starts its own table. Side-by-side tables on the
+            // same sheet share rows, so each table gets its own column range
+            // and only the headers inside that range are mapped for it.
+            int[] starts = new int[nameCols.size()];
+            for (int i = 0; i < nameCols.size(); i++) {
+                starts[i] = blockStart(rowHeaders, nameCols.get(i));
             }
-            tables.add(table);
+            for (int i = 0; i < nameCols.size(); i++) {
+                int start = starts[i];
+                int end = i + 1 < nameCols.size() ? starts[i + 1] : lastCell + 1;
+                int nameCol = nameCols.get(i);
+                if (nameCol < start || nameCol >= end) {
+                    continue;
+                }
+                Map<Integer, String> headers = new HashMap<>();
+                boolean hasAdm = false;
+                for (Map.Entry<Integer, String> e : rowHeaders.entrySet()) {
+                    if (e.getKey() >= start && e.getKey() < end) {
+                        headers.put(e.getKey(), e.getValue());
+                        if (e.getValue().contains("adm")) {
+                            hasAdm = true;
+                        }
+                    }
+                }
+                if (!hasAdm) {
+                    continue;
+                }
+                HeaderTable table = new HeaderTable(r, nameCol, start, end, headers);
+                for (Map.Entry<Integer, String> e : headers.entrySet()) {
+                    classify(e.getKey(), e.getValue(), table);
+                }
+                tables.add(table);
+            }
         }
         return tables;
+    }
+
+    /**
+     * First column of the table header block that ends at the NAMES column.
+     * Walks left over the leading index header columns (e.g. NO.) and stops at
+     * a blank separator or at a value column that belongs to the previous table.
+     */
+    private int blockStart(Map<Integer, String> rowHeaders, int nameCol) {
+        int c = nameCol - 1;
+        int lowest = Math.max(0, nameCol - 3);
+        while (c >= lowest) {
+            String header = rowHeaders.get(c);
+            if (header == null || isValueHeader(header)) {
+                break;
+            }
+            c--;
+        }
+        return c + 1;
+    }
+
+    private boolean isValueHeader(String header) {
+        return header.contains("adm") || header.contains("cfees") || header.contains("tfees")
+                || header.contains("fees") || header.contains("arrear") || header.contains("amount")
+                || header.contains("balance") || header.contains("penalt") || header.contains("board")
+                || header.equals("b") || header.equals("d")
+                || header.equals("bd") || header.equals("db");
     }
 
     private void classify(int col, String header, HeaderTable table) {
@@ -587,7 +635,7 @@ public class FeesBalanceImportService {
         int nc = table.nameCol;
         StringBuilder sb = new StringBuilder();
         int c = nc - 1;
-        while (c >= 0) {
+        while (c >= table.startCol) {
             if (table.headers.containsKey(c)) {
                 break;
             }
@@ -604,7 +652,7 @@ public class FeesBalanceImportService {
         }
         sb.append(core);
         c = nc + 1;
-        while (c <= row.getLastCellNum()) {
+        while (c <= row.getLastCellNum() && c < table.endCol) {
             if (table.headers.containsKey(c)) {
                 break;
             }
@@ -625,7 +673,7 @@ public class FeesBalanceImportService {
         if (!markerColumn) {
             return null;
         }
-        int end = Math.min(table.nameCol + 5, row.getLastCellNum());
+        int end = Math.min(Math.min(table.nameCol + 5, table.endCol - 1), row.getLastCellNum());
         for (int c = table.nameCol + 1; c <= end; c++) {
             BoardingStatus status = parseBoardingMarker(cellText(row, c, formatter));
             if (status != null) {
@@ -650,7 +698,7 @@ public class FeesBalanceImportService {
             if (row == null) {
                 continue;
             }
-            int end = Math.min(table.nameCol + 5, row.getLastCellNum());
+            int end = Math.min(Math.min(table.nameCol + 5, table.endCol - 1), row.getLastCellNum());
             for (int c = table.nameCol + 1; c <= end; c++) {
                 if (parseBoardingMarker(cellText(row, c, formatter)) != null) {
                     return true;
@@ -855,7 +903,7 @@ public class FeesBalanceImportService {
     private void applyNewStudentBalance(Student student, FeesBalanceRow row, int year) {
         StudentFeeLedger ledger = studentStore.getLedger(student.getId());
         BigDecimal balance = row.getBalance();
-        AcademicTerm current = calendarService.currentTerm(LocalDate.now()).orElse(null);
+        AcademicTerm current = currentTermInYear(year, LocalDate.now()).orElse(null);
         if (current == null || feeCalc.structureFor(student).isEmpty()) {
             landAsArrears(ledger, balance);
             return;
@@ -863,9 +911,9 @@ public class FeesBalanceImportService {
 
         List<AcademicTerm> earlierTerms = new ArrayList<>();
         BigDecimal arrears = CurrencyConfig.zero();
-        for (AcademicTerm term : AcademicTerm.values()) {
+        for (AcademicTerm term : termsInYear(year)) {
             if (term.ordinal() >= current.ordinal()) {
-                break;
+                continue;
             }
             arrears = arrears.add(feeCalc.discountedTermTotal(student, term));
             earlierTerms.add(term);
@@ -895,6 +943,45 @@ public class FeesBalanceImportService {
         ledger.setArrears(arrears);
         ledger.setAdvance(advance);
         writeTermSnapshots(student, year, earlierTerms, current, paid, balance);
+    }
+
+    /** Terms that exist in the calendar for the selected academic year, in order. */
+    private List<AcademicTerm> termsInYear(int year) {
+        List<AcademicTerm> terms = new ArrayList<>();
+        for (TermPeriod period : calendarService.getPeriods()) {
+            if (period.getYear() == year && period.getTerm() != null
+                    && !terms.contains(period.getTerm())) {
+                terms.add(period.getTerm());
+            }
+        }
+        terms.sort(Comparator.naturalOrder());
+        return terms;
+    }
+
+    /**
+     * The term of the selected academic year that is in session today, or the
+     * next term of that year when today falls in a gap before it starts.
+     * Returns empty when the year has no calendar periods or all its terms have
+     * ended, so the imported balance lands as arrears.
+     */
+    private Optional<AcademicTerm> currentTermInYear(int year, LocalDate today) {
+        List<TermPeriod> periods = calendarService.getPeriods().stream()
+                .filter(p -> p.getYear() == year && p.getTerm() != null
+                        && p.getFrom() != null && p.getTo() != null)
+                .toList();
+        if (periods.isEmpty()) {
+            return Optional.empty();
+        }
+        Optional<TermPeriod> inSession = periods.stream()
+                .filter(p -> !today.isBefore(p.getFrom()) && !today.isAfter(p.getTo()))
+                .findFirst();
+        if (inSession.isPresent()) {
+            return inSession.map(TermPeriod::getTerm);
+        }
+        return periods.stream()
+                .filter(p -> today.isBefore(p.getFrom()))
+                .min(Comparator.comparing(TermPeriod::getFrom))
+                .map(TermPeriod::getTerm);
     }
 
     /** Spread a payment across charged voteheads in billing order. */
@@ -939,13 +1026,64 @@ public class FeesBalanceImportService {
     }
 
     /**
-     * Existing students keep their billing history untouched â€” only their
-     * arrears are nudged so the closing balance equals the imported figure.
+     * Existing students keep their billing history untouched, but their ledger
+     * is adjusted so the closing balance equals the imported figure. An increase
+     * uses up advance credit first, then adds to arrears. A decrease clears
+     * arrears first, then cuts unpaid current-term charges, and records any
+     * remainder as advance credit.
      */
     private void reconcileExistingBalance(Student student, FeesBalanceRow row) {
         StudentFeeLedger ledger = studentStore.getLedger(student.getId());
         BigDecimal delta = row.getBalance().subtract(ledger.getBalance());
-        ledger.setArrears(ledger.getArrears().add(delta).max(CurrencyConfig.zero()));
+        if (delta.signum() == 0) {
+            return;
+        }
+        if (delta.signum() > 0) {
+            BigDecimal need = delta;
+            BigDecimal fromAdvance = need.min(ledger.getAdvance());
+            if (fromAdvance.signum() > 0) {
+                ledger.reduceAdvance(fromAdvance);
+                need = need.subtract(fromAdvance);
+            }
+            if (need.signum() > 0) {
+                ledger.setArrears(ledger.getArrears().add(need));
+            }
+            return;
+        }
+        BigDecimal need = delta.negate();
+        BigDecimal fromArrears = need.min(ledger.getArrears());
+        if (fromArrears.signum() > 0) {
+            ledger.setArrears(ledger.getArrears().subtract(fromArrears));
+            need = need.subtract(fromArrears);
+        }
+        if (need.signum() > 0) {
+            BigDecimal unpaidCharges = ledger.getTotalCharged().subtract(ledger.getTotalPaid())
+                    .max(CurrencyConfig.zero());
+            BigDecimal cut = need.min(unpaidCharges);
+            if (cut.signum() > 0) {
+                reduceCharges(ledger, cut);
+                need = need.subtract(cut);
+            }
+        }
+        if (need.signum() > 0) {
+            ledger.addAdvance(need);
+        }
+    }
+
+    /** Reduce unpaid current-term charges by the given amount, latest charges first. */
+    private void reduceCharges(StudentFeeLedger ledger, BigDecimal amount) {
+        BigDecimal remaining = amount;
+        List<Map.Entry<String, BigDecimal>> entries =
+                new ArrayList<>(ledger.getChargedByVotehead().entrySet());
+        for (int i = entries.size() - 1; i >= 0 && remaining.signum() > 0; i--) {
+            String code = entries.get(i).getKey();
+            BigDecimal outstanding = ledger.getOutstanding(code);
+            BigDecimal take = remaining.min(outstanding);
+            if (take.signum() > 0) {
+                ledger.reduceCharge(code, take);
+                remaining = remaining.subtract(take);
+            }
+        }
     }
 
     private void landAsArrears(StudentFeeLedger ledger, BigDecimal balance) {
@@ -1041,6 +1179,8 @@ public class FeesBalanceImportService {
     private static final class HeaderTable {
         private final int rowIndex;
         private final int nameCol;
+        private final int startCol;
+        private final int endCol;
         private final Map<Integer, String> headers;
         private int admCol = -1;
         private int boardingCol = -1;
@@ -1049,9 +1189,12 @@ public class FeesBalanceImportService {
         private int tfeesCol = -1;
         private int penaltyCol = -1;
 
-        private HeaderTable(int rowIndex, int nameCol, Map<Integer, String> headers) {
+        private HeaderTable(int rowIndex, int nameCol, int startCol, int endCol,
+                            Map<Integer, String> headers) {
             this.rowIndex = rowIndex;
             this.nameCol = nameCol;
+            this.startCol = startCol;
+            this.endCol = endCol;
             this.headers = headers;
         }
     }

@@ -5,7 +5,9 @@ import com.schaccs.model.fee.FeeStructure;
 import com.schaccs.model.fee.FeeStructureItem;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -62,18 +64,41 @@ public class FeeStructureExportService {
         return base.length() > 28 ? base.substring(0, 28) : base;
     }
 
+    /**
+     * One output row per votehead per term with a non-zero amount, so a
+     * structure stored as Term 1/2/3 columns keeps every term amount and can
+     * be imported back into the same layout.
+     */
     private List<List<String>> rowsFor(FeeStructure structure) {
-        return structure.getItems().stream()
-                .map(this::rowFor)
-                .toList();
+        List<List<String>> rows = new ArrayList<>();
+        for (FeeStructureItem item : structure.getItems()) {
+            boolean wroteTerm = false;
+            for (AcademicTerm term : AcademicTerm.values()) {
+                BigDecimal amount = item.amountForTerm(term);
+                if (amount != null && amount.compareTo(BigDecimal.ZERO) > 0) {
+                    rows.add(rowFor(term, item, amount));
+                    wroteTerm = true;
+                }
+            }
+            if (!wroteTerm) {
+                // Legacy per-term item that only carries term + amount.
+                AcademicTerm legacyTerm = item.getTerm();
+                BigDecimal legacyAmount = item.getAmount() != null
+                        ? item.getAmount() : BigDecimal.ZERO;
+                if (legacyTerm != null || legacyAmount.compareTo(BigDecimal.ZERO) != 0) {
+                    rows.add(rowFor(legacyTerm, item, legacyAmount));
+                }
+            }
+        }
+        return rows;
     }
 
-    private List<String> rowFor(FeeStructureItem item) {
+    private List<String> rowFor(AcademicTerm term, FeeStructureItem item, BigDecimal amount) {
         return List.of(
-                item.getTerm() != null ? item.getTerm().getDisplayName() : "",
+                term != null ? term.getDisplayName() : "",
                 safe(item.getVoteheadCode()),
                 safe(item.getVoteheadName()),
-                item.getAmount() != null ? item.getAmount().toPlainString() : "");
+                amount.toPlainString());
     }
 
     public void exportMultiYear(Path path, List<FeeStructure> structures) throws IOException {

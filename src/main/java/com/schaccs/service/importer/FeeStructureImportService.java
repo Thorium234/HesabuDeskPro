@@ -19,6 +19,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -106,11 +107,15 @@ public class FeeStructureImportService {
     }
 
     /**
-     * Convert parsed rows into fee structure items. Rows with an unrecognised
-     * term, a missing code, or a non-numeric amount are skipped and reported.
+     * Convert parsed rows into fee structure items. Rows for the same votehead
+     * are merged into one item holding the Term 1, Term 2 and Term 3 amounts,
+     * so the imported structure matches the per-votehead layout used by the
+     * fee structure screen and exporter. Rows with an unrecognised term, a
+     * missing code, a non-numeric amount or a repeated votehead/term pair are
+     * skipped and reported.
      */
     public ImportResult parseItems(List<Map<String, String>> rows, BoardingStatus boardingStatus) {
-        List<FeeStructureItem> items = new ArrayList<>();
+        Map<String, FeeStructureItem> byCode = new LinkedHashMap<>();
         List<String> warnings = new ArrayList<>();
         int rowNumber = 2;
         for (Map<String, String> row : rows) {
@@ -136,10 +141,29 @@ public class FeeStructureImportService {
                 rowNumber++;
                 continue;
             }
-            items.add(new FeeStructureItem(code, name.isBlank() ? code : name, term, boardingStatus, amount));
+            String key = code.trim().toUpperCase(Locale.ROOT);
+            FeeStructureItem item = byCode.get(key);
+            if (item == null) {
+                String itemName = name.isBlank() ? code.trim() : name;
+                item = new FeeStructureItem(code.trim(), itemName, boardingStatus,
+                        CurrencyConfig.zero(), CurrencyConfig.zero(), CurrencyConfig.zero());
+                byCode.put(key, item);
+            } else {
+                if (!name.isBlank() && item.getVoteheadName() != null
+                        && item.getVoteheadName().equalsIgnoreCase(item.getVoteheadCode())) {
+                    item.setVoteheadName(name);
+                }
+                if (item.amountForTerm(term).compareTo(CurrencyConfig.zero()) > 0) {
+                    warnings.add("Row " + rowNumber + ": duplicate votehead '" + code.trim() + "' for "
+                            + term.getDisplayName() + " â€” skipped.");
+                    rowNumber++;
+                    continue;
+                }
+            }
+            item.setAmountForTerm(term, amount);
             rowNumber++;
         }
-        return new ImportResult(items, warnings);
+        return new ImportResult(new ArrayList<>(byCode.values()), warnings);
     }
 
     private AcademicTerm parseTerm(String raw) {

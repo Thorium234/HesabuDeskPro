@@ -215,7 +215,7 @@ public class MultiYearFeeImportService {
         }
 
         for (FeeStructure fs : structureKeyMap.values()) {
-            feeStore.addStructure(fs);
+            feeStore.replaceStructure(fs);
             calendarService.ensureYearCalendar(fs.getAcademicYear());
         }
 

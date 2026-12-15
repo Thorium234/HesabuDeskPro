@@ -176,6 +176,30 @@ class FeesBalanceBatchClassTest {
     }
 
     @Test
+    @DisplayName("Import uses the selected year's calendar, not today's term")
+    void importUsesSelectedYearsCalendar() {
+        addFeeStructure(2018);
+        addFeeStructure(2026);
+        AcademicCalendarService calendar = new AcademicCalendarService();
+        calendar.ensureYearCalendar(2018);
+        calendar.ensureYearCalendar(2026);
+
+        List<FeesBalanceRow> rows = new ArrayList<>(List.of(
+                row("OLD001", "Old Year Student", "Grade 10", "9000")));
+        service.apply(rows, ImportContext.of(2018, "TESTER"));
+
+        Student student = StudentStore.getInstance().findByAdmissionNumber("OLD001").orElseThrow();
+        StudentFeeLedger ledger = StudentStore.getInstance().getLedger(student.getId());
+        assertEquals(0, BigDecimal.ZERO.compareTo(ledger.getTotalCharged()),
+                "No charge may be posted on today's 2026 term for a 2018 import");
+        assertEquals(0, CurrencyConfig.money("9000").compareTo(ledger.getArrears()),
+                "An ended year's balance lands as arrears");
+        assertEquals(0, CurrencyConfig.money("9000").compareTo(ledger.getBalance()));
+        assertTrue(StudentTermBalanceStore.getInstance().findByStudent(student.getId()).isEmpty(),
+                "No snapshot for today's term may be written for a 2018 import");
+    }
+
+    @Test
     @DisplayName("A credit balance settles all billing and lands as advance")
     void creditBalanceLandsAsAdvance() {
         addFeeStructure(2026);
@@ -249,5 +273,59 @@ class FeesBalanceBatchClassTest {
         assertEquals(0, CurrencyConfig.money("3000").compareTo(ledger.getBalance()),
                 "Only arrears move so the closing balance equals the import");
         assertEquals(0, CurrencyConfig.money("2400").compareTo(ledger.getArrears()));
+    }
+
+    @Test
+    @DisplayName("Existing students reach the imported balance by cutting charges or moving advance")
+    void existingStudentAdjustsChargesOrAdvanceToReachTarget() {
+        Student cleared = existingStudent("E010", "Cleared Student", "5000");
+        StudentFeeLedger clearedLedger = StudentStore.getInstance().getLedger(cleared.getId());
+
+        Student credit = existingStudent("E011", "Credit Student", "5000");
+        StudentFeeLedger creditLedger = StudentStore.getInstance().getLedger(credit.getId());
+        creditLedger.pay("TUITION", CurrencyConfig.money("1000"));
+
+        Student advance = existingStudent("E012", "Advance Student", "0");
+        StudentFeeLedger advanceLedger = StudentStore.getInstance().getLedger(advance.getId());
+        advanceLedger.setAdvance(CurrencyConfig.money("800"));
+
+        List<FeesBalanceRow> rows = new ArrayList<>(List.of(
+                row("E010", "Cleared Student", "Grade 10", "0"),
+                row("E011", "Credit Student", "Grade 10", "-1500"),
+                row("E012", "Advance Student", "Grade 10", "0")));
+        var result = service.apply(rows, ImportContext.of(2026, "TESTER"));
+
+        assertEquals(3, result.getExisting());
+        assertEquals(0, CurrencyConfig.money("0").compareTo(clearedLedger.getBalance()),
+                "Unpaid current-term charge is cut so the balance matches the workbook");
+        assertEquals(0, CurrencyConfig.money("0").compareTo(clearedLedger.getTotalCharged()));
+        assertEquals(0, BigDecimal.ZERO.compareTo(clearedLedger.getArrears()));
+
+        assertEquals(0, CurrencyConfig.money("-1500").compareTo(creditLedger.getBalance()),
+                "Credit balance must equal the imported figure");
+        assertEquals(0, CurrencyConfig.money("1000").compareTo(creditLedger.getTotalCharged()),
+                "Charge is cut only down to what was paid");
+        assertEquals(0, CurrencyConfig.money("1500").compareTo(creditLedger.getAdvance()),
+                "Remaining credit lands as advance");
+
+        assertEquals(0, CurrencyConfig.money("0").compareTo(advanceLedger.getBalance()),
+                "Advance credit is used up before arrears are added");
+        assertEquals(0, CurrencyConfig.money("0").compareTo(advanceLedger.getAdvance()));
+        assertEquals(0, BigDecimal.ZERO.compareTo(advanceLedger.getArrears()));
+    }
+
+    private Student existingStudent(String adm, String name, String charge) {
+        Student student = new Student();
+        student.setAdmissionNumber(adm);
+        student.setName(name);
+        student.setFormClass("Grade 10");
+        student.setBoardingStatus(BoardingStatus.BOARDING);
+        student.setAcademicYear(2026);
+        StudentStore.getInstance().add(student);
+        StudentFeeLedger ledger = StudentStore.getInstance().getLedger(student.getId());
+        if (CurrencyConfig.money(charge).signum() > 0) {
+            ledger.charge("TUITION", CurrencyConfig.money(charge));
+        }
+        return student;
     }
 }
