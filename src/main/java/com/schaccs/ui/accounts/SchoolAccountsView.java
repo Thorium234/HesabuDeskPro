@@ -164,11 +164,14 @@ public class SchoolAccountsView extends VBox implements MainLayout.Refreshable {
         Button cashbookBtn = new Button("Open Cashbook");
         cashbookBtn.getStyleClass().add("secondary-button");
         cashbookBtn.setOnAction(e -> openCashbookForSelected());
+        Button adjustBtn = new Button("Adjust / Opening Balance...");
+        adjustBtn.getStyleClass().add("secondary-button");
+        adjustBtn.setOnAction(e -> showAdjustBalanceDialog());
         Button refreshBtn = new Button("Refresh");
         refreshBtn.getStyleClass().add("secondary-button");
         refreshBtn.setOnAction(e -> refresh());
 
-        FlowPane toolbar = new FlowPane(10, 10, addBtn, editBtn, toggleBtn, cashbookBtn, refreshBtn);
+        FlowPane toolbar = new FlowPane(10, 10, addBtn, editBtn, toggleBtn, cashbookBtn, adjustBtn, refreshBtn);
         toolbar.setAlignment(Pos.CENTER_LEFT);
         toolbar.getStyleClass().add("toolbar");
 
@@ -960,6 +963,65 @@ public class SchoolAccountsView extends VBox implements MainLayout.Refreshable {
     // CRUD dialogs (accounts + fund sources)
     // ------------------------------------------------------------------
 
+    private void showAdjustBalanceDialog() {
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setTitle("Adjust / Opening Balance");
+        dialog.setHeaderText("Manually set or adjust a school account's book balance");
+        Label hint = new Label("Posts a balanced journal against Opening Balance Equity (positive adds, "
+                + "negative reduces). The adjustment appears in the account cashbook and is audited.");
+        hint.getStyleClass().add("muted");
+        hint.setWrapText(true);
+
+        ComboBox<AccountType> accountBox = new ComboBox<>();
+        var selectedPos = accountTable.getSelectionModel().getSelectedItem();
+        List<AccountType> types = new ArrayList<>();
+        for (var p : positionService.positions()) {
+            if (p.ledgerType() != null) {
+                types.add(p.ledgerType());
+            }
+        }
+        if (types.isEmpty()) {
+            types.addAll(java.util.Arrays.asList(AccountType.values()));
+        }
+        accountBox.getItems().setAll(types);
+        accountBox.setValue(selectedPos != null && selectedPos.ledgerType() != null
+                ? selectedPos.ledgerType() : types.get(0));
+        TextField amountField = new TextField();
+        amountField.setPromptText("e.g. 150000.00 (negative to reduce)");
+        DatePicker datePicker = new DatePicker(LocalDate.now());
+        TextField reasonField = new TextField();
+        reasonField.setPromptText("Required: e.g. opening balance per bank statement");
+
+        GridPane grid = new GridPane();
+        grid.setHgap(12);
+        grid.setVgap(10);
+        grid.setPadding(new Insets(10));
+        grid.add(hint, 0, 0, 2, 1);
+        grid.add(new Label("Account"), 0, 1);
+        grid.add(accountBox, 1, 1);
+        grid.add(new Label("Amount (signed)"), 0, 2);
+        grid.add(amountField, 1, 2);
+        grid.add(new Label("Date"), 0, 3);
+        grid.add(datePicker, 1, 3);
+        grid.add(new Label("Reason / note"), 0, 4);
+        grid.add(reasonField, 1, 4);
+
+        dialog.getDialogPane().setContent(grid);
+        dialog.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, ButtonType.OK);
+        dialog.showAndWait().filter(ButtonType.OK::equals).ifPresent(b -> {
+            try {
+                BigDecimal amount = CurrencyConfig.money(amountField.getText().trim().replace(",", ""));
+                String ref = positionService.adjustBalance(accountBox.getValue(), amount,
+                        datePicker.getValue(), reasonField.getText());
+                refresh();
+                AlertUtil.info("Balance adjusted", "Posted " + money(amount) + " to "
+                        + accountBox.getValue().getDisplayName() + " (ref " + ref + ").");
+            } catch (RuntimeException ex) {
+                AlertUtil.error("Cannot adjust balance", ex.getMessage());
+            }
+        });
+    }
+
     private void showAccountDialog(Account existing) {
         boolean isEdit = existing != null;
         Dialog<ButtonType> dialog = new Dialog<>();
@@ -1019,6 +1081,13 @@ public class SchoolAccountsView extends VBox implements MainLayout.Refreshable {
         CheckBox controlBox = new CheckBox("Control account");
         controlBox.setSelected(isEdit && existing.isControlAccount());
 
+        TextField openingBalanceField = new TextField();
+        openingBalanceField.setPromptText("Optional opening balance (e.g. 125000.00)");
+        if (isEdit) {
+            openingBalanceField.setDisable(true);
+            openingBalanceField.setPromptText("Use Adjust / Opening Balance... after saving");
+        }
+
         GridPane grid = new GridPane();
         grid.setHgap(12);
         grid.setVgap(10);
@@ -1031,7 +1100,9 @@ public class SchoolAccountsView extends VBox implements MainLayout.Refreshable {
         grid.add(typeBox, 1, 2);
         grid.add(new Label("Source of funds"), 0, 3);
         grid.add(sourceBox, 1, 3);
-        grid.add(controlBox, 1, 4);
+        grid.add(new Label("Opening balance"), 0, 4);
+        grid.add(openingBalanceField, 1, 4);
+        grid.add(controlBox, 1, 5);
 
         dialog.getDialogPane().setContent(grid);
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, ButtonType.OK);
@@ -1044,8 +1115,17 @@ public class SchoolAccountsView extends VBox implements MainLayout.Refreshable {
                     service.updateAccount(existing, codeField.getText(), nameField.getText(),
                             typeBox.getValue(), sourceId, existing.isActive(), controlBox.isSelected());
                 } else {
-                    service.createAccount(codeField.getText(), nameField.getText(),
+                    Account created = service.createAccount(codeField.getText(), nameField.getText(),
                             typeBox.getValue(), sourceId, controlBox.isSelected());
+                    String openingText = openingBalanceField.getText() == null
+                            ? "" : openingBalanceField.getText().trim();
+                    if (!openingText.isEmpty()) {
+                        BigDecimal opening = CurrencyConfig.money(openingText.replace(",", ""));
+                        if (opening.signum() > 0) {
+                            positionService.setOpeningBalance(created.getAccountType(), opening,
+                                    LocalDate.now(), "Opening balance for new account");
+                        }
+                    }
                 }
                 service.save();
                 refresh();

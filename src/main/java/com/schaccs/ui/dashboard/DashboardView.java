@@ -2,23 +2,19 @@ package com.schaccs.ui.dashboard;
 
 import com.schaccs.config.ThemeConfig;
 import com.schaccs.config.ThemeManager;
-import com.schaccs.enums.AccountType;
 import com.schaccs.enums.PaymentMode;
 import com.schaccs.model.receipt.Receipt;
-import com.schaccs.model.student.StudentBalance;
 import com.schaccs.service.Services;
-import com.schaccs.service.finance.AccountingService;
 import com.schaccs.service.report.DashboardStatsService;
 import com.schaccs.service.report.ReportService;
-import com.schaccs.service.student.StudentService;
 import com.schaccs.store.AccountStore;
 import com.schaccs.store.ReceiptStore;
+import com.schaccs.ui.component.Chip;
 import com.schaccs.ui.component.DashboardCard;
 import com.schaccs.ui.layout.MainLayout;
 import com.schaccs.ui.layout.Sidebar;
 import com.schaccs.util.CurrencyUtil;
 import com.schaccs.util.DateUtil;
-import javafx.beans.property.SimpleStringProperty;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.chart.CategoryAxis;
@@ -30,9 +26,6 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.control.ScrollPane;
-import javafx.scene.control.TableCell;
-import javafx.scene.control.TableColumn;
-import javafx.scene.control.TableView;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -44,19 +37,13 @@ import org.kordamp.ikonli.javafx.FontIcon;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 public class DashboardView extends VBox implements MainLayout.Refreshable {
 
-    private static final int RECENT_RECEIPT_LIMIT = 10;
-    private static final int TOP_DEFAULTER_LIMIT = 10;
-
     private final ReportService reportService = Services.getInstance().report();
-    private final StudentService studentService = Services.getInstance().student();
-    private final AccountingService accountingService = Services.getInstance().accounting();
     private final DashboardStatsService statsService = new DashboardStatsService();
 
     private final DashboardCard studentsCard;
@@ -68,14 +55,24 @@ public class DashboardView extends VBox implements MainLayout.Refreshable {
     private final DashboardCard rateCard;
     private final DashboardCard defaultersCard;
     private final LineChart<String, Number> trendChart = createTrendChart();
-    private final TableView<Receipt> recentReceipts = new TableView<>();
-    private final TableView<StudentBalance> topDefaulters = new TableView<>();
-    private final Label recentSummary = new Label();
-    private final Label defaulterSummary = new Label();
+    private final Label trendTitle = new Label("Daily Collection (Last 30 Days)");
     private final Label integrityBanner = new Label();
     private final PieChart paymentModeChart = new PieChart();
     private final ProgressBar budgetProgressBar = new ProgressBar(0);
     private final Label budgetPctLabel = new Label("0.0%");
+    private final VBox attentionBox = new VBox(6);
+    private final VBox attentionCard = new VBox(8);
+    private final FlowPane cashPositionCards = new FlowPane(12, 12);
+    private final VBox cashPositionCard = new VBox(8);
+    private final Label capitationTitle = new Label("Capitation Status");
+    private final Label capitationExpected = new Label("KES 0");
+    private final Label capitationReceived = new Label("KES 0");
+    private final Label capitationVariance = new Label("KES 0");
+    private final Label capitationLastDate = new Label("—");
+    private final Label capitationStatusChip = new Label();
+    private final VBox capitationCard = new VBox(8);
+
+    private int trendDays = 30;
 
     public DashboardView() {
         setSpacing(16);
@@ -98,6 +95,8 @@ public class DashboardView extends VBox implements MainLayout.Refreshable {
         HBox headerRow = new HBox(8, heading, headingSpacer, themeToggle);
         headerRow.setAlignment(Pos.CENTER_LEFT);
 
+        HBox quickActions = buildQuickActions();
+
         studentsCard = new DashboardCard("Active Students", "0", ThemeConfig.PRIMARY);
         billedCard = new DashboardCard("Fees Billed (Year)", "KES 0", ThemeConfig.PRIMARY);
         collectionCard = new DashboardCard("Fees Collected", "KES 0", ThemeConfig.SUCCESS);
@@ -113,9 +112,67 @@ public class DashboardView extends VBox implements MainLayout.Refreshable {
         cards.getChildren().addAll(studentsCard, billedCard, collectionCard, outstandingCard,
                 rateCard, todayCard, defaultersCard, schoolFundCard);
 
+        integrityBanner.setVisible(false);
+        integrityBanner.setManaged(false);
+
+        // ---- Needs attention strip ----
+        Label attentionTitle = new Label("Needs Attention");
+        attentionTitle.getStyleClass().add("card-title");
+        attentionCard.getStyleClass().add("card");
+        attentionCard.setPadding(new Insets(12));
+        attentionCard.getChildren().addAll(attentionTitle, attentionBox);
+        attentionCard.setVisible(false);
+        attentionCard.setManaged(false);
+
+        // ---- Cash position by account ----
+        Label cashTitle = new Label("Cash Position by School Account");
+        cashTitle.getStyleClass().add("card-title");
+        Button openAccounts = new Button("Open School Accounts");
+        openAccounts.getStyleClass().add("secondary-button");
+        openAccounts.setOnAction(e -> navigateTo(Sidebar.SCHOOL_ACCOUNTS));
+        Region cashSpacer = new Region();
+        HBox.setHgrow(cashSpacer, Priority.ALWAYS);
+        HBox cashHeader = new HBox(8, cashTitle, cashSpacer, openAccounts);
+        cashHeader.setAlignment(Pos.CENTER_LEFT);
+        cashPositionCard.getStyleClass().add("card");
+        cashPositionCard.setPadding(new Insets(12));
+        cashPositionCard.getChildren().addAll(cashHeader, cashPositionCards);
+
+        // ---- Capitation snapshot ----
+        capitationTitle.getStyleClass().add("card-title");
+        capitationStatusChip.getStyleClass().addAll("chip", "chip-neutral");
+        Region capSpacer = new Region();
+        HBox.setHgrow(capSpacer, Priority.ALWAYS);
+        HBox capHeader = new HBox(8, capitationTitle, capSpacer, capitationStatusChip);
+        capHeader.setAlignment(Pos.CENTER_LEFT);
+        GridRows capRows = new GridRows();
+        capRows.add("Expected", capitationExpected);
+        capRows.add("Received", capitationReceived);
+        capRows.add("Shortfall / (Surplus)", capitationVariance);
+        capRows.add("Last receipt", capitationLastDate);
+        capitationCard.getStyleClass().add("card");
+        capitationCard.setPadding(new Insets(12));
+        capitationCard.getChildren().addAll(capHeader, capRows.node);
+        capitationCard.setMinWidth(300);
+        capitationCard.setPrefWidth(340);
+
+        HBox moneyRow = new HBox(16, cashPositionCard, capitationCard);
+        HBox.setHgrow(cashPositionCard, Priority.ALWAYS);
+        cashPositionCard.setMaxWidth(Double.MAX_VALUE);
+
+        // ---- Charts ----
         trendChart.setPrefHeight(240);
-        trendChart.setMaxWidth(800);
-        VBox chartBox = new VBox(4, new Label("Daily Collection (Last 30 Days)"), trendChart);
+        trendChart.setMaxWidth(Double.MAX_VALUE);
+        trendTitle.getStyleClass().add("card-title");
+        Button d7 = trendButton("7D", 7);
+        Button d30 = trendButton("30D", 30);
+        Button d90 = trendButton("90D", 90);
+        HBox trendToggle = new HBox(4, d7, d30, d90);
+        Region trendSpacer = new Region();
+        HBox.setHgrow(trendSpacer, Priority.ALWAYS);
+        HBox trendHeader = new HBox(8, trendTitle, trendSpacer, trendToggle);
+        trendHeader.setAlignment(Pos.CENTER_LEFT);
+        VBox chartBox = new VBox(8, trendHeader, trendChart);
         chartBox.getStyleClass().add("card");
         chartBox.setPadding(new Insets(12));
 
@@ -123,18 +180,17 @@ public class DashboardView extends VBox implements MainLayout.Refreshable {
         paymentModeChart.setAnimated(false);
         paymentModeChart.setLabelsVisible(true);
         paymentModeChart.setPrefHeight(180);
-
-        VBox pieBox = new VBox(4, new Label("Payment Mode Breakdown"), paymentModeChart);
+        Label pieTitle = new Label("Payment Mode Breakdown");
+        pieTitle.getStyleClass().add("card-title");
+        VBox pieBox = new VBox(4, pieTitle, paymentModeChart);
         pieBox.getStyleClass().add("card");
         pieBox.setPadding(new Insets(12));
         pieBox.setPrefWidth(400);
 
         budgetProgressBar.setPrefWidth(Double.MAX_VALUE);
         budgetProgressBar.setPrefHeight(22);
-
         Label budgetTitle = new Label("Funds Utilization");
-        budgetTitle.getStyleClass().add("section-title");
-
+        budgetTitle.getStyleClass().add("card-title");
         VBox budgetBox = new VBox(8, budgetTitle, budgetProgressBar, budgetPctLabel);
         budgetBox.getStyleClass().add("card");
         budgetBox.setPadding(new Insets(12));
@@ -143,60 +199,8 @@ public class DashboardView extends VBox implements MainLayout.Refreshable {
         FlowPane chartsGaugeBox = new FlowPane(16, 16);
         chartsGaugeBox.getChildren().addAll(pieBox, budgetBox);
 
-        recentSummary.getStyleClass().add("muted");
-        recentSummary.setWrapText(true);
-        defaulterSummary.getStyleClass().add("muted");
-        defaulterSummary.setWrapText(true);
-
-        integrityBanner.setVisible(false);
-        integrityBanner.setManaged(false);
-
-        Label recentTitle = new Label("Recent Receipts");
-        recentTitle.getStyleClass().add("section-title");
-        setupRecentReceipts();
-
-        Label defTitle = new Label("Top Defaulters");
-        defTitle.getStyleClass().add("section-title");
-        setupDefaulters();
-
-        VBox recentBox = new VBox(4, recentTitle, recentSummary, recentReceipts);
-        recentBox.getStyleClass().add("card");
-        recentBox.setPadding(new Insets(12));
-        VBox.setVgrow(recentReceipts, Priority.ALWAYS);
-
-        VBox defBox = new VBox(4, defTitle, defaulterSummary, topDefaulters);
-        defBox.getStyleClass().add("card");
-        defBox.setPadding(new Insets(12));
-        VBox.setVgrow(topDefaulters, Priority.ALWAYS);
-
-        FlowPane tables = new FlowPane(16, 16);
-        tables.getChildren().addAll(recentBox, defBox);
-        recentBox.setMinWidth(0);
-        recentBox.setMaxWidth(Double.MAX_VALUE);
-        defBox.setMinWidth(0);
-        defBox.setMaxWidth(Double.MAX_VALUE);
-        tables.widthProperty().addListener((observable, oldWidth, newWidth) -> {
-            double availableWidth = newWidth.doubleValue();
-            if (availableWidth <= 0) {
-                return;
-            }
-            double cardWidth = availableWidth < 760
-                    ? availableWidth
-                    : (availableWidth - tables.getHgap()) / 2;
-            recentBox.setPrefWidth(cardWidth);
-            defBox.setPrefWidth(cardWidth);
-        });
-
-        VBox.setVgrow(tables, Priority.ALWAYS);
-        ScrollPane tableScroll = new ScrollPane(tables);
-        tableScroll.setFitToWidth(true);
-        tableScroll.setFitToHeight(true);
-        tableScroll.setPannable(true);
-        tableScroll.getStyleClass().add("inline-scroll-pane");
-        VBox.setVgrow(tableScroll, Priority.ALWAYS);
-
-        VBox allContent = new VBox(16, headerRow, integrityBanner, cards, chartBox, chartsGaugeBox,
-                tableScroll);
+        VBox allContent = new VBox(16, headerRow, quickActions, integrityBanner, attentionCard,
+                cards, moneyRow, chartBox, chartsGaugeBox);
         allContent.setPadding(new Insets(4));
 
         ScrollPane mainScroll = new ScrollPane(allContent);
@@ -208,6 +212,36 @@ public class DashboardView extends VBox implements MainLayout.Refreshable {
 
         getChildren().add(mainScroll);
         refresh();
+    }
+
+    private Button trendButton(String text, int days) {
+        Button b = new Button(text);
+        b.getStyleClass().add("secondary-button");
+        b.setOnAction(e -> {
+            trendDays = days;
+            trendTitle.setText("Daily Collection (Last " + days + " Days)");
+            refreshTrendChart();
+        });
+        return b;
+    }
+
+    private HBox buildQuickActions() {
+        Button newReceipt = new Button("New Receipt");
+        newReceipt.getStyleClass().add("primary-button");
+        newReceipt.setOnAction(e -> navigateTo(Sidebar.RECEIPTS));
+        Button newRecon = new Button("New Reconciliation");
+        newRecon.getStyleClass().add("secondary-button");
+        newRecon.setOnAction(e -> navigateTo(Sidebar.BANK_RECONCILIATION));
+        Button recordCapitation = new Button("Record Capitation");
+        recordCapitation.getStyleClass().add("secondary-button");
+        recordCapitation.setOnAction(e -> navigateTo(Sidebar.SCHOOL_ACCOUNTS));
+        Button feeBalances = new Button("Open Fee Balances");
+        feeBalances.getStyleClass().add("secondary-button");
+        feeBalances.setOnAction(e -> navigateTo(Sidebar.REPORTS));
+        HBox box = new HBox(8, new Label("Quick actions:"), newReceipt, newRecon, recordCapitation, feeBalances);
+        box.setAlignment(Pos.CENTER_LEFT);
+        box.getStyleClass().add("toolbar");
+        return box;
     }
 
     private LineChart<String, Number> createTrendChart() {
@@ -223,7 +257,7 @@ public class DashboardView extends VBox implements MainLayout.Refreshable {
 
     private void refreshTrendChart() {
         XYChart.Series<String, Number> series = new XYChart.Series<>();
-        var trend = reportService.dailyCollectionTrend(30);
+        var trend = reportService.dailyCollectionTrend(trendDays);
         for (var entry : trend) {
             series.getData().add(new XYChart.Data<>(
                     entry.getKey().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM")),
@@ -261,33 +295,14 @@ public class DashboardView extends VBox implements MainLayout.Refreshable {
     }
 
     private void configureNavigation() {
-        studentsCard.setHint("Click to open Students");
         studentsCard.setOnNavigate(() -> navigateTo(Sidebar.STUDENTS));
-        billedCard.setHint("Click to open Reports");
         billedCard.setOnNavigate(() -> navigateTo(Sidebar.REPORTS));
-        collectionCard.setHint("Click to open Reports");
         collectionCard.setOnNavigate(() -> navigateTo(Sidebar.REPORTS));
-        todayCard.setHint("Click to open Receipting");
         todayCard.setOnNavigate(() -> navigateTo(Sidebar.RECEIPTS));
-        outstandingCard.setHint("Click to open Reports");
-        outstandingCard.setOnNavigate(() -> navigateTo(Sidebar.REPORTS));
-        rateCard.setHint("Collected / billed for the current academic year");
+        outstandingCard.setOnNavigate(() -> navigateTo(Sidebar.FEE_REMINDER));
         rateCard.setOnNavigate(() -> navigateTo(Sidebar.REPORTS));
-        defaultersCard.setHint("Click to open Fee Reminder");
         defaultersCard.setOnNavigate(() -> navigateTo(Sidebar.FEE_REMINDER));
-        schoolFundCard.setHint("Click to open Payment Vouchers");
-        schoolFundCard.setOnNavigate(() -> navigateTo(Sidebar.VOUCHERS));
-
-        recentReceipts.setOnMouseClicked(event -> {
-            if (event.getClickCount() == 2 && recentReceipts.getSelectionModel().getSelectedItem() != null) {
-                navigateTo(Sidebar.RECEIPTS);
-            }
-        });
-        topDefaulters.setOnMouseClicked(event -> {
-            if (event.getClickCount() == 2 && topDefaulters.getSelectionModel().getSelectedItem() != null) {
-                navigateTo(Sidebar.STUDENTS);
-            }
-        });
+        schoolFundCard.setOnNavigate(() -> navigateTo(Sidebar.SCHOOL_ACCOUNTS));
     }
 
     private void navigateTo(String key) {
@@ -299,64 +314,81 @@ public class DashboardView extends VBox implements MainLayout.Refreshable {
         }
     }
 
-    private void setupRecentReceipts() {
-        TableColumn<Receipt, String> num = new TableColumn<>("Receipt #");
-        num.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getReceiptNumberDisplay()));
-
-        TableColumn<Receipt, String> student = new TableColumn<>("Student");
-        student.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getStudentName()));
-
-        TableColumn<Receipt, String> mode = new TableColumn<>("Mode");
-        mode.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getPaymentMode() == null
-                ? "" : c.getValue().getPaymentMode().getDisplayName()));
-
-        TableColumn<Receipt, String> amount = new TableColumn<>("Amount");
-        amount.setCellValueFactory(c -> new SimpleStringProperty(CurrencyUtil.format(c.getValue().getAmount())));
-
-        TableColumn<Receipt, String> date = new TableColumn<>("Date");
-        date.setCellValueFactory(c -> new SimpleStringProperty(DateUtil.format(c.getValue().getDate())));
-
-        @SuppressWarnings("unchecked")
-        TableColumn<Receipt, String>[] columns = new TableColumn[]{num, student, mode, amount, date};
-        recentReceipts.getColumns().addAll(columns);
-        recentReceipts.setPrefHeight(260);
-        recentReceipts.setMaxWidth(Double.MAX_VALUE);
-        recentReceipts.setPlaceholder(new Label("No receipts recorded yet"));
-        recentReceipts.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+    private void refreshAttention(DashboardStatsService.DashboardStats stats) {
+        attentionBox.getChildren().clear();
+        List<DashboardStatsService.AttentionItem> items = stats.attentionItems();
+        if (items == null || items.isEmpty()) {
+            attentionCard.setVisible(false);
+            attentionCard.setManaged(false);
+            return;
+        }
+        attentionCard.setVisible(true);
+        attentionCard.setManaged(true);
+        for (var item : items) {
+            Button row = new Button(item.message());
+            row.setMaxWidth(Double.MAX_VALUE);
+            row.setAlignment(Pos.CENTER_LEFT);
+            row.getStyleClass().add("secondary-button");
+            row.setOnAction(e -> navigateTo(item.targetKey()));
+            row.setTooltip(new javafx.scene.control.Tooltip(item.detail()));
+            attentionBox.getChildren().add(row);
+        }
     }
 
-    private void setupDefaulters() {
-        TableColumn<StudentBalance, String> rank = new TableColumn<>("#");
-        rank.setSortable(false);
-        rank.setPrefWidth(40);
-        rank.setMaxWidth(52);
-        rank.setCellFactory(column -> new TableCell<>() {
-            @Override
-            protected void updateItem(String item, boolean empty) {
-                super.updateItem(item, empty);
-                setText(empty || getIndex() < 0 ? null : String.valueOf(getIndex() + 1));
+    private void refreshCashPosition(DashboardStatsService.DashboardStats stats) {
+        cashPositionCards.getChildren().clear();
+        var rows = stats.cashPosition();
+        if (rows == null || rows.isEmpty()) {
+            Label empty = new Label("No school bank accounts configured yet.");
+            empty.getStyleClass().add("muted");
+            cashPositionCards.getChildren().add(empty);
+            return;
+        }
+        for (var row : rows) {
+            VBox card = new VBox(4);
+            card.getStyleClass().add("kpi-card");
+            card.setPrefWidth(200);
+            card.setMinWidth(180);
+            card.setStyle("-fx-cursor: hand;");
+            Label name = new Label(row.accountName());
+            name.getStyleClass().add("kpi-label");
+            Label balance = new Label("KES " + CurrencyUtil.formatPlain(row.balance()));
+            balance.getStyleClass().add("kpi-value");
+            if (row.balance().signum() < 0) {
+                balance.setStyle("-fx-text-fill: #DC2626;");
             }
-        });
+            Label detail = new Label((row.fundSourceName() == null || row.fundSourceName().isBlank()
+                    ? "No fund source" : row.fundSourceName())
+                    + " \u00B7 last " + (row.lastMovementDate() == null ? "—" : DateUtil.format(row.lastMovementDate())));
+            detail.getStyleClass().add("muted");
+            detail.setStyle("-fx-font-size: 11px;");
+            card.getChildren().addAll(name, balance, detail);
+            card.setOnMouseClicked(e -> navigateTo(Sidebar.SCHOOL_ACCOUNTS));
+            cashPositionCards.getChildren().add(card);
+        }
+    }
 
-        TableColumn<StudentBalance, String> adm = new TableColumn<>("Adm No");
-        adm.setCellValueFactory(c -> c.getValue().admissionNumberProperty());
-
-        TableColumn<StudentBalance, String> name = new TableColumn<>("Student");
-        name.setCellValueFactory(c -> c.getValue().studentNameProperty());
-
-        TableColumn<StudentBalance, String> cls = new TableColumn<>("Class");
-        cls.setCellValueFactory(c -> c.getValue().classLabelProperty());
-
-        TableColumn<StudentBalance, String> bal = new TableColumn<>("Balance");
-        bal.setCellValueFactory(c -> new SimpleStringProperty(CurrencyUtil.format(c.getValue().getBalance())));
-
-        @SuppressWarnings("unchecked")
-        TableColumn<StudentBalance, String>[] columns = new TableColumn[]{rank, adm, name, cls, bal};
-        topDefaulters.getColumns().addAll(columns);
-        topDefaulters.setPrefHeight(260);
-        topDefaulters.setMaxWidth(Double.MAX_VALUE);
-        topDefaulters.setPlaceholder(new Label("No outstanding balances"));
-        topDefaulters.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+    private void refreshCapitation(DashboardStatsService.DashboardStats stats) {
+        var cap = stats.capitation();
+        capitationTitle.setText("Capitation Status — " + cap.termLabel() + " " + cap.academicYear());
+        capitationExpected.setText("KES " + CurrencyUtil.formatPlain(cap.expected()));
+        capitationReceived.setText("KES " + CurrencyUtil.formatPlain(cap.received()));
+        capitationVariance.setText("KES " + CurrencyUtil.formatPlain(cap.variance()));
+        capitationLastDate.setText(cap.lastReceiptDate() == null ? "No receipts yet" : DateUtil.format(cap.lastReceiptDate()));
+        capitationStatusChip.getStyleClass().removeAll("chip-success", "chip-warning", "chip-danger", "chip-info", "chip-neutral");
+        if (cap.recordCount() == 0) {
+            capitationStatusChip.setText("No records");
+            capitationStatusChip.getStyleClass().add("chip-neutral");
+        } else if (cap.variance().signum() > 0) {
+            capitationStatusChip.setText("Shortfall");
+            capitationStatusChip.getStyleClass().add("chip-warning");
+        } else if (cap.variance().signum() < 0) {
+            capitationStatusChip.setText("Surplus");
+            capitationStatusChip.getStyleClass().add("chip-info");
+        } else {
+            capitationStatusChip.setText("Fully Received");
+            capitationStatusChip.getStyleClass().add("chip-success");
+        }
     }
 
     private void updateThemeIcon(Button toggle) {
@@ -369,15 +401,22 @@ public class DashboardView extends VBox implements MainLayout.Refreshable {
     public void refresh() {
         DashboardStatsService.DashboardStats stats = statsService.compute(LocalDate.now());
         studentsCard.setValue(String.valueOf(stats.activeStudents()));
+        studentsCard.setHint("Click to open Students");
         billedCard.setValue("KES " + CurrencyUtil.formatPlain(stats.feesBilled()));
+        billedCard.setHint("Fees billed for " + stats.academicYear());
         collectionCard.setValue("KES " + CurrencyUtil.formatPlain(stats.feesCollected()));
+        collectionCard.setHint(stats.collectionRatePercent().stripTrailingZeros().toPlainString() + "% of billed collected");
         outstandingCard.setValue("KES " + CurrencyUtil.formatPlain(stats.outstandingBalance()));
+        outstandingCard.setHint(stats.defaultersCount() + " student(s) with an outstanding balance");
         rateCard.setValue(stats.collectionRatePercent().stripTrailingZeros().toPlainString() + "%");
+        rateCard.setHint("Collected / billed for " + stats.academicYear());
         todayCard.setValue("KES " + CurrencyUtil.formatPlain(stats.todayReceiptsAmount()));
-        todayCard.setHint(stats.todayReceiptsCount() + " receipt(s) today · "
+        todayCard.setHint(stats.todayReceiptsCount() + " receipt(s) today \u00B7 "
                 + stats.recentReceiptsCount() + " in the last 30 days");
         defaultersCard.setValue(String.valueOf(stats.defaultersCount()));
+        defaultersCard.setHint("Click to open Fee Reminder");
         schoolFundCard.setValue("KES " + CurrencyUtil.formatPlain(stats.cashAndBank()));
+        schoolFundCard.setHint("Click to open School Accounts");
 
         if (reportService.isLedgerBalanced()) {
             integrityBanner.setText("");
@@ -392,44 +431,26 @@ public class DashboardView extends VBox implements MainLayout.Refreshable {
             integrityBanner.setManaged(true);
         }
 
-        refreshRecentReceipts();
-        refreshTopDefaulters();
+        refreshAttention(stats);
+        refreshCashPosition(stats);
+        refreshCapitation(stats);
         refreshTrendChart();
         refreshPieChart();
         refreshBudgetGauge();
     }
 
-    private void refreshRecentReceipts() {
-        List<Receipt> latest = ReceiptStore.getInstance().getReceipts().stream()
-                .filter(r -> !r.isReversed())
-                .sorted(Comparator
-                        .comparing(Receipt::getDate, Comparator.nullsLast(Comparator.reverseOrder()))
-                        .thenComparing(Receipt::getReceiptNumber, Comparator.reverseOrder()))
-                .limit(RECENT_RECEIPT_LIMIT)
-                .toList();
-        recentReceipts.getItems().setAll(latest);
+    /** Small two-column label/value grid helper for the capitation card. */
+    private static final class GridRows {
+        private final VBox node = new VBox(4);
 
-        List<Receipt> today = ReceiptStore.getInstance().forDate(LocalDate.now()).stream()
-                .filter(r -> !r.isReversed())
-                .toList();
-        BigDecimal todayTotal = today.stream()
-                .map(Receipt::getAmount)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-        recentSummary.setText(latest.size() + " most recent receipt(s) \u00B7 Today: "
-                + CurrencyUtil.format(todayTotal) + " from " + today.size() + " receipt(s)");
-    }
-
-    private void refreshTopDefaulters() {
-        List<StudentBalance> allDefaulters = reportService.defaulters(null);
-        BigDecimal outstanding = allDefaulters.stream()
-                .map(StudentBalance::getBalance)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-        List<StudentBalance> top = allDefaulters.stream()
-                .sorted(Comparator.comparing(StudentBalance::getBalance).reversed())
-                .limit(TOP_DEFAULTER_LIMIT)
-                .toList();
-        topDefaulters.getItems().setAll(top);
-        defaulterSummary.setText("Top " + top.size() + " of " + allDefaulters.size()
-                + " defaulters \u00B7 " + CurrencyUtil.format(outstanding) + " outstanding");
+        void add(String label, Label value) {
+            Label l = new Label(label);
+            l.getStyleClass().add("pay-label");
+            l.setMinWidth(150);
+            value.getStyleClass().add("pay-value");
+            HBox row = new HBox(8, l, value);
+            row.setAlignment(Pos.CENTER_LEFT);
+            node.getChildren().add(row);
+        }
     }
 }

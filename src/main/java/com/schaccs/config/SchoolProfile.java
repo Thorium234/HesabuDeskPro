@@ -260,6 +260,37 @@ public final class SchoolProfile {
         return nextContractNumber++;
     }
 
+    /** Restores every school setting to a fresh-install default (used by System Reset). */
+    public void resetToDefaults() {
+        schoolName = "School Finance Management";
+        location = "";
+        ministry = "Ministry of Education";
+        principal = "";
+        bankName = "";
+        bankAccount = "";
+        payBill = "";
+        payBillAccount = "";
+        cashPolicy = "";
+        academicYear = 2026;
+        nextReceiptNumber = 1001;
+        nextVoucherNumber = 1001;
+        siblingDiscountEnabled = false;
+        siblingDiscountRate = CurrencyConfig.money("0.10");
+        logoPath = null;
+        stampPath = null;
+        signaturePath = null;
+        pdfStampEnabled = true;
+        enabledPaymentModes.clear();
+        enabledPaymentModes.addAll(Arrays.asList(PaymentMode.values()));
+        nextProcurementRequestNumber = 1001;
+        nextTenderNumber = 1001;
+        nextContractNumber = 1001;
+        nextSupplierNumber = 1001;
+        receiptFooter = "Thank you for your payment.";
+        nextCreditNoteNumber = 1;
+        nextWriteOffNumber = 1;
+    }
+
     public long getNextSupplierNumber() {
         return nextSupplierNumber;
     }

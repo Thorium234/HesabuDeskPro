@@ -280,9 +280,70 @@ public class BankReconciliationService {
      */
     public ReceiptService.Result generateReceiptFromStatement(Student student, BigDecimal amount,
                                                               LocalDate date, String reference, String notes) {
+        return generateReceiptFromStatement(student, amount, date, reference, notes, null);
+    }
+
+    /**
+     * Direct bank credit raised from a statement line, posting the bank leg to
+     * the chosen school bank account so that account's cashbook and School
+     * Accounts cash position update. When {@code bankAccount} is null the
+     * receipt's default bank account resolution applies.
+     */
+    public ReceiptService.Result generateReceiptFromStatement(Student student, BigDecimal amount,
+                                                              LocalDate date, String reference, String notes,
+                                                              AccountType bankAccount) {
         com.schaccs.util.RoleGuard.requireFinanceAdmin();
-        return new ReceiptService().receivePayment(student, amount, PaymentMode.BANK_SLIP,
-                reference, date, notes);
+        if (bankAccount != null && !isSchoolBankAccount(bankAccount)) {
+            throw new IllegalArgumentException("Select a school bank account for the statement receipt, not "
+                    + bankAccount.getDisplayName() + ".");
+        }
+        ReceiptService.Result result = new ReceiptService().receivePayment(student, amount,
+                PaymentMode.BANK_SLIP, reference, date, notes, bankAccount);
+        if (result.isSuccess() && bankAccount != null) {
+            PersistenceService.getInstance().saveAll();
+        }
+        return result;
+    }
+
+    /**
+     * Stamps imported statement entries with the school bank account being
+     * reconciled when they do not already carry one.
+     */
+    public void stampStatementBankAccount(List<BankStatementEntry> entries, AccountType bankAccount) {
+        if (entries == null || bankAccount == null) {
+            return;
+        }
+        boolean changed = false;
+        for (BankStatementEntry e : entries) {
+            if (e != null && (e.getBankAccountType() == null || e.getBankAccountType().isBlank())) {
+                e.setBankAccountType(bankAccount.name());
+                changed = true;
+            }
+        }
+        if (changed) {
+            PersistenceService.getInstance().saveAll();
+        }
+    }
+
+    /** Resolves a statement entry's bank account, falling back to the given default. */
+    public static AccountType bankAccountOf(BankStatementEntry entry, AccountType fallback) {
+        if (entry != null && entry.getBankAccountType() != null && !entry.getBankAccountType().isBlank()) {
+            try {
+                AccountType type = AccountType.valueOf(entry.getBankAccountType());
+                if (isSchoolBankAccount(type)) {
+                    return type;
+                }
+            } catch (IllegalArgumentException ignored) {
+                // fall through to fallback
+            }
+        }
+        return fallback;
+    }
+
+    private static boolean isSchoolBankAccount(AccountType type) {
+        return type == AccountType.BANK_TUITION || type == AccountType.BANK_OPERATIONS
+                || type == AccountType.BANK_INFRASTRUCTURE || type == AccountType.BANK_BOARDING
+                || type == AccountType.CASH_AT_BANK || type == AccountType.MPESA_CLEARING;
     }
 
     /**

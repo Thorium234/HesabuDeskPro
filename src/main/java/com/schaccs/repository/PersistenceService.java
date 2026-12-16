@@ -1856,10 +1856,11 @@ public final class PersistenceService {
     private void saveBankStatementEntries(Connection conn) throws SQLException {
         try (PreparedStatement ps = conn.prepareStatement(
                 "INSERT INTO bank_statement_entry (id, statement_date, description, reference, debit, credit, "
-                        + "balance, reconciled) VALUES (?,?,?,?,?,?,?,?) "
+                        + "balance, reconciled, bank_account_type) VALUES (?,?,?,?,?,?,?,?,?) "
                         + "ON CONFLICT(id) DO UPDATE SET statement_date=excluded.statement_date, "
                         + "description=excluded.description, reference=excluded.reference, debit=excluded.debit, "
-                        + "credit=excluded.credit, balance=excluded.balance, reconciled=excluded.reconciled")) {
+                        + "credit=excluded.credit, balance=excluded.balance, reconciled=excluded.reconciled, "
+                        + "bank_account_type=excluded.bank_account_type")) {
             for (var e : BankStatementStore.getInstance().getEntries()) {
                 ps.setString(1, e.getId());
                 ps.setString(2, date(e.getStatementDate()));
@@ -1869,6 +1870,7 @@ public final class PersistenceService {
                 ps.setString(6, money(e.getCredit()));
                 ps.setString(7, money(e.getBalance()));
                 ps.setInt(8, e.isReconciled() ? 1 : 0);
+                ps.setString(9, e.getBankAccountType());
                 ps.addBatch();
             }
             ps.executeBatch();
@@ -1888,6 +1890,11 @@ public final class PersistenceService {
                 e.setCredit(parseMoney(rs.getString("credit")));
                 e.setBalance(parseMoney(rs.getString("balance")));
                 e.setReconciled(rs.getInt("reconciled") == 1);
+                try {
+                    e.setBankAccountType(rs.getString("bank_account_type"));
+                } catch (SQLException ignored) {
+                    // schema before V39
+                }
                 store.add(e);
             }
         }

@@ -24,6 +24,7 @@ public class BankStatementEntry {
     private BigDecimal balance = CurrencyConfig.zero();
     private boolean reconciled;
     private String matchedItemId;
+    private String bankAccountType;
 
     public BankStatementEntry() { this.id = UUID.randomUUID().toString(); }
 
@@ -42,6 +43,10 @@ public class BankStatementEntry {
     public void setBalance(BigDecimal balance) { this.balance = CurrencyConfig.money(balance); }
     public boolean isReconciled() { return reconciled; }
     public void setReconciled(boolean reconciled) { this.reconciled = reconciled; }
+    /** Ledger AccountType name of the school bank account this statement line belongs to. */
+    public String getBankAccountType() { return bankAccountType; }
+    public void setBankAccountType(String bankAccountType) { this.bankAccountType = bankAccountType; }
+
     public String getMatchedItemId() { return matchedItemId; }
     public void setMatchedItemId(String matchedItemId) { this.matchedItemId = matchedItemId; }
 

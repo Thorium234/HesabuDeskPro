@@ -971,7 +971,7 @@ public class SettingsView extends VBox implements MainLayout.Refreshable {
     private VBox buildSystemPurgeCard() {
         Label heading = new Label("System Purge & Reset");
         heading.getStyleClass().add("section-title");
-        Label sub = new Label("Completely wipe all dynamic data (students, fees, receipts, ledgers, vouchers, audit logs) and VACUUM the database. School settings, migration history, and DB config are preserved.");
+        Label sub = new Label("Completely wipe ALL data including seed data (students, fees, receipts, ledgers, vouchers, audit logs, school accounts, capitation, custom and sync tables, school settings and users) and VACUUM the database. Only the default admin login (your current account), the default chart of accounts and an open fiscal year are recreated; migration history is preserved.");
         sub.setWrapText(true);
         sub.getStyleClass().add("muted");
 

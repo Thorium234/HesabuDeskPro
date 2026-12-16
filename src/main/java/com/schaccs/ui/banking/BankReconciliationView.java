@@ -81,6 +81,7 @@ public class BankReconciliationView extends VBox implements MainLayout.Refreshab
     private final Label itemsSummary = new Label();
     private final Label statementSummary = new Label();
     private final Label selectedChipBox = new Label();
+    private final Label reconciledAccountLabel = new Label();
 
     private final VBox listEmptyState = buildEmptyState(
             FontAwesomeSolid.LANDMARK,
@@ -111,7 +112,10 @@ public class BankReconciliationView extends VBox implements MainLayout.Refreshab
 
         bankSelector.getItems().setAll(BANK_ACCOUNTS);
         bankSelector.setValue(AccountType.BANK_BOARDING);
-        bankSelector.setOnAction(e -> updateBookBalance());
+        bankSelector.setOnAction(e -> {
+            updateBookBalance();
+            updateReconciledAccountLabel();
+        });
 
         buildListTable();
         buildItemsTable();
@@ -140,10 +144,13 @@ public class BankReconciliationView extends VBox implements MainLayout.Refreshab
                 itemsTable.getItems().clear();
             }
             updateActionState();
+            updateReconciledAccountLabel();
         });
 
         // ---- Header / toolbar card ----
-        VBox headerCard = new VBox(12, heading, sub, buildToolbar());
+        reconciledAccountLabel.getStyleClass().add("recon-summary-chip");
+        reconciledAccountLabel.setWrapText(true);
+        VBox headerCard = new VBox(12, heading, sub, reconciledAccountLabel, buildToolbar());
         headerCard.getStyleClass().addAll("card", "recon-header-card");
 
         // ---- New Reconciliation card ----
@@ -557,8 +564,13 @@ public class BankReconciliationView extends VBox implements MainLayout.Refreshab
         });
         sstatus.setPrefWidth(120);
 
+        TableColumn<BankStatementEntry, String> sbank = new TableColumn<>("Bank Account");
+        sbank.setCellValueFactory(c -> new SimpleStringProperty(
+                bankTypeLabel(c.getValue().getBankAccountType())));
+        sbank.setPrefWidth(170);
+
         @SuppressWarnings("unchecked")
-        var stmtCols = new TableColumn[]{sd, sdesc, sref, sout, sin, sstatus};
+        var stmtCols = new TableColumn[]{sd, sdesc, sref, sbank, sout, sin, sstatus};
         statementTable.getColumns().addAll(stmtCols);
         statementTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
         statementTable.setPrefHeight(220);
@@ -597,6 +609,47 @@ public class BankReconciliationView extends VBox implements MainLayout.Refreshab
 
     private BankReconciliation selectedRec() {
         return listTable.getSelectionModel().getSelectedItem();
+    }
+
+    private static String bankTypeLabel(String typeName) {
+        if (typeName == null || typeName.isBlank()) {
+            return "(not set)";
+        }
+        try {
+            return AccountType.valueOf(typeName).getDisplayName();
+        } catch (IllegalArgumentException e) {
+            return typeName;
+        }
+    }
+
+    private AccountType activeReconciliationAccount() {
+        BankReconciliation rec = selectedRec();
+        if (rec != null && rec.getBankAccountType() != null) {
+            try {
+                return AccountType.valueOf(rec.getBankAccountType());
+            } catch (IllegalArgumentException ignored) {
+                // fall through
+            }
+        }
+        AccountType bank = bankSelector.getValue();
+        return bank != null ? bank : AccountType.BANK_BOARDING;
+    }
+
+    private void updateReconciledAccountLabel() {
+        BankReconciliation rec = selectedRec();
+        AccountType account = activeReconciliationAccount();
+        String accountName = account.getDisplayName();
+        String balance = money(com.schaccs.store.LedgerStore.getInstance().getAccountBalance(account));
+        if (rec != null) {
+            reconciledAccountLabel.setText("Reconciling " + accountName
+                    + " (statement " + DateUtil.format(rec.getStatementDate()) + ")"
+                    + "  ·  Live book balance " + balance
+                    + "  ·  Receipts, charges and sweeps raised here post to this account's cashbook and School Accounts balance.");
+        } else {
+            reconciledAccountLabel.setText("New reconciliation account: " + accountName
+                    + "  ·  Live book balance " + balance
+                    + "  ·  Postings update this account's cashbook and School Accounts balance.");
+        }
     }
 
     private void updateBookBalance() {
@@ -799,11 +852,15 @@ public class BankReconciliationView extends VBox implements MainLayout.Refreshab
                 getScene().setCursor(javafx.scene.Cursor.DEFAULT);
             }
             List<BankStatementEntry> entries = task.getValue();
+            AccountType account = activeReconciliationAccount();
+            service.stampStatementBankAccount(entries, account);
             BankStatementStore.getInstance().replaceAll(entries);
+            PersistenceService.getInstance().saveAll();
             statementTable.getItems().setAll(entries);
             refreshSummaries();
             updateActionState();
-            AlertUtil.info("Imported", "Imported " + entries.size() + " statement rows from:\n" + file.getAbsolutePath());
+            AlertUtil.info("Imported", "Imported " + entries.size() + " statement rows for "
+                    + account.getDisplayName() + " from:\n" + file.getAbsolutePath());
         });
         task.setOnFailed(ev -> {
             if (getScene() != null) {
@@ -823,7 +880,8 @@ public class BankReconciliationView extends VBox implements MainLayout.Refreshab
             AlertUtil.warn("No statement", "Import a bank statement (PDF, Excel or CSV) first.");
             return;
         }
-        BankStatementReceiptDialog.show(getScene() != null ? getScene().getWindow() : null, entries);
+        BankStatementReceiptDialog.show(getScene() != null ? getScene().getWindow() : null, entries,
+                activeReconciliationAccount());
         refresh();
     }
 
@@ -906,13 +964,21 @@ public class BankReconciliationView extends VBox implements MainLayout.Refreshab
                 return;
             }
             BigDecimal amt = CurrencyConfig.money(text.replace(",", ""));
+            BankStatementEntry selectedStmt = statementTable.getSelectionModel().getSelectedItem();
+            AccountType bank = BankReconciliationService.bankAccountOf(selectedStmt, activeReconciliationAccount());
             var result = service.generateReceiptFromStatement(maybe.get(), amt, LocalDate.now(),
-                    "STMT-" + System.currentTimeMillis(), "Direct bank credit from statement");
+                    "STMT-" + System.currentTimeMillis(), "Direct bank credit from statement", bank);
             if (result.isSuccess()) {
+                if (selectedStmt != null) {
+                    selectedStmt.setBankAccountType(bank.name());
+                    PersistenceService.getInstance().saveAll();
+                    statementTable.refresh();
+                }
                 receiptAdmField.clear();
                 receiptAmountField.clear();
                 refresh();
-                AlertUtil.info("Receipt posted", "Receipt raised for " + adm + " of " + money(amt));
+                AlertUtil.info("Receipt posted", "Receipt raised for " + adm + " of " + money(amt)
+                        + " into " + bank.getDisplayName() + ".");
             } else {
                 AlertUtil.error("Could not post receipt", String.join("\n", result.getErrors()));
             }
@@ -1010,5 +1076,6 @@ public class BankReconciliationView extends VBox implements MainLayout.Refreshab
         statementTable.getItems().setAll(BankStatementStore.getInstance().getEntries());
         refreshSummaries();
         updateActionState();
+        updateReconciledAccountLabel();
     }
 }

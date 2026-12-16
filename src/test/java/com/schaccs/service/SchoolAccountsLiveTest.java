@@ -311,6 +311,86 @@ class SchoolAccountsLiveTest {
         }
     }
 
+    // ---- Part 3: manual account balance adjustment ----
+
+    @Test
+    @DisplayName("manual positive adjustment increases account balance, appears in cashbook and keeps ledger balanced")
+    void manualAdjustmentIncreasesBalance() {
+        SchoolAccountsPositionService positionService = new SchoolAccountsPositionService();
+        String ref = positionService.adjustBalance(AccountType.BANK_TUITION, CurrencyConfig.money("120000"),
+                LocalDate.of(2026, 1, 15), "Opening balance per bank statement");
+
+        assertNotNull(ref);
+        assertTrue(ref.startsWith("ADJ-"));
+        assertEquals(0, LedgerStore.getInstance().getAccountBalance(AccountType.BANK_TUITION)
+                .compareTo(CurrencyConfig.money("120000")));
+
+        List<SchoolAccountsPositionService.CashbookLine> lines =
+                positionService.cashbook(AccountType.BANK_TUITION, null, null);
+        assertEquals(1, lines.size());
+        assertEquals(ref, lines.get(0).reference());
+        assertEquals(0, lines.get(0).runningBalance().compareTo(CurrencyConfig.money("120000")));
+        assertTrue(lines.get(0).inflow());
+
+        BigDecimal debits = LedgerStore.getInstance().getLedgerEntries().stream()
+                .map(e -> e.getDebit() == null ? BigDecimal.ZERO : e.getDebit())
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal credits = LedgerStore.getInstance().getLedgerEntries().stream()
+                .map(e -> e.getCredit() == null ? BigDecimal.ZERO : e.getCredit())
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        assertEquals(0, debits.compareTo(credits), "Trial balance must stay balanced after adjustment");
+        assertEquals(0, LedgerStore.getInstance().getAccountBalance(AccountType.OPENING_BALANCE_EQUITY)
+                .compareTo(CurrencyConfig.money("120000")));
+    }
+
+    @Test
+    @DisplayName("negative adjustment reduces the account balance and validation rejects bad input")
+    void manualAdjustmentReducesAndValidates() {
+        SchoolAccountsPositionService positionService = new SchoolAccountsPositionService();
+        positionService.adjustBalance(AccountType.BANK_OPERATIONS, CurrencyConfig.money("50000"),
+                LocalDate.of(2026, 1, 10), "Initial funding");
+        positionService.adjustBalance(AccountType.BANK_OPERATIONS, CurrencyConfig.money("-8000"),
+                LocalDate.of(2026, 2, 10), "Correction");
+
+        assertEquals(0, LedgerStore.getInstance().getAccountBalance(AccountType.BANK_OPERATIONS)
+                .compareTo(CurrencyConfig.money("42000")));
+        List<SchoolAccountsPositionService.CashbookLine> lines =
+                positionService.cashbook(AccountType.BANK_OPERATIONS, null, null);
+        assertEquals(2, lines.size());
+        assertFalse(lines.get(1).inflow());
+        assertEquals(0, lines.get(1).runningBalance().compareTo(CurrencyConfig.money("42000")));
+
+        assertThrows(IllegalArgumentException.class, () -> positionService.adjustBalance(
+                AccountType.BANK_OPERATIONS, CurrencyConfig.money("0"), LocalDate.now(), "x"));
+        assertThrows(IllegalArgumentException.class, () -> positionService.adjustBalance(
+                AccountType.BANK_OPERATIONS, CurrencyConfig.money("100"), LocalDate.now(), "  "));
+        assertThrows(IllegalArgumentException.class, () -> positionService.adjustBalance(
+                null, CurrencyConfig.money("100"), LocalDate.now(), "x"));
+        assertThrows(IllegalArgumentException.class, () -> positionService.setOpeningBalance(
+                AccountType.BANK_OPERATIONS, CurrencyConfig.money("-100"), LocalDate.now(), "x"));
+
+        try (AuthenticatedTestSession viewer = AuthenticatedTestSession.as("Viewer", UserRole.VIEWER)) {
+            assertThrows(SecurityException.class, () -> positionService.adjustBalance(
+                    AccountType.BANK_OPERATIONS, CurrencyConfig.money("100"), LocalDate.now(), "x"));
+        }
+    }
+
+    @Test
+    @DisplayName("opening balance for a new account appears in the account position and cashbook")
+    void openingBalanceForNewAccount() {
+        SchoolAccountsPositionService positionService = new SchoolAccountsPositionService();
+        String ref = positionService.setOpeningBalance(AccountType.BANK_INFRASTRUCTURE,
+                CurrencyConfig.money("250000"), LocalDate.of(2026, 1, 5), "Opening balance");
+        assertTrue(ref.startsWith("OPEN-"));
+        assertEquals(0, LedgerStore.getInstance().getAccountBalance(AccountType.BANK_INFRASTRUCTURE)
+                .compareTo(CurrencyConfig.money("250000")));
+        var pos = positionService.positions().stream()
+                .filter(p -> p.ledgerType() == AccountType.BANK_INFRASTRUCTURE)
+                .findFirst().orElseThrow();
+        assertEquals(0, pos.balance().compareTo(CurrencyConfig.money("250000")));
+        assertEquals(LocalDate.of(2026, 1, 5), pos.lastMovementDate());
+    }
+
     // ---- P1.1 receipts linked to bank account ----
 
     @Test

@@ -21,7 +21,14 @@ import com.schaccs.service.receipt.ReceiptService;
 import com.schaccs.validation.ReceiptValidator;
 import com.schaccs.service.report.DashboardStatsService;
 import com.schaccs.service.report.ReportService;
+import com.schaccs.enums.AcademicTerm;
+import com.schaccs.model.finance.BankReconciliation;
+import com.schaccs.service.finance.CapitationService;
+import com.schaccs.service.finance.SchoolAccountsPositionService;
 import com.schaccs.store.AccountStore;
+import com.schaccs.store.BankReconciliationStore;
+import com.schaccs.store.CapitationStore;
+import java.util.List;
 import com.schaccs.store.FeeStructureStore;
 import com.schaccs.store.LedgerStore;
 import com.schaccs.store.ReceiptStore;
@@ -118,6 +125,78 @@ class DashboardStatsServiceTest {
         assertEquals(0, stats.todayReceiptsAmount().compareTo(CurrencyConfig.money("7000")));
         assertEquals(2, stats.recentReceiptsCount());
         assertEquals(2026, stats.academicYear());
+    }
+
+    @Test
+    @DisplayName("dashboard stats include needs-attention items, cash position and capitation snapshot")
+    void includesAttentionCashPositionAndCapitation() {
+        AccountStore.getInstance().seedDefaultAccounts();
+        CapitationService cap = new CapitationService();
+        cap.setExpected(2026, AcademicTerm.TERM_1, "CAP-TUITION", "Tuition",
+                CurrencyConfig.money("100000"), "Circular");
+        var rec = CapitationStore.getInstance().getRecords().get(0);
+        cap.recordTranche(rec, CurrencyConfig.money("40000"), LocalDate.of(2026, 2, 10),
+                AccountType.BANK_TUITION, "CAP-1", "tranche 1");
+
+        // Open reconciliation with a difference
+        BankReconciliation recon = new BankReconciliation();
+        recon.setStatus("DRAFT");
+        recon.setStatementBalance(CurrencyConfig.money("5000"));
+        recon.setBookBalance(CurrencyConfig.money("3000"));
+        recon.calculate();
+        BankReconciliationStore.getInstance().add(recon);
+
+        DashboardStatsService.DashboardStats stats =
+                new DashboardStatsService().compute(LocalDate.of(2026, 3, 15), "BURSAR");
+
+        // Capitation snapshot
+        assertEquals(2026, stats.capitation().academicYear());
+        assertEquals("Term 1", stats.capitation().termLabel());
+        assertEquals(0, stats.capitation().expected().compareTo(CurrencyConfig.money("100000")));
+        assertEquals(0, stats.capitation().received().compareTo(CurrencyConfig.money("40000")));
+        assertEquals(0, stats.capitation().variance().compareTo(CurrencyConfig.money("60000")));
+        assertEquals(LocalDate.of(2026, 2, 10), stats.capitation().lastReceiptDate());
+        assertTrue(stats.capitation().shortfall());
+
+        // Cash position includes the bank accounts with the tuition balance
+        assertFalse(stats.cashPosition().isEmpty());
+        var tuition = stats.cashPosition().stream()
+                .filter(r -> r.accountType() == AccountType.BANK_TUITION).findFirst().orElse(null);
+        assertNotNull(tuition);
+        assertEquals(0, tuition.balance().compareTo(CurrencyConfig.money("40000")));
+
+        // Needs attention has both the reconciliation difference and the capitation shortfall
+        assertTrue(stats.attentionItems().size() >= 2);
+        assertTrue(stats.attentionItems().stream()
+                .anyMatch(a -> a.message().contains("open bank reconciliation")));
+        assertTrue(stats.attentionItems().stream()
+                .anyMatch(a -> a.message().contains("Capitation shortfall")));
+        assertTrue(stats.attentionItems().stream()
+                .anyMatch(a -> "Bank Reconciliation".equals(a.targetKey())));
+    }
+
+    @Test
+    @DisplayName("needs-attention items are role aware: viewer does not get operational follow-ups")
+    void attentionItemsRoleAware() {
+        AccountStore.getInstance().seedDefaultAccounts();
+        // unallocated bank deposit (no vote head, non-receipt reference)
+        com.schaccs.model.finance.LedgerEntry e = new com.schaccs.model.finance.LedgerEntry();
+        e.setDate(LocalDate.of(2026, 3, 1));
+        e.setAccountType(AccountType.BANK_TUITION);
+        e.setReference("DEP-UNKNOWN");
+        e.setDescription("Unidentified deposit");
+        e.setDebit(CurrencyConfig.money("5000"));
+        e.setCredit(CurrencyConfig.zero());
+        LedgerStore.getInstance().addLedgerEntry(e);
+
+        DashboardStatsService service = new DashboardStatsService();
+        List<DashboardStatsService.AttentionItem> bursar =
+                service.compute(LocalDate.of(2026, 3, 15), "BURSAR").attentionItems();
+        List<DashboardStatsService.AttentionItem> viewer =
+                service.compute(LocalDate.of(2026, 3, 15), "VIEWER").attentionItems();
+
+        assertTrue(bursar.stream().anyMatch(a -> a.message().contains("not yet allocated")));
+        assertTrue(viewer.stream().noneMatch(a -> a.message().contains("not yet allocated")));
     }
 
     @Test

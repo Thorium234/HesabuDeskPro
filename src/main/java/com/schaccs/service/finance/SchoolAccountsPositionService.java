@@ -1,6 +1,13 @@
 package com.schaccs.service.finance;
 
+import com.schaccs.accounting.DoubleEntryEngine;
+import com.schaccs.config.AppConfig;
 import com.schaccs.config.CurrencyConfig;
+import com.schaccs.enums.TransactionType;
+import com.schaccs.model.finance.JournalEntry;
+import com.schaccs.repository.PersistenceService;
+import com.schaccs.service.audit.AuditService;
+import com.schaccs.util.RoleGuard;
 import com.schaccs.enums.AccountType;
 import com.schaccs.enums.StatementCategory;
 import com.schaccs.model.finance.Account;
@@ -260,6 +267,70 @@ public class SchoolAccountsPositionService {
                 .filter(r -> !r.isReversed())
                 .filter(r -> type.name().equals(r.getBankAccountType()))
                 .toList();
+    }
+
+    /**
+     * Manually adjusts a school account's book balance by posting a balanced
+     * journal against Opening Balance Equity. A positive amount increases the
+     * account's normal balance (debit for a bank asset, credit for an income
+     * account); a negative amount decreases it. The adjustment appears in the
+     * account cashbook and is audited. Finance-admin role required.
+     */
+    public String adjustBalance(AccountType ledgerType, BigDecimal signedAmount, LocalDate date,
+                                String reason) {
+        RoleGuard.requireFinanceAdmin();
+        if (ledgerType == null) {
+            throw new IllegalArgumentException("Select a school account to adjust.");
+        }
+        if (signedAmount == null || signedAmount.signum() == 0) {
+            throw new IllegalArgumentException("Enter a non-zero adjustment amount (positive to add, negative to reduce).");
+        }
+        if (reason == null || reason.isBlank()) {
+            throw new IllegalArgumentException("A reason / note is required for a manual balance adjustment.");
+        }
+        return postAdjustment(ledgerType, signedAmount, date, reason.trim(), "ADJ");
+    }
+
+    /** Sets an opening balance for a newly created account (same mechanics as adjustBalance). */
+    public String setOpeningBalance(AccountType ledgerType, BigDecimal amount, LocalDate date, String reason) {
+        if (amount == null || amount.signum() < 0) {
+            throw new IllegalArgumentException("Opening balance cannot be negative.");
+        }
+        return postAdjustment(ledgerType, amount, date,
+                reason == null || reason.isBlank() ? "Opening balance" : reason.trim(), "OPEN");
+    }
+
+    private String postAdjustment(AccountType ledgerType, BigDecimal signedAmount, LocalDate date,
+                                  String reason, String prefix) {
+        LocalDate postingDate = date != null ? date : LocalDate.now();
+        BigDecimal amount = CurrencyConfig.money(signedAmount.abs());
+        boolean increase = signedAmount.signum() > 0;
+        String ref = prefix + "-" + ledgerType.getCode() + "-" + System.currentTimeMillis();
+        String narration = (prefix.equals("OPEN") ? "Opening balance — " : "Manual balance adjustment — ")
+                + ledgerType.getDisplayName() + " (" + reason + ")";
+
+        JournalEntry journal = new JournalEntry();
+        journal.setDate(postingDate);
+        journal.setReference(ref);
+        journal.setNarration(narration);
+        boolean debitAccount = ledgerType.isDebitNormal() == increase;
+        if (debitAccount) {
+            journal.addLine(ledgerType, ledgerType.getCode(), amount, CurrencyConfig.zero(), narration);
+            journal.addLine(AccountType.OPENING_BALANCE_EQUITY, "OBE", CurrencyConfig.zero(), amount,
+                    "Opening balance equity — " + reason);
+        } else {
+            journal.addLine(AccountType.OPENING_BALANCE_EQUITY, "OBE", amount, CurrencyConfig.zero(),
+                    "Opening balance equity — " + reason);
+            journal.addLine(ledgerType, ledgerType.getCode(), CurrencyConfig.zero(), amount, narration);
+        }
+        new DoubleEntryEngine(ledgerStore).postJournal(journal, AppConfig.getInstance().getCurrentUser(),
+                null, null, null, TransactionType.JOURNAL);
+        PersistenceService.getInstance().saveAll();
+        new AuditService().log("ACCOUNT_BALANCE_ADJUSTED", "Account", ledgerType.name(),
+                "{\"account\":\"" + ledgerType.name() + "\",\"amount\":\"" + signedAmount.toPlainString()
+                        + "\",\"date\":\"" + postingDate + "\",\"reference\":\"" + ref
+                        + "\",\"reason\":\"" + reason.replace("\\", "\\\\").replace("\"", "'") + "\"}");
+        return ref;
     }
 
     /** Capitation utilisation rows (expected / received / variance) for a year. */

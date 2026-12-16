@@ -62,6 +62,76 @@ class SystemResetServiceTest {
         }
     }
 
+    @Test
+    @DisplayName("Reset wipes all data including settings/users/accounts/seed rows, keeps admin and fresh defaults")
+    void resetWipesAllDataAndRecreatesDefaults() throws Exception {
+        Connection conn = Database.getInstance().getConnection();
+        try (Statement st = conn.createStatement()) {
+            st.execute("INSERT INTO school_settings (id, school_name, academic_year) VALUES (1, 'Old School', 2026)");
+            st.execute("INSERT INTO students (id, admission_number, name, status) VALUES ('s-1', 'ADM/1', 'Old Student', 'ACTIVE')");
+            st.execute("INSERT INTO receipts (id, receipt_number, date, amount) VALUES ('r-1', 1, '2026-01-01', '100.00')");
+            st.execute("INSERT INTO accounts (id, code, name, account_type) VALUES ('acc-old', 'OLD', 'Old Account', 'BANK_TUITION')");
+            st.execute("INSERT INTO capitation_records (id, academic_year, expected_amount) VALUES ('cap-old', 2026, '500.00')");
+            st.execute("INSERT INTO audit_log (id, timestamp, action_type, entity_type) VALUES ('a-1', '2026-01-01', 'TEST', 'X')");
+            st.execute("INSERT INTO fund_sources (id, code, name) VALUES ('fs-old', 'OLD', 'Old Source')");
+            st.execute("DELETE FROM app_users");
+            st.execute("INSERT INTO app_users (username, display_name, role, password_salt, password_hash, "
+                    + "password_iterations, initial_admin) VALUES ('admin1', 'Reset Administrator', 'ADMIN', "
+                    + "X'0102', X'0304', 100000, 1)");
+        }
+
+        try (AuthenticatedTestSession ignored =
+                     AuthenticatedTestSession.as("Reset Administrator", UserRole.ADMIN)) {
+            SystemResetService.reset();
+        }
+
+        try (Statement st2 = Database.getInstance().getConnection().createStatement()) {
+            // All old data gone
+            assertEquals(0, count(st2, "students"));
+            assertEquals(0, count(st2, "receipts"));
+            assertEquals(0, count(st2, "capitation_records"));
+            assertEquals(0, count(st2, "audit_log"));
+            assertEquals(0, count(st2, "bank_statement_entry"));
+            assertEquals(0, count(st2, "bank_reconciliation"));
+
+            // Settings wiped and reset to defaults, not the old school
+            try (ResultSet rs = st2.executeQuery("SELECT school_name, academic_year FROM school_settings WHERE id = 1")) {
+                assertTrue(rs.next(), "Default settings row should be recreated");
+                assertNotEquals("Old School", rs.getString("school_name"));
+            }
+
+            // Old account and fund source removed; fresh defaults seeded
+            assertEquals(0, countWhere(st2, "accounts", "code = 'OLD'"));
+            assertEquals(0, countWhere(st2, "fund_sources", "code = 'OLD'"));
+            assertTrue(count(st2, "accounts") > 0, "Default chart of accounts must be re-seeded");
+            assertTrue(count(st2, "fund_sources") > 0, "Default fund sources must be re-seeded");
+            assertTrue(count(st2, "fiscal_years") > 0, "Current-year fiscal year must exist");
+
+            // Admin login preserved so the app stays usable
+            assertEquals(1, count(st2, "app_users"));
+            try (ResultSet rs = st2.executeQuery("SELECT username, role, initial_admin FROM app_users")) {
+                assertTrue(rs.next());
+                assertEquals("admin1", rs.getString("username"));
+                assertEquals("ADMIN", rs.getString("role"));
+                assertEquals(1, rs.getInt("initial_admin"));
+            }
+
+            // Migration history and schema version preserved
+            assertTrue(count(st2, "migration_history") > 0);
+            try (ResultSet rs = st2.executeQuery("SELECT value FROM meta WHERE key = 'schema_version'")) {
+                assertTrue(rs.next());
+                assertNotNull(rs.getString("value"));
+            }
+        }
+    }
+
+    private static int countWhere(Statement st, String table, String where) throws Exception {
+        try (ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM " + table + " WHERE " + where)) {
+            rs.next();
+            return rs.getInt(1);
+        }
+    }
+
     private static int count(Statement st, String table) throws Exception {
         try (ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM " + table)) {
             rs.next();

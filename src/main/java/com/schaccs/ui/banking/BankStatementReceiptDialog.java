@@ -1,5 +1,6 @@
 package com.schaccs.ui.banking;
 
+import com.schaccs.enums.AccountType;
 import com.schaccs.model.finance.BankStatementEntry;
 import com.schaccs.service.Services;
 import com.schaccs.service.finance.BankReconciliationService;
@@ -17,6 +18,7 @@ import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
@@ -65,6 +67,16 @@ public final class BankStatementReceiptDialog {
     }
 
     public static void show(Window owner, List<BankStatementEntry> entries) {
+        show(owner, entries, null);
+    }
+
+    /**
+     * @param defaultAccount the bank account selected on the reconciliation;
+     *                       statement rows without their own bank account and
+     *                       the receipts generated from them post here unless
+     *                       the bursar picks another account.
+     */
+    public static void show(Window owner, List<BankStatementEntry> entries, AccountType defaultAccount) {
         BankStatementMatcher matcher = new BankStatementMatcher();
         BankReconciliationService service = Services.getInstance().bankReconciliation();
 
@@ -131,8 +143,27 @@ public final class BankStatementReceiptDialog {
         rcpt.setCellValueFactory(c -> c.getValue().receipt);
         rcpt.setPrefWidth(90);
 
+        ComboBox<AccountType> bankAccountBox = new ComboBox<>();
+        bankAccountBox.getItems().addAll(
+                AccountType.BANK_TUITION, AccountType.BANK_OPERATIONS,
+                AccountType.BANK_INFRASTRUCTURE, AccountType.BANK_BOARDING,
+                AccountType.CASH_AT_BANK, AccountType.MPESA_CLEARING);
+        AccountType initialAccount = defaultAccount != null ? defaultAccount : AccountType.BANK_TUITION;
+        bankAccountBox.setValue(initialAccount);
+        bankAccountBox.setPrefWidth(280);
+
+        TableColumn<Row, String> bankCol = new TableColumn<>("Bank Account");
+        bankCol.setCellValueFactory(c -> new SimpleStringProperty(
+                BankReconciliationService.bankAccountOf(c.getValue().match.entry, bankAccountBox.getValue())
+                        .getDisplayName()));
+        bankCol.setPrefWidth(190);
+        bankAccountBox.setOnAction(e -> {
+            table.refresh();
+            summary.setText(summaryText(rows));
+        });
+
         @SuppressWarnings("unchecked")
-        TableColumn<Row, ?>[] cols = new TableColumn[]{pick, date, narration, ref, amount, adm, name, status, rcpt};
+        TableColumn<Row, ?>[] cols = new TableColumn[]{pick, date, narration, ref, amount, adm, name, bankCol, status, rcpt};
         table.getColumns().addAll(cols);
         table.setPlaceholder(new Label("No money-in lines found in the imported statement."));
         table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
@@ -165,14 +196,18 @@ public final class BankStatementReceiptDialog {
             }
             int ok = 0;
             List<String> problems = new ArrayList<>();
+            AccountType selectedBank = bankAccountBox.getValue();
             for (Row r : chosen) {
                 BankStatementEntry en = r.match.entry;
                 try {
+                    AccountType entryBank = BankReconciliationService.bankAccountOf(en, selectedBank);
+                    en.setBankAccountType(entryBank.name());
                     String desc = en.getDescription() == null ? "" : en.getDescription();
                     ReceiptService.Result res = service.generateReceiptFromStatement(
                             r.match.student, en.getCredit(), en.getStatementDate(),
                             BankStatementMatcher.receiptReference(en),
-                            "Bank statement: " + (desc.length() > 120 ? desc.substring(0, 120) : desc));
+                            "Bank statement: " + (desc.length() > 120 ? desc.substring(0, 120) : desc),
+                            entryBank);
                     if (res.isSuccess()) {
                         ok++;
                         r.match.status = Status.RECEIPTED;
@@ -195,7 +230,8 @@ public final class BankStatementReceiptDialog {
             table.refresh();
             summary.setText(summaryText(rows));
             if (problems.isEmpty()) {
-                AlertUtil.info("Receipts generated", ok + " receipt(s) generated.");
+                AlertUtil.info("Receipts generated", ok + " receipt(s) generated into "
+                        + selectedBank.getDisplayName() + ".");
             } else {
                 AlertUtil.warn("Some receipts failed", ok + " generated, " + problems.size()
                         + " failed:\n" + String.join("\n", problems));
@@ -207,10 +243,13 @@ public final class BankStatementReceiptDialog {
         close.getStyleClass().add("secondary-button");
         close.setOnAction(e -> stage.close());
 
+        Label bankHint = new Label("Receipts post into:");
+        HBox bankBar = new HBox(8, bankHint, bankAccountBox);
+        bankBar.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
         summary.setText(summaryText(rows));
-        VBox root = new VBox(10, heading, hint, summary, table, new HBox(10, selectReady, generate, close));
+        VBox root = new VBox(10, heading, hint, bankBar, summary, table, new HBox(10, selectReady, generate, close));
         root.setPadding(new Insets(14));
-        Scene scene = new Scene(root, 1180, 560);
+        Scene scene = new Scene(root, 1220, 580);
         if (owner != null && owner.getScene() != null) {
             scene.getStylesheets().addAll(owner.getScene().getStylesheets());
         }
