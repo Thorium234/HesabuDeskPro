@@ -107,8 +107,7 @@ public class ReceiptService {
 
         LocalDate receiptDate = date != null ? date : LocalDate.now();
         if (!fiscalYearService.isTransactionAllowed(receiptDate)) {
-            return Result.failure(List.of("Payment date " + receiptDate
-                    + " is outside the open fiscal year."));
+            return Result.failure(List.of(outsideFiscalYearMessage(receiptDate)));
         }
 
         StudentFeeLedger ledger = studentStore.getLedger(student.getId());
@@ -265,8 +264,7 @@ public class ReceiptService {
 
         LocalDate receiptDate = date != null ? date : LocalDate.now();
         if (!fiscalYearService.isTransactionAllowed(receiptDate)) {
-            return Result.failure(List.of("Payment date " + receiptDate
-                    + " is outside the open fiscal year."));
+            return Result.failure(List.of(outsideFiscalYearMessage(receiptDate)));
         }
 
         StudentFeeLedger ledger = studentStore.getLedger(student.getId());
@@ -370,6 +368,17 @@ public class ReceiptService {
             receiptStore.getReceipts().remove(receipt);
             return Result.failure(List.of("Failed to post manual receipt: " + e.getMessage()));
         }
+    }
+
+    private String outsideFiscalYearMessage(LocalDate receiptDate) {
+        String range = fiscalYearService.openFiscalYearRangeText();
+        if (range != null) {
+            return "Payment date " + receiptDate + " is outside the open fiscal year (" + range
+                    + "). Open the year or choose a date inside it.";
+        }
+        return "Payment date " + receiptDate + " is outside the open fiscal year. "
+                + "No fiscal year is open — open a fiscal year for " + receiptDate.getYear()
+                + " or choose a date inside it.";
     }
 
     private FeeStructure resolveFeeStructure(Student student) {

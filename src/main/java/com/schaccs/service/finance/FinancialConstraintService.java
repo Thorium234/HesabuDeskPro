@@ -76,7 +76,11 @@ public final class FinancialConstraintService {
             return null;
         }
         if (!fiscalYearService.isTransactionAllowed(date)) {
-            return "Transaction date " + date + " is outside the open fiscal year.";
+            String range = fiscalYearService.openFiscalYearRangeText();
+            return range != null
+                    ? "Transaction date " + date + " is outside the open fiscal year (" + range
+                            + "). Open the year or choose a date inside it."
+                    : "Transaction date " + date + " is outside the open fiscal year.";
         }
         return null;
     }

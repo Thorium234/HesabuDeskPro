@@ -2,6 +2,7 @@ package com.schaccs.ui.dashboard;
 
 import com.schaccs.config.AppConfig;
 import com.schaccs.config.SchoolProfile;
+import com.schaccs.enums.AcademicTerm;
 import com.schaccs.model.student.Student;
 import com.schaccs.model.student.StudentBalance;
 import com.schaccs.service.Services;
@@ -33,7 +34,6 @@ import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 
 import java.io.File;
-import java.io.IOException;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
@@ -48,6 +48,7 @@ public class FeeReminderView extends VBox implements MainLayout.Refreshable {
     private final ComboBox<String> targetStreamBox = new ComboBox<>();
     private final SearchBar individualSearch = new SearchBar("Search individual by name or adm no...");
     private final ComboBox<String> scopeBox = new ComboBox<>();
+    private final ComboBox<String> termBox = new ComboBox<>();
 
     public FeeReminderView() {
         setSpacing(16);
@@ -81,7 +82,8 @@ public class FeeReminderView extends VBox implements MainLayout.Refreshable {
 
         VBox filterCard = new VBox(8,
                 new Label("Target Selection:"),
-                scopeBox, individualSearch, new HBox(10, targetFormBox, targetStreamBox));
+                new HBox(10, new Label("Period:"), termBox, scopeBox),
+                individualSearch, new HBox(10, targetFormBox, targetStreamBox));
         filterCard.getStyleClass().add("card");
         filterCard.setPadding(new Insets(10));
 
@@ -90,6 +92,10 @@ public class FeeReminderView extends VBox implements MainLayout.Refreshable {
     }
 
     private void setupFilterControls() {
+        termBox.getItems().addAll("All Year", "Term 1", "Term 2", "Term 3");
+        termBox.setValue("All Year");
+        termBox.setOnAction(e -> loadDefaulters());
+
         scopeBox.getItems().addAll("Entire School", "By Form/Grade", "By Stream", "Individual Student");
         scopeBox.setValue("Entire School");
         scopeBox.setOnAction(e -> updateFilterVisibility());
@@ -155,10 +161,22 @@ public class FeeReminderView extends VBox implements MainLayout.Refreshable {
         TableColumn<StudentBalance, String>[] columns1 = new TableColumn[]{adm, name, phone, cls, charged, paid, bal};
         reminderTable.getColumns().addAll(columns1);
         reminderTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        reminderTable.setPlaceholder(new Label("No defaulters match the current selection."));
+    }
+
+    private AcademicTerm selectedTerm() {
+        String value = termBox.getValue();
+        if (value == null) return null;
+        return switch (value) {
+            case "Term 1" -> AcademicTerm.TERM_1;
+            case "Term 2" -> AcademicTerm.TERM_2;
+            case "Term 3" -> AcademicTerm.TERM_3;
+            default -> null;
+        };
     }
 
     private void loadDefaulters() {
-        List<StudentBalance> all = reportService.defaulters(null);
+        List<StudentBalance> all = reportService.defaulters(selectedTerm(), null);
         String scope = scopeBox.getValue();
 
         if ("Individual Student".equals(scope)) {
@@ -166,27 +184,42 @@ public class FeeReminderView extends VBox implements MainLayout.Refreshable {
             if (q != null && !q.isBlank()) {
                 String query = q.trim().toLowerCase();
                 all = all.stream()
-                        .filter(b -> b.getAdmissionNumber().toLowerCase().contains(query)
-                                || b.getStudentName().toLowerCase().contains(query))
+                        .filter(b -> safe(b.getAdmissionNumber()).toLowerCase().contains(query)
+                                || safe(b.getStudentName()).toLowerCase().contains(query))
                         .collect(Collectors.toList());
             }
         } else if ("By Form/Grade".equals(scope)) {
             String form = targetFormBox.getValue();
             if (form != null && !form.isBlank()) {
                 all = all.stream()
-                        .filter(b -> b.getClassLabel().startsWith(form))
+                        .filter(b -> matchesForm(b, form))
                         .collect(Collectors.toList());
             }
         } else if ("By Stream".equals(scope)) {
+            String form = targetFormBox.getValue();
             String stream = targetStreamBox.getValue();
+            if (form != null && !form.isBlank()) {
+                all = all.stream().filter(b -> matchesForm(b, form)).collect(Collectors.toList());
+            }
             if (stream != null && !stream.isBlank()) {
                 all = all.stream()
-                        .filter(b -> b.getClassLabel().endsWith(stream))
+                        .filter(b -> b.getStream() != null
+                                ? b.getStream().equalsIgnoreCase(stream)
+                                : b.getClassLabel() != null && b.getClassLabel().endsWith(" " + stream))
                         .collect(Collectors.toList());
             }
         }
 
         reminderTable.getItems().setAll(all);
+    }
+
+    private static boolean matchesForm(StudentBalance b, String form) {
+        if (b.getFormClass() != null) {
+            return b.getFormClass().equalsIgnoreCase(form);
+        }
+        return b.getClassLabel() != null
+                && (b.getClassLabel().equalsIgnoreCase(form)
+                    || b.getClassLabel().toLowerCase().startsWith(form.toLowerCase() + " "));
     }
 
     private List<StudentBalance> getFilteredDefaulters() {
@@ -207,14 +240,16 @@ public class FeeReminderView extends VBox implements MainLayout.Refreshable {
         File file = chooser.showSaveDialog(getScene() != null ? getScene().getWindow() : null);
         if (file == null) return;
         FileDialogMemory.remember(file);
-        File finalFile = file;
+        File finalFile = file.getName().toLowerCase().endsWith(".pdf")
+                ? file : new File(file.getParentFile(), file.getName() + ".pdf");
         List<StudentBalance> defs = List.copyOf(defaulters);
         CompletableFuture.runAsync(() -> {
             try {
                 pdfExportService.exportFeeRemindersPdf(finalFile.toPath(), defs, StudentStore.getInstance(), reportService);
                 Platform.runLater(() -> AlertUtil.info("Export complete", "Fee reminders PDF exported to:\n" + finalFile.getAbsolutePath()));
-            } catch (IOException e) {
-                Platform.runLater(() -> AlertUtil.error("Export failed", e.getMessage()));
+            } catch (Exception e) {
+                Platform.runLater(() -> AlertUtil.error("Export failed",
+                        e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName()));
             }
         });
     }
@@ -230,7 +265,10 @@ public class FeeReminderView extends VBox implements MainLayout.Refreshable {
         sb.append("=====================\n\n");
         for (StudentBalance b : defaulters) {
             var fields = MailMergeEngine.resolveFields(b);
-            String phone = fields.getOrDefault("Student_Phone", "NO-PHONE");
+            String phone = fields.get("Student_Phone");
+            if (phone == null || phone.isBlank()) {
+                phone = "NO-PHONE";
+            }
             sb.append("To: ").append(phone).append("\n");
             String sms = MailMergeEngine.merge(
                     "Dear {Guardian_Name}, this is a reminder that KSh {Total_Due} in school fees for {Student_Name} ({Adm_No} - {Class}) remains unpaid. Kindly clear the balance to avoid disruption. Thank you.",

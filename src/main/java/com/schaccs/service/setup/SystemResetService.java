@@ -120,6 +120,7 @@ public final class SystemResetService {
             });
 
             psvc.saveAll();
+            new com.schaccs.service.finance.FiscalYearService().ensureCurrentYearExists();
 
         } catch (SQLException e) {
             throw new RuntimeException("System reset failed: " + e.getMessage(), e);

@@ -31,6 +31,11 @@ public final class AppBootstrap {
         PersistenceService persistence = PersistenceService.getInstance();
         persistence.loadAll();
         AccountStore.getInstance().seedDefaultAccounts();
+        try {
+            new com.schaccs.service.finance.FiscalYearService().ensureCurrentYearExists();
+        } catch (RuntimeException e) {
+            LOG.warning("Could not ensure a current fiscal year: " + e.getMessage());
+        }
 
         LedgerStore.ChainVerification chain = LedgerStore.getInstance().verifyChain();
         if (chain.valid()) {

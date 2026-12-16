@@ -11,6 +11,7 @@ import com.schaccs.store.FeeStructureStore;
 import com.schaccs.store.SchoolCustomStore;
 import com.schaccs.store.StudentStore;
 import com.schaccs.ui.component.CurrencyField;
+import com.schaccs.ui.component.FiscalYearPrompt;
 import com.schaccs.ui.component.SearchBar;
 import com.schaccs.ui.layout.MainLayout;
 import com.schaccs.ui.layout.Sidebar;
@@ -455,8 +456,18 @@ public class PayView extends VBox implements MainLayout.Refreshable {
             AlertUtil.warn("Payment mode", "Select the payment mode.");
             return;
         }
+        LocalDate paymentDate = datePicker.getValue();
         ReceiptService.Result result = receiptService.receivePayment(
-                selected, amount, mode, refField.getText(), datePicker.getValue(), null);
+                selected, amount, mode, refField.getText(), paymentDate, null);
+
+        if (!result.isSuccess() && FiscalYearPrompt.isFiscalYearError(result.getErrors())
+                && FiscalYearPrompt.offerToOpenYear(
+                        getScene() != null ? getScene().getWindow() : null,
+                        paymentDate, String.join("\n", result.getErrors()))) {
+            // The user opened the missing fiscal year inline: retry with the same inputs.
+            result = receiptService.receivePayment(
+                    selected, amount, mode, refField.getText(), paymentDate, null);
+        }
 
         if (!result.isSuccess()) {
             AlertUtil.warn("Cannot receive payment", String.join("\n", result.getErrors()));

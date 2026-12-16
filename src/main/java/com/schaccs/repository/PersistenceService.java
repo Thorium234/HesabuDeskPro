@@ -106,6 +106,13 @@ import java.util.Set;
 public final class PersistenceService {
 
     private static final PersistenceService INSTANCE = new PersistenceService();
+    /**
+     * True once the in-memory stores mirror the database (after loadAll or an
+     * explicit clearAll). Pruning missing rows is only safe in that state; a
+     * saveAll() before loading (or with a partially populated store) must never
+     * delete persisted reference data such as fiscal years.
+     */
+    private boolean storesLoaded = false;
 
     private PersistenceService() {
     }
@@ -136,6 +143,7 @@ public final class PersistenceService {
             clearTables(conn);
         });
         AccountStore.getInstance().clear();
+        storesLoaded = true;
         StudentStore.getInstance().clear();
         FeeStructureStore.getInstance().clear();
         ReceiptStore.getInstance().clear();
@@ -220,6 +228,9 @@ public final class PersistenceService {
      * transactions, vouchers, audit log) is never pruned here.
      */
     private void pruneDeletedRows(Connection conn) throws SQLException {
+        if (!storesLoaded) {
+            return;
+        }
         FeeStructureStore fees = FeeStructureStore.getInstance();
         VoucherStore vouchers = VoucherStore.getInstance();
         AccountStore accounts = AccountStore.getInstance();
@@ -250,7 +261,8 @@ public final class PersistenceService {
         deleteMissing(conn, "asset_categories", "id", ids(accounts.getAssetCategories(), AssetCategory::getId));
         deleteMissing(conn, "budget_lines", "id", ids(accounts.getBudgetLines(), BudgetLine::getId));
         deleteMissing(conn, "budgets", "id", ids(accounts.getBudgets(), Budget::getId));
-        deleteMissing(conn, "fiscal_years", "id", ids(accounts.getFiscalYears(), FiscalYear::getId));
+        // Fiscal years are reference data that the UI never deletes; never prune them
+        // (a save with an unloaded/empty store previously wiped the whole table).
         deleteMissing(conn, "accounts", "id", ids(accounts.getAccounts(), Account::getId));
 
         // Voucher supporting documents and counterparties.
@@ -403,6 +415,7 @@ public final class PersistenceService {
             loadStudentTermBalances(conn);
             loadCleanData(conn);
             loadAccountStoreEntities(conn);
+            seedFiscalYearIfMissing(conn);
             loadEmployees(conn);
             loadSalaryStructures(conn);
             loadPayrollRuns(conn);
@@ -417,9 +430,42 @@ public final class PersistenceService {
             loadContracts(conn);
             loadContractMilestones(conn);
             loadProcurementApprovals(conn);
+            storesLoaded = true;
         } catch (Exception e) {
+            storesLoaded = false;
             throw new RuntimeException("Failed to load data: " + e.getMessage(), e);
         }
+    }
+
+    /**
+     * Guarantees at least one usable open fiscal year for today's calendar year
+     * when the database has none covering today. Repairs databases where the V11
+     * seed was deleted or where the stored years are stale.
+     */
+    private void seedFiscalYearIfMissing(Connection conn) throws SQLException {
+        AccountStore store = AccountStore.getInstance();
+        LocalDate today = LocalDate.now();
+        boolean covered = store.getFiscalYears().stream()
+                .anyMatch(fy -> fy.isOpen() && fy.getStartDate() != null && fy.getEndDate() != null
+                        && !today.isBefore(fy.getStartDate()) && !today.isAfter(fy.getEndDate()));
+        if (covered || store.findFiscalYearByYear(today.getYear()).isPresent()) {
+            return;
+        }
+        FiscalYear fy = new FiscalYear();
+        fy.setYear(today.getYear());
+        fy.setStartDate(LocalDate.of(today.getYear(), 1, 1));
+        fy.setEndDate(LocalDate.of(today.getYear(), 12, 31));
+        fy.setOpen(true);
+        fy.setClosed(false);
+        try (PreparedStatement ps = conn.prepareStatement(
+                "INSERT OR IGNORE INTO fiscal_years (id, year, start_date, end_date, is_open, is_closed) VALUES (?,?,?,?,1,0)")) {
+            ps.setString(1, fy.getId());
+            ps.setInt(2, fy.getYear());
+            ps.setString(3, fy.getStartDate().toString());
+            ps.setString(4, fy.getEndDate().toString());
+            ps.executeUpdate();
+        }
+        store.getFiscalYears().add(fy);
     }
 
     public void transactional(Database.SqlRunnable action) {

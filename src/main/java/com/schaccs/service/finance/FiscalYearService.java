@@ -9,6 +9,7 @@ import com.schaccs.model.finance.FinancialTransaction;
 import com.schaccs.model.finance.FiscalYear;
 import com.schaccs.model.finance.JournalEntry;
 import com.schaccs.model.finance.LedgerEntry;
+import com.schaccs.repository.PersistenceService;
 import com.schaccs.store.AccountStore;
 import com.schaccs.store.LedgerStore;
 import com.schaccs.service.audit.AuditService;
@@ -51,9 +52,55 @@ public class FiscalYearService {
         fy.setClosed(false);
 
         accountStore.getFiscalYears().add(fy);
+        PersistenceService.getInstance().saveAll();
         new AuditService().log("FISCAL_YEAR_OPENED", "FiscalYear", fy.getId(),
                 "{\"year\":" + year + "}");
         return fy;
+    }
+
+    /**
+     * Ensures the current calendar year has an open fiscal year when no open
+     * period covers today (or when no fiscal year exists at all). This repairs
+     * databases where the V11 seed was lost or where a purge cleared the table.
+     * Does not touch a year that already exists (for example a closed year).
+     */
+    public FiscalYear ensureCurrentYearExists() {
+        LocalDate today = LocalDate.now();
+        boolean coveredByOpen = accountStore.getFiscalYears().stream()
+                .anyMatch(fy -> fy.isOpen() && fy.getStartDate() != null && fy.getEndDate() != null
+                        && !today.isBefore(fy.getStartDate()) && !today.isAfter(fy.getEndDate()));
+        if (coveredByOpen) {
+            return accountStore.findFiscalYearByYear(today.getYear()).orElse(null);
+        }
+        Optional<FiscalYear> existingForYear = accountStore.findFiscalYearByYear(today.getYear());
+        if (existingForYear.isPresent()) {
+            return existingForYear.get();
+        }
+        FiscalYear fy = new FiscalYear();
+        fy.setYear(today.getYear());
+        fy.setStartDate(LocalDate.of(today.getYear(), 1, 1));
+        fy.setEndDate(LocalDate.of(today.getYear(), 12, 31));
+        fy.setOpen(true);
+        fy.setClosed(false);
+        accountStore.getFiscalYears().add(fy);
+        PersistenceService.getInstance().saveAll();
+        return fy;
+    }
+
+    /**
+     * Suggestion for the Open Fiscal Year dialog: use the current year when no
+     * open year covers today, otherwise the highest year already on record.
+     */
+    public static int suggestOpenYear(AccountStore store, LocalDate today) {
+        LocalDate day = today != null ? today : LocalDate.now();
+        boolean coveredByOpen = store.getFiscalYears().stream()
+                .anyMatch(fy -> fy.isOpen() && fy.getStartDate() != null && fy.getEndDate() != null
+                        && !day.isBefore(fy.getStartDate()) && !day.isAfter(fy.getEndDate()));
+        if (!coveredByOpen) {
+            return day.getYear();
+        }
+        return store.getFiscalYears().stream()
+                .mapToInt(FiscalYear::getYear).max().orElse(day.getYear());
     }
 
     public FiscalYear getCurrentFiscalYear() {
@@ -65,9 +112,28 @@ public class FiscalYearService {
         if (date == null) {
             return true;
         }
-        return accountStore.findOpenFiscalYear()
-                .map(fy -> !date.isBefore(fy.getStartDate()) && !date.isAfter(fy.getEndDate()))
-                .orElse(true);
+        if (accountStore.getFiscalYears().isEmpty()) {
+            return true;
+        }
+        return accountStore.getFiscalYears().stream()
+                .filter(FiscalYear::isOpen)
+                .filter(fy -> fy.getStartDate() != null && fy.getEndDate() != null)
+                .anyMatch(fy -> !date.isBefore(fy.getStartDate()) && !date.isAfter(fy.getEndDate()));
+    }
+
+    /** Human-readable list of open fiscal year ranges, or null when none is open. */
+    public String openFiscalYearRangeText() {
+        List<String> ranges = accountStore.getFiscalYears().stream()
+                .filter(FiscalYear::isOpen)
+                .filter(fy -> fy.getStartDate() != null && fy.getEndDate() != null)
+                .sorted(java.util.Comparator.comparingInt(FiscalYear::getYear))
+                .map(fy -> fy.getStartDate() + " to " + fy.getEndDate())
+                .collect(Collectors.toList());
+        return ranges.isEmpty() ? null : String.join(", ", ranges);
+    }
+
+    public Optional<FiscalYear> findFiscalYearByYear(int year) {
+        return accountStore.findFiscalYearByYear(year);
     }
 
     public void closeFiscalYear(FiscalYear fy) {
@@ -155,5 +221,6 @@ public class FiscalYearService {
             nextFy.setOpen(true);
             nextFy.setClosed(false);
         }
+        PersistenceService.getInstance().saveAll();
     }
 }

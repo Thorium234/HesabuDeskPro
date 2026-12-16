@@ -12,6 +12,7 @@ import com.schaccs.service.export.PdfExportService;
 import com.schaccs.service.receipt.ReceiptService;
 import com.schaccs.store.StudentStore;
 import com.schaccs.ui.component.CurrencyField;
+import com.schaccs.ui.component.FiscalYearPrompt;
 import com.schaccs.ui.component.SearchBar;
 import com.schaccs.ui.layout.MainLayout;
 import com.schaccs.util.AlertUtil;
@@ -412,33 +413,13 @@ public class ReceiptView extends VBox implements MainLayout.Refreshable {
             return;
         }
 
-        ReceiptService.Result result;
-        if (manualOverrideBox.isSelected()) {
-            if (allocationTable.getItems().isEmpty()) {
-                AlertUtil.warn("No allocation", "Preview the allocation first, then adjust the Allocated column.");
-                return;
-            }
-            BigDecimal manualTotal = manualTotal();
-            if (manualTotal.compareTo(amount) != 0) {
-                AlertUtil.warn("Manual override mismatch",
-                        "Manual allocations total " + CurrencyUtil.format(manualTotal)
-                                + " but the payment amount is " + CurrencyUtil.format(amount)
-                                + ". Adjust the Allocated column so they match.");
-                return;
-            }
-            java.util.List<FeeAllocation> manualAllocs = new java.util.ArrayList<>();
-            for (FeeAllocation a : allocationTable.getItems()) {
-                if (a.getAllocated() != null && a.getAllocated().compareTo(BigDecimal.ZERO) > 0) {
-                    manualAllocs.add(a);
-                }
-            }
-            result = receiptService.receivePaymentManual(
-                    selected, amount, modeBox.getValue(), refField.getText(),
-                    datePicker.getValue(), "Manual votehead override", manualAllocs);
-        } else {
-            result = receiptService.receivePayment(
-                    selected, amount, modeBox.getValue(), refField.getText(),
-                    datePicker.getValue(), null);
+        ReceiptService.Result result = postReceipt(amount);
+        if (!result.isSuccess() && FiscalYearPrompt.isFiscalYearError(result.getErrors())
+                && FiscalYearPrompt.offerToOpenYear(
+                        getScene() != null ? getScene().getWindow() : null,
+                        datePicker.getValue(), String.join("\n", result.getErrors()))) {
+            // The user opened the missing fiscal year inline: retry with the same inputs.
+            result = postReceipt(amount);
         }
 
         if (!result.isSuccess()) {
@@ -464,6 +445,35 @@ public class ReceiptView extends VBox implements MainLayout.Refreshable {
         PrintUtil.printReceipt("Official Fee Receipt - " + receipt.getReceiptNumberDisplay(),
                 ReceiptPrinter.format(receipt),
                 getScene() != null ? getScene().getWindow() : null);
+    }
+
+    private ReceiptService.Result postReceipt(BigDecimal amount) {
+        if (manualOverrideBox.isSelected()) {
+            if (allocationTable.getItems().isEmpty()) {
+                AlertUtil.warn("No allocation", "Preview the allocation first, then adjust the Allocated column.");
+                return ReceiptService.Result.failure(List.of("No allocation previewed."));
+            }
+            BigDecimal manualTotal = manualTotal();
+            if (manualTotal.compareTo(amount) != 0) {
+                AlertUtil.warn("Manual override mismatch",
+                        "Manual allocations total " + CurrencyUtil.format(manualTotal)
+                                + " but the payment amount is " + CurrencyUtil.format(amount)
+                                + ". Adjust the Allocated column so they match.");
+                return ReceiptService.Result.failure(List.of("Manual allocation mismatch."));
+            }
+            java.util.List<FeeAllocation> manualAllocs = new java.util.ArrayList<>();
+            for (FeeAllocation a : allocationTable.getItems()) {
+                if (a.getAllocated() != null && a.getAllocated().compareTo(BigDecimal.ZERO) > 0) {
+                    manualAllocs.add(a);
+                }
+            }
+            return receiptService.receivePaymentManual(
+                    selected, amount, modeBox.getValue(), refField.getText(),
+                    datePicker.getValue(), "Manual votehead override", manualAllocs);
+        }
+        return receiptService.receivePayment(
+                selected, amount, modeBox.getValue(), refField.getText(),
+                datePicker.getValue(), null);
     }
 
     private void exportReceiptPdf() {

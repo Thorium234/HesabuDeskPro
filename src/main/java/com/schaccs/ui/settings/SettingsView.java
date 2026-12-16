@@ -799,6 +799,7 @@ public class SettingsView extends VBox implements MainLayout.Refreshable {
         fiscalTable.getColumns().addAll(fiscalCols);
         fiscalTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
         fiscalTable.setPrefHeight(180);
+        fiscalTable.setPlaceholder(new Label("No fiscal years yet. Click Open Fiscal Year... to create one."));
 
         Button refresh = new Button("Refresh");
         refresh.getStyleClass().add("secondary-button");
@@ -823,9 +824,7 @@ public class SettingsView extends VBox implements MainLayout.Refreshable {
     }
 
     private void openFiscalYearDialog() {
-        int suggested = AccountStore.getInstance().getFiscalYears().stream()
-                .mapToInt(FiscalYear::getYear).max()
-                .orElse(AppConfig.getInstance().getAcademicYear()) + 1;
+        int suggested = FiscalYearService.suggestOpenYear(AccountStore.getInstance(), java.time.LocalDate.now());
         javafx.scene.control.TextInputDialog dialog = new javafx.scene.control.TextInputDialog(
                 String.valueOf(suggested));
         dialog.setTitle("Open Fiscal Year");
@@ -1101,5 +1100,6 @@ public class SettingsView extends VBox implements MainLayout.Refreshable {
     @Override
     public void refresh() {
         load();
+        loadFiscalYears();
     }
 }

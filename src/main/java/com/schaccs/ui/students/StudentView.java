@@ -9,6 +9,7 @@ import com.schaccs.model.student.StudentFeeLedger;
 import com.schaccs.repository.PersistenceService;
 import com.schaccs.service.Services;
 import com.schaccs.service.fee.FeeCalculationService;
+import com.schaccs.service.export.PdfExportService;
 import com.schaccs.service.export.SpreadsheetExportService;
 import com.schaccs.service.importer.FeesBalanceImportService;
 import com.schaccs.service.importer.FeesBalanceRow;
@@ -157,8 +158,13 @@ public class StudentView extends VBox implements MainLayout.Refreshable {
         writeOffBtn.setGraphic(new FontIcon(FontAwesomeSolid.FILE_INVOICE_DOLLAR));
         writeOffBtn.setOnAction(e -> writeOffSelected());
 
-        FlowPane toolbar = new FlowPane(10, 10, searchBar, addBtn, deleteBtn, writeOffBtn, importBtn, importBalanceBtn,
-                balanceTemplateBtn, cleanDataBtn, exportBtn, templateBtn);
+        Button clearanceBtn = new Button("Clearance Form");
+        clearanceBtn.getStyleClass().add("secondary-button");
+        clearanceBtn.setGraphic(new FontIcon(FontAwesomeSolid.FILE_PDF));
+        clearanceBtn.setOnAction(e -> exportClearanceFormSelected());
+
+        FlowPane toolbar = new FlowPane(10, 10, searchBar, addBtn, deleteBtn, writeOffBtn, clearanceBtn, importBtn,
+                importBalanceBtn, balanceTemplateBtn, cleanDataBtn, exportBtn, templateBtn);
         toolbar.setAlignment(Pos.CENTER_LEFT);
         this.cleanDataBtn = cleanDataBtn;
 
@@ -649,6 +655,58 @@ public class StudentView extends VBox implements MainLayout.Refreshable {
                 "Wrote off outstanding balances for the selected student(s).\n"
                         + "Journals are preserved (Bad Debts Expense dr / Accounts Receivable cr) "
                         + "and student records remain intact.");
+    }
+
+    private void exportClearanceFormSelected() {
+        List<Student> selected = new ArrayList<>(table.getSelectionModel().getSelectedItems());
+        if (selected.size() != 1) {
+            AlertUtil.warn("Select one student",
+                    "Select exactly one student to generate a Fee Clearance Form.");
+            return;
+        }
+        Student student = selected.get(0);
+        int defaultYear = com.schaccs.config.AppConfig.getInstance().getAcademicYear();
+        javafx.scene.control.TextInputDialog yearDialog = new javafx.scene.control.TextInputDialog(
+                String.valueOf(defaultYear));
+        yearDialog.setTitle("Fee Clearance Form");
+        yearDialog.setHeaderText("Generate Fee Clearance Form for " + safe(student.getName())
+                + " (" + safe(student.getAdmissionNumber()) + ")");
+        yearDialog.setContentText("Academic / fiscal year:");
+        Optional<String> answer = yearDialog.showAndWait();
+        if (answer.isEmpty()) {
+            return;
+        }
+        int year;
+        try {
+            year = Integer.parseInt(answer.get().trim());
+            if (year < 2000 || year > 2100) {
+                throw new NumberFormatException("out of range");
+            }
+        } catch (NumberFormatException e) {
+            AlertUtil.error("Invalid year", "Enter a four-digit year between 2000 and 2100.");
+            return;
+        }
+        FileChooser chooser = new FileChooser();
+        FileDialogMemory.applyTo(chooser);
+        chooser.setTitle("Save Fee Clearance Form");
+        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("PDF files", "*.pdf"));
+        String adm = safe(student.getAdmissionNumber()).replaceAll("[^A-Za-z0-9]+", "-");
+        chooser.setInitialFileName(FileNamingUtil.suggest(
+                "fee-clearance-" + (adm.isBlank() ? "student" : adm) + "-" + year + ".pdf"));
+        File file = chooser.showSaveDialog(getScene() != null ? getScene().getWindow() : null);
+        if (file == null) {
+            return;
+        }
+        FileDialogMemory.remember(file);
+        File target = file.getName().toLowerCase().endsWith(".pdf")
+                ? file : new File(file.getParentFile(), file.getName() + ".pdf");
+        try {
+            new PdfExportService().exportFeeClearancePdf(target.toPath(), student, year);
+            AlertUtil.info("Clearance form saved",
+                    "Fee Clearance Form exported to:\n" + target.getAbsolutePath());
+        } catch (Exception e) {
+            AlertUtil.error("Export failed", "The clearance form could not be generated.\n\n" + e.getMessage());
+        }
     }
 
     private void exportStudents() {

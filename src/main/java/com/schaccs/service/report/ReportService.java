@@ -55,7 +55,7 @@ public class ReportService {
     public List<StudentBalance> feeBalances() {
         List<StudentBalance> list = new ArrayList<>();
         for (Student s : studentStore.getStudents()) {
-            if (s.getStatus() != StudentStatus.ACTIVE) {
+            if (s.getStatus() != StudentStatus.ACTIVE || s.isDeleted()) {
                 continue;
             }
             StudentFeeLedger ledger = studentStore.getLedger(s.getId());
@@ -84,7 +84,7 @@ public class ReportService {
         }
         List<StudentBalance> list = new ArrayList<>();
         for (Student s : studentStore.getStudents()) {
-            if (s.getStatus() != StudentStatus.ACTIVE) {
+            if (s.getStatus() != StudentStatus.ACTIVE || s.isDeleted()) {
                 continue;
             }
             StudentFeeLedger ledger = studentStore.getLedger(s.getId());
