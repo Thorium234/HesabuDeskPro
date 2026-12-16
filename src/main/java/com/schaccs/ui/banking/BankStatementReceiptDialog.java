@@ -72,8 +72,8 @@ public final class BankStatementReceiptDialog {
     private BankStatementReceiptDialog() {
     }
 
-    public static void show(Window owner, List<BankStatementEntry> entries) {
-        show(owner, entries, null);
+    public static int show(Window owner, List<BankStatementEntry> entries) {
+        return show(owner, entries, null);
     }
 
     /**
@@ -82,11 +82,12 @@ public final class BankStatementReceiptDialog {
      *                       the receipts generated from them post here unless
      *                       the bursar picks another account.
      */
-    public static void show(Window owner, List<BankStatementEntry> entries, AccountType defaultAccount) {
+    public static int show(Window owner, List<BankStatementEntry> entries, AccountType defaultAccount) {
         BankStatementMatcher matcher = new BankStatementMatcher();
         BankReconciliationService service = Services.getInstance().bankReconciliation();
         BankStatementAllocationService allocation = new BankStatementAllocationService();
 
+        final int[] generatedCount = {0};
         ObservableList<Row> rows = FXCollections.observableArrayList();
         for (Match m : matcher.matchAll(entries)) {
             rows.add(new Row(m));
@@ -193,7 +194,8 @@ public final class BankStatementReceiptDialog {
                 if (!r.selected.get()) {
                     continue;
                 }
-                if (r.match.canReceipt() && allocation.canGenerateReceipt(r.match.entry)) {
+                if (r.match.canReceipt() && allocation.canGenerateReceipt(r.match.entry)
+                        && r.match.status != Status.ALREADY_RECEIPTED) {
                     chosen.add(r);
                 } else {
                     blocked.add((r.match.entry.getAdmNo() == null || r.match.entry.getAdmNo().isBlank()
@@ -250,6 +252,7 @@ public final class BankStatementReceiptDialog {
             }
             table.refresh();
             summary.setText(summaryText(rows));
+            generatedCount[0] += ok;
             if (problems.isEmpty()) {
                 AlertUtil.info("Receipts generated", ok + " receipt(s) generated into "
                         + selectedBank.getDisplayName() + ".");
@@ -281,6 +284,7 @@ public final class BankStatementReceiptDialog {
         }
         stage.setScene(scene);
         stage.showAndWait();
+        return generatedCount[0];
     }
 
     private static String summaryText(List<Row> rows) {

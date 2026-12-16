@@ -30,4 +30,14 @@ public final class BankStatementStore {
     public synchronized void clear() {
         entries.clear();
     }
+
+    /** Active imported rows (not yet archived to Statement History). */
+    public synchronized java.util.List<BankStatementEntry> activeEntries() {
+        return entries.stream().filter(e -> !e.isArchived()).collect(java.util.stream.Collectors.toList());
+    }
+
+    /** Archived rows kept in Statement History for reference/restore. */
+    public synchronized java.util.List<BankStatementEntry> archivedEntries() {
+        return entries.stream().filter(BankStatementEntry::isArchived).collect(java.util.stream.Collectors.toList());
+    }
 }

@@ -191,8 +191,11 @@ public class BankReconciliationView extends VBox implements MainLayout.Refreshab
         // ---- Statement entries card ----
         statementSummary.getStyleClass().add("muted");
         statementSummary.setWrapText(true);
+        Button historyBtn = new Button("Statement History...");
+        historyBtn.getStyleClass().add("secondary-button");
+        historyBtn.setOnAction(e -> showStatementHistory());
         VBox statementCard = new VBox(10,
-                cardHeader("Imported Bank Statement", statementSummary, null),
+                cardHeader("Imported Bank Statement", statementSummary, historyBtn),
                 statementTable);
         statementCard.getStyleClass().addAll("card", "recon-card");
         statementCard.setMinHeight(300);
@@ -966,10 +969,12 @@ public class BankReconciliationView extends VBox implements MainLayout.Refreshab
         listSummary.setText(store.getReconciliations().size() + " reconciliation(s) \u00B7 "
                 + open + " open \u00B7 " + finalized + " finalized");
 
-        List<BankStatementEntry> entries = BankStatementStore.getInstance().getEntries();
+        List<BankStatementEntry> entries = BankStatementStore.getInstance().activeEntries();
         long matched = entries.stream().filter(BankStatementEntry::isReconciled).count();
-        statementSummary.setText(entries.size() + " statement row(s) \u00B7 " + matched
-                + " matched \u00B7 " + (entries.size() - matched) + " pending");
+        int history = BankStatementStore.getInstance().archivedEntries().size();
+        statementSummary.setText(entries.size() + " active statement row(s) \u00B7 " + matched
+                + " matched \u00B7 " + (entries.size() - matched) + " pending"
+                + (history > 0 ? " \u00B7 " + history + " in Statement History" : ""));
     }
 
     // ------------------------------------------------------------------
@@ -1114,34 +1119,27 @@ public class BankReconciliationView extends VBox implements MainLayout.Refreshab
         if (getScene() != null) {
             getScene().setCursor(javafx.scene.Cursor.WAIT);
         }
-        javafx.concurrent.Task<List<BankStatementEntry>> task = new javafx.concurrent.Task<>() {
+        AccountType importAccount = activeReconciliationAccount();
+        String importUser = com.schaccs.config.AppConfig.getInstance().getCurrentUser();
+        javafx.concurrent.Task<BankStatementImportService.ImportOutcome> task = new javafx.concurrent.Task<>() {
             @Override
-            protected List<BankStatementEntry> call() throws Exception {
-                return new BankStatementImportService().importFile(file.toPath());
+            protected BankStatementImportService.ImportOutcome call() throws Exception {
+                return new BankStatementImportService().importChecked(file.toPath(), importAccount, importUser);
             }
         };
         task.setOnSucceeded(ev -> {
             if (getScene() != null) {
                 getScene().setCursor(javafx.scene.Cursor.DEFAULT);
             }
-            List<BankStatementEntry> parsed = task.getValue();
-            AccountType account = activeReconciliationAccount();
-            service.stampStatementBankAccount(parsed, account);
-            List<BankStatementEntry> existing = new java.util.ArrayList<>(
-                    BankStatementStore.getInstance().getEntries());
-            List<BankStatementEntry> fresh = BankStatementImportService.filterNewEntries(existing, parsed);
-            int duplicates = parsed.size() - fresh.size();
-            for (BankStatementEntry e : fresh) {
-                BankStatementStore.getInstance().add(e);
+            BankStatementImportService.ImportOutcome outcome = task.getValue();
+            refresh();
+            if (!outcome.success()) {
+                AlertUtil.warn(outcome.duplicateFile() ? "Duplicate statement file" : "Import refused",
+                        outcome.message());
+                return;
             }
-            PersistenceService.getInstance().saveAll();
-            statementTable.getItems().setAll(BankStatementStore.getInstance().getEntries());
-            refreshSummaries();
-            updateActionState();
-            refreshMismatches();
-            AlertUtil.info("Imported", "Imported " + fresh.size() + " new statement row(s)"
-                    + (duplicates > 0 ? " (" + duplicates + " duplicate row(s) skipped)" : "")
-                    + " for " + account.getDisplayName() + " from:\n" + file.getAbsolutePath());
+            AlertUtil.info("Imported", outcome.message() + "\nFor " + importAccount.getDisplayName()
+                    + " from:\n" + file.getAbsolutePath());
         });
         task.setOnFailed(ev -> {
             if (getScene() != null) {
@@ -1156,14 +1154,125 @@ public class BankReconciliationView extends VBox implements MainLayout.Refreshab
     }
 
     private void matchStatementToStudents() {
-        List<BankStatementEntry> entries = new java.util.ArrayList<>(BankStatementStore.getInstance().getEntries());
+        List<BankStatementEntry> entries = new java.util.ArrayList<>(BankStatementStore.getInstance().activeEntries());
         if (entries.isEmpty()) {
             AlertUtil.warn("No statement", "Import a bank statement (PDF, Excel or CSV) first.");
             return;
         }
-        BankStatementReceiptDialog.show(getScene() != null ? getScene().getWindow() : null, entries,
-                activeReconciliationAccount());
+        int generated = BankStatementReceiptDialog.show(getScene() != null ? getScene().getWindow() : null,
+                entries, activeReconciliationAccount());
+        // Clear resolved rows from the active statement tab; they stay in Statement History.
+        int archived = allocationService.archiveResolvedEntries(entries);
         refresh();
+        long remainingMismatched = allocationService.countMismatched();
+        if (generated > 0 || archived > 0) {
+            AlertUtil.info("Statement processed",
+                    "Receipted " + generated + " row(s); " + archived
+                            + " row(s) moved to Statement History. The active statement tab is cleared for the "
+                            + "next import" + (remainingMismatched > 0
+                            ? "; " + remainingMismatched + " mismatched row(s) still need allocation." : "."));
+        }
+    }
+
+    private void showStatementHistory() {
+        List<BankStatementEntry> archived = allocationService.historyEntries();
+        javafx.scene.control.Dialog<ButtonType> dialog = new javafx.scene.control.Dialog<>();
+        dialog.setTitle("Statement History");
+        dialog.setHeaderText("Previously imported statement entries (kept for reference; restore to work on them again)");
+
+        TextField search = new TextField();
+        search.setPromptText("Search by reference, AdmNo, name or description");
+        TableView<BankStatementEntry> table = new TableView<>();
+        javafx.collections.ObservableList<BankStatementEntry> rows =
+                javafx.collections.FXCollections.observableArrayList(archived);
+        table.setItems(rows);
+        table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        table.setPrefHeight(320);
+        table.setPlaceholder(new Label("No archived statement entries yet."));
+
+        TableColumn<BankStatementEntry, String> hDate = new TableColumn<>("Date");
+        hDate.setCellValueFactory(c -> new SimpleStringProperty(DateUtil.format(c.getValue().getStatementDate())));
+        hDate.setPrefWidth(95);
+        TableColumn<BankStatementEntry, String> hRef = new TableColumn<>("Reference");
+        hRef.setCellValueFactory(c -> new SimpleStringProperty(safe(c.getValue().getReference())));
+        hRef.setPrefWidth(140);
+        TableColumn<BankStatementEntry, String> hAdm = new TableColumn<>("AdmNo");
+        hAdm.setCellValueFactory(c -> new SimpleStringProperty(safe(c.getValue().getAdmNo())));
+        hAdm.setPrefWidth(80);
+        TableColumn<BankStatementEntry, String> hName = new TableColumn<>("Student / Name");
+        hName.setCellValueFactory(c -> new SimpleStringProperty(
+                c.getValue().getMatchedStudentId() != null
+                        ? StudentStore.getInstance().findById(c.getValue().getMatchedStudentId())
+                                .map(Student::getName).orElse(safe(c.getValue().getHolderName()))
+                        : safe(c.getValue().getHolderName())));
+        hName.setPrefWidth(170);
+        TableColumn<BankStatementEntry, String> hAmt = new TableColumn<>("Amount");
+        hAmt.setCellValueFactory(c -> new SimpleStringProperty(money(c.getValue().getCredit())));
+        hAmt.setPrefWidth(120);
+        rightAlign(hAmt);
+        TableColumn<BankStatementEntry, String> hStatus = new TableColumn<>("Status");
+        hStatus.setCellValueFactory(c -> {
+            BankStatementEntry e = c.getValue();
+            if (e.isIgnored()) return new SimpleStringProperty("Ignored");
+            if (e.isReceipted()) return new SimpleStringProperty("Receipted");
+            if (e.isAllocated()) return new SimpleStringProperty("Allocated");
+            return new SimpleStringProperty("Unallocated");
+        });
+        hStatus.setPrefWidth(110);
+        @SuppressWarnings("unchecked")
+        var hCols = new TableColumn[]{hDate, hRef, hAdm, hName, hAmt, hStatus};
+        table.getColumns().addAll(hCols);
+
+        search.textProperty().addListener((obs, o, n) -> {
+            String q = n == null ? "" : n.trim().toLowerCase();
+            rows.setAll(archived.stream()
+                    .filter(e -> q.isEmpty()
+                            || safe(e.getReference()).toLowerCase().contains(q)
+                            || safe(e.getAdmNo()).toLowerCase().contains(q)
+                            || safe(e.getHolderName()).toLowerCase().contains(q)
+                            || safe(e.getDescription()).toLowerCase().contains(q))
+                    .toList());
+        });
+
+        Button restoreSelected = new Button("Restore Selected");
+        restoreSelected.getStyleClass().add("primary-button");
+        restoreSelected.setOnAction(e -> {
+            List<BankStatementEntry> selected = new java.util.ArrayList<>(table.getSelectionModel().getSelectedItems());
+            if (selected.isEmpty()) {
+                AlertUtil.warn("No selection", "Select history rows to restore to the active statement tab.");
+                return;
+            }
+            try {
+                int restored = allocationService.restoreEntries(selected);
+                dialog.close();
+                refresh();
+                AlertUtil.info("Restored", restored + " statement row(s) restored to the active statement tab.");
+            } catch (RuntimeException ex) {
+                AlertUtil.error("Cannot restore", ex.getMessage());
+            }
+        });
+        Button restoreAll = new Button("Restore All");
+        restoreAll.getStyleClass().add("secondary-button");
+        restoreAll.setOnAction(e -> {
+            try {
+                int restored = allocationService.restoreEntries(new java.util.ArrayList<>(archived));
+                dialog.close();
+                refresh();
+                AlertUtil.info("Restored", restored + " statement row(s) restored to the active statement tab.");
+            } catch (RuntimeException ex) {
+                AlertUtil.error("Cannot restore", ex.getMessage());
+            }
+        });
+        Button close = new Button("Close");
+        close.getStyleClass().add("secondary-button");
+        close.setOnAction(e -> dialog.close());
+
+        VBox box = new VBox(10, search, table, new HBox(8, restoreSelected, restoreAll, close));
+        box.setPadding(new Insets(10));
+        box.setPrefWidth(900);
+        dialog.getDialogPane().setContent(box);
+        dialog.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
+        dialog.showAndWait();
     }
 
     private void autoMatch() {
@@ -1218,7 +1327,7 @@ public class BankReconciliationView extends VBox implements MainLayout.Refreshab
                 PersistenceService.getInstance().saveAll();
             }
             itemsTable.getItems().setAll(rec.getItems());
-            if (stmt != null) statementTable.getItems().setAll(BankStatementStore.getInstance().getEntries());
+            if (stmt != null) statementTable.getItems().setAll(BankStatementStore.getInstance().activeEntries());
             listTable.refresh();
             refreshSummaries();
             updateActionState();
@@ -1354,7 +1463,7 @@ public class BankReconciliationView extends VBox implements MainLayout.Refreshab
             itemsTable.getItems().setAll(selected.getItems());
         }
         updateBookBalance();
-        statementTable.getItems().setAll(BankStatementStore.getInstance().getEntries());
+        statementTable.getItems().setAll(BankStatementStore.getInstance().activeEntries());
         refreshSummaries();
         updateActionState();
         updateReconciledAccountLabel();

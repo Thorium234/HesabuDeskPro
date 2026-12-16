@@ -8,6 +8,7 @@ import com.schaccs.service.audit.AuditService;
 import com.schaccs.service.finance.BankStatementMatcher.Match;
 import com.schaccs.service.finance.BankStatementMatcher.Status;
 import com.schaccs.store.BankStatementStore;
+import com.schaccs.store.ReceiptStore;
 import com.schaccs.util.RoleGuard;
 
 import java.util.ArrayList;
@@ -64,6 +65,11 @@ public class BankStatementAllocationService {
         if (student == null || student.isDeleted()) {
             throw new IllegalArgumentException("Select a student to allocate this entry to.");
         }
+        if (entry.isReceipted() || receiptExistsForEntry(entry)) {
+            throw new IllegalStateException("Statement reference "
+                    + (entry.getReference() == null ? "" : entry.getReference())
+                    + " has already been receipted and cannot be processed twice.");
+        }
         entry.setMatchedStudentId(student.getId());
         entry.setMatchingStatus(BankStatementEntry.ALLOCATED);
         entry.setResolutionNote(note == null || note.isBlank()
@@ -92,7 +98,7 @@ public class BankStatementAllocationService {
                         + ",\"reason\":\"" + reason.trim().replace("\"", "'") + "\"}");
     }
 
-    /** Marks an entry allocated once a receipt has been generated for a student. */
+    /** Marks an entry allocated and receipted once a receipt has been generated for a student. */
     public void markReceipted(BankStatementEntry entry, Student student) {
         if (entry == null) {
             return;
@@ -101,10 +107,92 @@ public class BankStatementAllocationService {
             entry.setMatchedStudentId(student.getId());
         }
         entry.setMatchingStatus(BankStatementEntry.ALLOCATED);
+        entry.setReceipted(true);
         if (entry.getResolutionNote() == null || entry.getResolutionNote().isBlank()) {
             entry.setResolutionNote("Receipt generated");
         }
         PersistenceService.getInstance().saveAll();
+    }
+
+    /** True when an active (non-reversed) receipt already carries this entry's bank reference. */
+    public boolean receiptExistsForEntry(BankStatementEntry entry) {
+        if (entry == null || entry.getReference() == null || entry.getReference().isBlank()) {
+            return false;
+        }
+        String ref = entry.getReference().trim();
+        return ReceiptStore.getInstance().getReceipts().stream()
+                .anyMatch(r -> !r.isReversed() && r.getBankReference() != null
+                        && ref.equalsIgnoreCase(r.getBankReference().trim()));
+    }
+
+    /**
+     * Archives resolved entries (receipted, ignored or already receipted) so the
+     * active statement tab is cleared for the next import while the rows stay
+     * persisted in Statement History. Returns how many entries were archived.
+     */
+    public int archiveResolvedEntries(List<BankStatementEntry> entries) {
+        if (entries == null) {
+            return 0;
+        }
+        int count = 0;
+        for (BankStatementEntry e : entries) {
+            if (e == null) {
+                continue;
+            }
+            boolean resolved = e.isReceipted() || e.isIgnored() || receiptExistsForEntry(e);
+            if (resolved && !e.isArchived()) {
+                e.setArchived(true);
+                count++;
+            }
+        }
+        if (count > 0) {
+            PersistenceService.getInstance().saveAll();
+        }
+        return count;
+    }
+
+    /** Archives every entry of a finished statement batch (used after a completed match run). */
+    public int archiveEntries(List<BankStatementEntry> entries) {
+        if (entries == null) {
+            return 0;
+        }
+        int count = 0;
+        for (BankStatementEntry e : entries) {
+            if (e != null && !e.isArchived()) {
+                e.setArchived(true);
+                count++;
+            }
+        }
+        if (count > 0) {
+            PersistenceService.getInstance().saveAll();
+        }
+        return count;
+    }
+
+    /** Archived statement rows kept for reference in Statement History. */
+    public List<BankStatementEntry> historyEntries() {
+        return new ArrayList<>(BankStatementStore.getInstance().archivedEntries());
+    }
+
+    /** Restores archived entries back into the active statement tab. */
+    public int restoreEntries(List<BankStatementEntry> entries) {
+        RoleGuard.requireFinanceAdmin();
+        if (entries == null) {
+            return 0;
+        }
+        int count = 0;
+        for (BankStatementEntry e : entries) {
+            if (e != null && e.isArchived()) {
+                e.setArchived(false);
+                count++;
+            }
+        }
+        if (count > 0) {
+            PersistenceService.getInstance().saveAll();
+            auditService.log("STATEMENT_ENTRIES_RESTORED", "BankStatementEntry", "HISTORY",
+                    "{\"restored\":" + count + "}");
+        }
+        return count;
     }
 
     /**
@@ -143,6 +231,9 @@ public class BankStatementAllocationService {
      */
     public boolean canGenerateReceipt(BankStatementEntry entry) {
         if (entry == null || entry.isIgnored() || !entry.isCredit()) {
+            return false;
+        }
+        if (entry.isReceipted() || receiptExistsForEntry(entry)) {
             return false;
         }
         if (entry.isAllocated()) {

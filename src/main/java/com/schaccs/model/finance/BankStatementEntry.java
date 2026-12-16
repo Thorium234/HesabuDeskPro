@@ -30,6 +30,8 @@ public class BankStatementEntry {
     private String matchingStatus = UNMATCHED;
     private String matchedStudentId;
     private String resolutionNote;
+    private boolean archived;
+    private boolean receipted;
 
     public BankStatementEntry() { this.id = UUID.randomUUID().toString(); }
 
@@ -60,6 +62,14 @@ public class BankStatementEntry {
 
     public String getResolutionNote() { return resolutionNote; }
     public void setResolutionNote(String resolutionNote) { this.resolutionNote = resolutionNote; }
+
+    /** True once the entry has left the active import view (kept in Statement History). */
+    public boolean isArchived() { return archived; }
+    public void setArchived(boolean archived) { this.archived = archived; }
+
+    /** True once a receipt has been generated for this statement line. */
+    public boolean isReceipted() { return receipted; }
+    public void setReceipted(boolean receipted) { this.receipted = receipted; }
 
     public boolean isIgnored() { return IGNORED.equalsIgnoreCase(getMatchingStatus()); }
     public boolean isAllocated() { return ALLOCATED.equalsIgnoreCase(getMatchingStatus()); }

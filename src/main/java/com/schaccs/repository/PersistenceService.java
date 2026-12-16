@@ -87,6 +87,8 @@ import com.schaccs.store.StudentTermBalanceStore;
 import com.schaccs.store.CleanDataStore;
 import com.schaccs.store.CleanDataCodec;
 import com.schaccs.store.CapitationStore;
+import com.schaccs.store.StatementImportStore;
+import com.schaccs.model.finance.StatementImport;
 
 import java.math.BigDecimal;
 import java.sql.Connection;
@@ -164,6 +166,7 @@ public final class PersistenceService {
         StudentTermBalanceStore.getInstance().clear();
         CleanDataStore.getInstance().clear();
         CapitationStore.getInstance().clear();
+        StatementImportStore.getInstance().clear();
     }
 
     public synchronized void saveAll() {
@@ -186,6 +189,7 @@ public final class PersistenceService {
             saveAuditLog(conn);
             saveBankReconciliation(conn);
             saveBankStatementEntries(conn);
+            saveStatementImports(conn);
             saveSchoolCustom(conn);
             saveAcademicCalendar(conn);
             saveMidTermEnrollments(conn);
@@ -396,6 +400,7 @@ public final class PersistenceService {
             StudentTermBalanceStore.getInstance().clear();
             CleanDataStore.getInstance().clear();
             CapitationStore.getInstance().clear();
+            StatementImportStore.getInstance().clear();
             loadSettings(conn);
             loadVoteheads(conn);
             loadStudentCategories(conn);
@@ -413,6 +418,7 @@ public final class PersistenceService {
             loadAuditLog(conn);
             loadBankReconciliation(conn);
             loadBankStatementEntries(conn);
+            loadStatementImports(conn);
             loadSchoolCustom(conn);
             loadAcademicCalendar(conn);
             loadMidTermEnrollments(conn);
@@ -516,6 +522,7 @@ public final class PersistenceService {
             st.executeUpdate("DELETE FROM bank_reconciliation_items");
             st.executeUpdate("DELETE FROM bank_reconciliation");
             st.executeUpdate("DELETE FROM bank_statement_entry");
+            st.executeUpdate("DELETE FROM statement_imports");
             st.executeUpdate("DELETE FROM school_form_classes");
             st.executeUpdate("DELETE FROM school_streams");
             st.executeUpdate("DELETE FROM academic_calendar");
@@ -1864,13 +1871,14 @@ public final class PersistenceService {
         try (PreparedStatement ps = conn.prepareStatement(
                 "INSERT OR IGNORE INTO bank_statement_entry (id, statement_date, description, reference, debit, credit, "
                         + "balance, reconciled, bank_account_type, adm_no, holder_name, matching_status, "
-                        + "matched_student_id, resolution_note) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?) "
+                        + "matched_student_id, resolution_note, archived, receipted) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) "
                         + "ON CONFLICT(id) DO UPDATE SET statement_date=excluded.statement_date, "
                         + "description=excluded.description, reference=excluded.reference, debit=excluded.debit, "
                         + "credit=excluded.credit, balance=excluded.balance, reconciled=excluded.reconciled, "
                         + "bank_account_type=excluded.bank_account_type, adm_no=excluded.adm_no, "
                         + "holder_name=excluded.holder_name, matching_status=excluded.matching_status, "
-                        + "matched_student_id=excluded.matched_student_id, resolution_note=excluded.resolution_note")) {
+                        + "matched_student_id=excluded.matched_student_id, resolution_note=excluded.resolution_note, "
+                        + "archived=excluded.archived, receipted=excluded.receipted")) {
             for (var e : BankStatementStore.getInstance().getEntries()) {
                 ps.setString(1, e.getId());
                 ps.setString(2, date(e.getStatementDate()));
@@ -1886,6 +1894,8 @@ public final class PersistenceService {
                 ps.setString(12, e.getMatchingStatus());
                 ps.setString(13, e.getMatchedStudentId());
                 ps.setString(14, e.getResolutionNote());
+                ps.setInt(15, e.isArchived() ? 1 : 0);
+                ps.setInt(16, e.isReceipted() ? 1 : 0);
                 ps.addBatch();
             }
             ps.executeBatch();
@@ -1922,7 +1932,61 @@ public final class PersistenceService {
                 } catch (SQLException ignored) {
                     // schema before V40
                 }
+                try {
+                    e.setArchived(rs.getInt("archived") == 1);
+                    e.setReceipted(rs.getInt("receipted") == 1);
+                } catch (SQLException ignored) {
+                    // schema before V42
+                }
                 store.add(e);
+            }
+        }
+    }
+
+    private void saveStatementImports(Connection conn) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement("""
+                INSERT INTO statement_imports (id, file_hash, file_name, bank_account_type, imported_at,
+                    imported_by, line_count, total_credit, total_debit)
+                VALUES (?,?,?,?,?,?,?,?,?)
+                ON CONFLICT(file_hash) DO UPDATE SET file_name=excluded.file_name,
+                    bank_account_type=excluded.bank_account_type, imported_at=excluded.imported_at,
+                    imported_by=excluded.imported_by, line_count=excluded.line_count,
+                    total_credit=excluded.total_credit, total_debit=excluded.total_debit
+                """)) {
+            for (StatementImport rec : StatementImportStore.getInstance().getImports()) {
+                ps.setString(1, rec.getId());
+                ps.setString(2, rec.getFileHash());
+                ps.setString(3, rec.getFileName());
+                ps.setString(4, rec.getBankAccountType());
+                ps.setString(5, dateTime(rec.getImportedAt()));
+                ps.setString(6, rec.getImportedBy());
+                ps.setInt(7, rec.getLineCount());
+                ps.setString(8, money(rec.getTotalCredit()));
+                ps.setString(9, money(rec.getTotalDebit()));
+                ps.addBatch();
+            }
+            ps.executeBatch();
+        }
+    }
+
+    private void loadStatementImports(Connection conn) throws SQLException {
+        StatementImportStore store = StatementImportStore.getInstance();
+        try (Statement st = conn.createStatement();
+             ResultSet rs = st.executeQuery("SELECT * FROM statement_imports ORDER BY imported_at DESC")) {
+            while (rs.next()) {
+                StatementImport rec = StatementImport.withId(rs.getString("id"));
+                rec.setFileHash(rs.getString("file_hash"));
+                rec.setFileName(rs.getString("file_name"));
+                rec.setBankAccountType(rs.getString("bank_account_type"));
+                String at = rs.getString("imported_at");
+                if (at != null) {
+                    rec.setImportedAt(LocalDateTime.parse(at));
+                }
+                rec.setImportedBy(rs.getString("imported_by"));
+                rec.setLineCount(rs.getInt("line_count"));
+                rec.setTotalCredit(parseMoney(rs.getString("total_credit")));
+                rec.setTotalDebit(parseMoney(rs.getString("total_debit")));
+                store.add(rec);
             }
         }
     }

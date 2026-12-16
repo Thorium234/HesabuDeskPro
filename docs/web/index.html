@@ -47,6 +47,7 @@
         <p class="nav-caption">CONTENTS</p>
         <a href="#user-guide">About this manual</a>
         <a href="#getting-started">Getting started</a>
+        <a href="#prerequisites">Prerequisites (JVM &amp; OCR)</a>
         <a href="#students">Students</a>
         <a href="#fees">Fees</a>
         <a href="#payments">Payments &amp; receipts</a>
@@ -109,6 +110,38 @@
               </tbody>
             </table>
           </div>
+
+          <h3 id="prerequisites">2.1.1 Prerequisites: Java (JVM), build tools and optional Tesseract OCR</h3>
+          <div class="callout callout-info">
+            <strong>End users: no separate Java install is needed</strong>
+            <p>The Windows installer bundles the Java runtime (JVM) with the application, and the portable ZIP also includes its runtime folder. Install HesabuDeskPro and launch it from the Start menu — you do not need to install Java yourself.</p>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Who / what</th><th>Requirement</th><th>Notes</th></tr></thead>
+              <tbody>
+                <tr><td>End users (Windows)</td><td>Nothing extra — the installer bundles the JVM</td><td>Portable ZIP also includes the runtime.</td></tr>
+                <tr><td>Developers / builders</td><td><b>JDK 25</b> (Temurin recommended) and <b>Maven 3.9+</b></td><td>Required to build from source, run <code>mvn -B test</code> or <code>mvn javafx:run</code>, and produce installers.</td></tr>
+                <tr><td>Installer builds</td><td><b>Inno Setup 6</b></td><td>Used by <code>build-installer.bat</code> to package the Windows installer.</td></tr>
+                <tr><td>Scanned bank statement PDFs</td><td><b>Tesseract OCR</b> (optional, not bundled)</td><td>Only needed for image-only/scanned statement PDFs. Text-layer PDFs, Excel and CSV statements work without it.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <h4>Installing Tesseract OCR (optional)</h4>
+          <ul>
+            <li><b>Windows:</b> <code>winget install UB-Mannheim.TesseractOCR</code>, or download the installer from the UB Mannheim Tesseract project and make sure the English language data <code>eng.traineddata</code> is included.</li>
+            <li><b>Linux:</b> <code>sudo apt install tesseract-ocr</code></li>
+            <li><b>macOS:</b> <code>brew install tesseract</code></li>
+            <li><b>Portable option:</b> copy Tesseract into a <code>tools/tesseract</code> folder next to the project or application (<code>tools\tesseract\tesseract.exe</code>).</li>
+          </ul>
+          <p>How the application locates Tesseract (first match wins):</p>
+          <ol>
+            <li>The <code>TESSERACT_CMD</code> environment variable pointing to the executable.</li>
+            <li>The <code>tesseract.cmd</code> Java system property (<code>-Dtesseract.cmd=...</code>).</li>
+            <li>A portable <code>tools/tesseract</code> folder next to the project or application.</li>
+            <li>The default Windows install folders (<code>C:\Program Files\Tesseract-OCR</code>, <code>C:\Program Files (x86)\Tesseract-OCR</code>).</li>
+            <li><code>tesseract</code> on the system <code>PATH</code>.</li>
+          </ol>
 
           <h3>2.2 First launch and account setup</h3>
           <ol class="steps">
@@ -387,18 +420,30 @@
           <p class="lead">Bank reconciliation proves that the application's cash and bank balances agree with the bank statement.</p>
 
           <details class="topic" open>
-            <summary>7.1 Reconcile a bank statement</summary>
+            <summary>7.1 Reconcile a bank statement (create, import, match, finalize)</summary>
             <ol>
-              <li>Open <b>Bank Reconciliation</b> in the sidebar and select the correct bank account.</li>
+              <li>Open <b>Bank Reconciliation</b> in the sidebar and select the correct bank account. The header shows which account is being reconciled and its live book balance; every posting (receipt, charge, sweep, manual item) updates that account's cashbook and School Accounts balance.</li>
               <li>In the <b>New Reconciliation</b> card, enter the statement date and statement balance (the book balance is filled from the ledger) and select <b>New Reconciliation</b>.</li>
-              <li>Select <b>Import Statement</b> to load the bank statement (PDF, Excel or CSV). PDFs with a text layer are read directly; scanned/image-only PDFs need Tesseract OCR (see Troubleshooting).</li>
+              <li>Select <b>Import Statement</b> to load the bank statement (PDF, Excel or CSV). PDFs with a text layer are read directly; scanned/image-only PDFs need Tesseract OCR (see 2.1.1 and Troubleshooting). The parser detects column headers for many bank layouts (Postbank, Equity/Co-op style, single amount with CR/DR, date-line statements) and extracts the admission number from the AdmNo/Reg No column or the description.</li>
               <li>Use <b>Auto-Match</b> to match statement lines to cashbook items, or select an item and a statement row and use <b>Mark Selected Cleared</b> to pair them manually. Status chips show Matched, Pending or Discrepancy.</li>
-              <li>Use <b>Match Statement to Students</b> to raise receipts for direct bank credits. The <b>Direct Bank Adjustments</b> card handles Generate Receipt from Statement, M-Pesa In-Transit Sweep and Post Bank Charges.</li>
+              <li>Use <b>Match Statement to Students</b> to raise receipts for direct bank credits. Matching checks the admission number on the statement first; name or reference matching is used only when there is no admission number. The receipt posts into the statement's bank account. The <b>Direct Bank Adjustments</b> card handles Generate Receipt from Statement, M-Pesa In-Transit Sweep and Post Bank Charges. Manual DEPOSIT/CHEQUE items added to the reconciliation also post to the ledger.</li>
+              <li>Rows whose admission number is not found are imported but <b>not allocated</b>. They appear in the <b>Mismatched / Unallocated Statement Entries</b> card with the reason. Use <b>Assign to Student...</b> (search by admission number or name; optionally generate the receipt immediately), <b>Ignore Entry...</b> with a reason if it is not a fee payment, or <b>Re-check Now</b> after importing the missing students.</li>
+              <li>After a match run the processed rows move to <b>Statement History</b> and the active statement tab clears for the next import. Open <b>Statement History...</b> to search references, AdmNo, student, amount and status, and use <b>Restore Selected</b> or <b>Restore All</b> to bring rows back for follow-up. Nothing is deleted.</li>
               <li>Investigate unmatched items: bank charges, timing differences, wrong references or missing entries. Do not force a match by editing the statement.</li>
               <li>When the difference is zero, select <b>Finalize Reconciliation</b>. Finalized periods are locked and read-only.</li>
               <li>Export the reconciliation with <b>Export CSV</b> or <b>Export PDF Statement</b> for approval.</li>
             </ol>
-            <div class="callout callout-info"><strong>Optional prerequisite: Tesseract OCR</strong><p>Scanned bank statement PDFs require the free external Tesseract OCR program (not bundled). Windows: <code>winget install UB-Mannheim.TesseractOCR</code>; Linux: <code>sudo apt install tesseract-ocr</code>; macOS: <code>brew install tesseract</code>. The app looks for <code>TESSERACT_CMD</code>, the <code>tesseract.cmd</code> system property, a <code>tools/tesseract</code> folder next to the app, the default Windows install folders, then <code>PATH</code>. End users do not need Java: the Windows installer bundles the JVM. Developers need JDK 25 and Maven 3.9+.</p></div>
+            <div class="callout callout-info"><strong>Optional prerequisite: Tesseract OCR</strong><p>Scanned bank statement PDFs require the free external Tesseract OCR program (not bundled). Windows: <code>winget install UB-Mannheim.TesseractOCR</code>; Linux: <code>sudo apt install tesseract-ocr</code>; macOS: <code>brew install tesseract</code>; portable option: copy it into a <code>tools/tesseract</code> folder next to the app. The app looks for <code>TESSERACT_CMD</code>, the <code>tesseract.cmd</code> system property, a <code>tools/tesseract</code> folder, the default Windows install folders, then <code>PATH</code>. End users do not need Java: the Windows installer bundles the JVM. Developers need JDK 25, Maven 3.9+ and (for installers) Inno Setup 6.</p></div>
+          </details>
+
+          <details class="topic">
+            <summary>7.1.1 Duplicate statement and receipt protection</summary>
+            <ul>
+              <li><b>Same file twice:</b> each imported statement file is fingerprinted (SHA-256). Re-importing the same file is refused with a message showing when and by whom it was first imported.</li>
+              <li><b>Overlapping lines:</b> importing a different file that contains lines already imported (active or in history) skips those lines and reports how many duplicates were skipped. Duplicate lines within one file are also skipped.</li>
+              <li><b>Bank reference uniqueness:</b> the bank's own reference (e.g. a RefNo or M-Pesa code) identifies one real payment. It is stored on the statement row and on the generated receipt as the bank reference; the same bank reference cannot be used to generate a second receipt, and an already receipted statement row cannot be processed again. The receipt's own system number is generated normally by the app.</li>
+              <li>If a payment was genuinely receipted in error, reverse the receipt through the approved reversal workflow rather than creating a duplicate.</li>
+            </ul>
           </details>
 
           <details class="topic">
@@ -706,7 +751,8 @@
                 <tr><td>Voucher cannot be paid</td><td>Commitment status, amount, budget, fiscal year, ring-fencing.</td><td><a href="#ts-voucher">14.16</a></td></tr>
                 <tr><td>Trial balance does not balance</td><td>Dashboard warning, latest postings, backup.</td><td><a href="#ts-ledger">14.17</a></td></tr>
                 <tr><td>Print, PDF or export fails</td><td>Printer, PDF driver, folder permissions, file open.</td><td><a href="#ts-print">14.18</a></td></tr>
-                <tr><td>Scanned PDF says Tesseract is not installed</td><td>Optional OCR binary missing; PDF has no text layer.</td><td><a href="#ts-ocr">14.19</a></td></tr>
+                <tr><td>Scanned PDF says Tesseract is not installed</td><td>Optional OCR binary missing; PDF has no text layer.</td><td><a href="#ts-ocr">14.2.1</a></td></tr>
+                <tr><td>Statement file refused as already imported / duplicate receipt reference</td><td>File SHA-256 already recorded, or bank reference already used on a receipt.</td><td><a href="#banking">7.1.1</a></td></tr>
                 <tr><td>Help Centre or manual will not open</td><td>Default browser and local manual copy.</td><td><a href="#ts-manual">14.19</a></td></tr>
                 <tr><td>Update check fails</td><td>Internet, proxy, stable release, checksum.</td><td><a href="#ts-update">14.20</a></td></tr>
                 <tr><td>Backup, export or restore problem</td><td>Folder, disk space, sidecar files, integrity check.</td><td><a href="#ts-backup">14.21</a></td></tr>
@@ -755,9 +801,9 @@
               <li>Windows: run <code>winget install UB-Mannheim.TesseractOCR</code> (or install from the UB Mannheim project and include the English language data <code>eng.traineddata</code>).</li>
               <li>Linux: <code>sudo apt install tesseract-ocr</code>. macOS: <code>brew install tesseract</code>.</li>
               <li>Portable option: copy Tesseract into a <code>tools/tesseract</code> folder next to the application (<code>tools\tesseract\tesseract.exe</code>), or set the <code>TESSERACT_CMD</code> environment variable to the executable path.</li>
-              <li>Retry the bank statement import, or download the text version of the statement from the bank.</li>
+              <li>Retry the bank statement import, or download the text/CSV version of the statement from the bank.</li>
             </ol>
-            <p>Text-layer PDFs, Excel and CSV statements do not need Tesseract.</p>
+            <p>Text-layer PDFs, Excel and CSV statements do not need Tesseract. The app checks <code>TESSERACT_CMD</code>, the <code>tesseract.cmd</code> system property, <code>tools/tesseract</code>, the default Windows install folders, then <code>PATH</code>.</p>
           </details>
 
           <h3>14.3 “JavaFX runtime components are missing”</h3>

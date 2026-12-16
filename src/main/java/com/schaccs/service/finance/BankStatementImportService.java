@@ -2,6 +2,12 @@ package com.schaccs.service.finance;
 
 import com.schaccs.config.CurrencyConfig;
 import com.schaccs.model.finance.BankStatementEntry;
+import com.schaccs.model.finance.StatementImport;
+import com.schaccs.enums.AccountType;
+import com.schaccs.repository.PersistenceService;
+import com.schaccs.store.BankStatementStore;
+import com.schaccs.store.StatementImportStore;
+import com.schaccs.util.RoleGuard;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.DataFormatter;
 import org.apache.poi.ss.usermodel.Row;
@@ -35,6 +41,96 @@ public class BankStatementImportService {
             DateTimeFormatter.ofPattern("dd-MM-yyyy"),
             DateTimeFormatter.ofPattern("d/M/yyyy"),
             DateTimeFormatter.ISO_LOCAL_DATE);
+
+    /** Result of a guarded statement import (file + line dedupe). */
+    public record ImportOutcome(boolean success,
+                                boolean duplicateFile,
+                                String message,
+                                List<BankStatementEntry> entries,
+                                int skippedDuplicates,
+                                StatementImport record) {
+    }
+
+    /** SHA-256 fingerprint of a statement file's bytes. */
+    public static String fileFingerprint(Path path) throws IOException {
+        try {
+            java.security.MessageDigest digest = java.security.MessageDigest.getInstance("SHA-256");
+            byte[] bytes = Files.readAllBytes(path);
+            byte[] hash = digest.digest(bytes);
+            StringBuilder sb = new StringBuilder();
+            for (byte b : hash) {
+                sb.append(String.format("%02x", b));
+            }
+            return sb.toString();
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 not available", e);
+        }
+    }
+
+    /**
+     * Imports a statement file with duplicate protection:
+     * <ol>
+     *   <li>File level — the SHA-256 fingerprint is checked against every
+     *       previous import; the same file is refused with a clear message.</li>
+     *   <li>Line level — lines already stored (active or archived) and duplicate
+     *       lines within the file are skipped and counted.</li>
+     * </ol>
+     * New rows are added to {@link BankStatementStore} (stamped with the bank
+     * account) and the import record is persisted.
+     */
+    public ImportOutcome importChecked(Path path, AccountType bankAccount, String user) throws IOException {
+        RoleGuard.requireFinanceAdmin();
+        String hash = fileFingerprint(path);
+        StatementImportStore importStore = StatementImportStore.getInstance();
+        var existingImport = importStore.findByHash(hash);
+        if (existingImport.isPresent()) {
+            StatementImport old = existingImport.get();
+            String when = old.getImportedAt() == null ? "earlier"
+                    : old.getImportedAt().toLocalDate() + " " + old.getImportedAt().toLocalTime().withNano(0);
+            String by = old.getImportedBy() == null || old.getImportedBy().isBlank() ? "unknown user" : old.getImportedBy();
+            return new ImportOutcome(false, true,
+                    "This statement file was already imported on " + when + " by " + by
+                            + " (" + old.getFileName() + "). Duplicate import refused.",
+                    List.of(), 0, old);
+        }
+
+        List<BankStatementEntry> parsed = importFile(path);
+        for (BankStatementEntry e : parsed) {
+            if (bankAccount != null && (e.getBankAccountType() == null || e.getBankAccountType().isBlank())) {
+                e.setBankAccountType(bankAccount.name());
+            }
+        }
+        BankStatementStore store = BankStatementStore.getInstance();
+        List<BankStatementEntry> existing = new ArrayList<>(store.getEntries());
+        List<BankStatementEntry> fresh = filterNewEntries(existing, parsed);
+        int skipped = parsed.size() - fresh.size();
+        for (BankStatementEntry e : fresh) {
+            store.add(e);
+        }
+
+        StatementImport record = new StatementImport();
+        record.setFileHash(hash);
+        record.setFileName(path.getFileName().toString());
+        record.setBankAccountType(bankAccount == null ? null : bankAccount.name());
+        record.setImportedAt(java.time.LocalDateTime.now());
+        record.setImportedBy(user == null || user.isBlank() ? "system" : user);
+        record.setLineCount(fresh.size());
+        BigDecimal credit = CurrencyConfig.zero();
+        BigDecimal debit = CurrencyConfig.zero();
+        for (BankStatementEntry e : fresh) {
+            credit = credit.add(e.getCredit() == null ? CurrencyConfig.zero() : e.getCredit());
+            debit = debit.add(e.getDebit() == null ? CurrencyConfig.zero() : e.getDebit());
+        }
+        record.setTotalCredit(credit);
+        record.setTotalDebit(debit);
+        importStore.add(record);
+        PersistenceService.getInstance().saveAll();
+
+        String message = "Imported " + fresh.size() + " new statement row(s)"
+                + (skipped > 0 ? " (" + skipped + " duplicate row(s) skipped)" : "")
+                + ".";
+        return new ImportOutcome(true, false, message, fresh, skipped, record);
+    }
 
     public List<BankStatementEntry> importFile(Path path) throws IOException {
         String name = path.getFileName().toString().toLowerCase();

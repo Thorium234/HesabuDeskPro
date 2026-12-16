@@ -121,6 +121,10 @@ public class ReceiptService {
         if (!fiscalYearService.isTransactionAllowed(receiptDate)) {
             return Result.failure(List.of(outsideFiscalYearMessage(receiptDate)));
         }
+        String duplicateRefError = checkDuplicateBankReference(bankReference);
+        if (duplicateRefError != null) {
+            return Result.failure(List.of(duplicateRefError));
+        }
 
         StudentFeeLedger ledger = studentStore.getLedger(student.getId());
         FeeStructure fs = resolveFeeStructure(student);
@@ -289,6 +293,10 @@ public class ReceiptService {
         if (!fiscalYearService.isTransactionAllowed(receiptDate)) {
             return Result.failure(List.of(outsideFiscalYearMessage(receiptDate)));
         }
+        String duplicateRefError = checkDuplicateBankReference(bankReference);
+        if (duplicateRefError != null) {
+            return Result.failure(List.of(duplicateRefError));
+        }
 
         StudentFeeLedger ledger = studentStore.getLedger(student.getId());
         List<FeeAllocation> channelled = new ArrayList<>();
@@ -449,6 +457,30 @@ public class ReceiptService {
             }
         }
         return AccountType.CASH_AT_BANK;
+    }
+
+    /**
+     * A manual bank / payment reference (e.g. a statement RefNo or M-Pesa code)
+     * identifies one real payment: it may not be used on a second active receipt.
+     * Blank references (auto-generated RCPT-...) are always unique.
+     */
+    private String checkDuplicateBankReference(String bankReference) {
+        if (bankReference == null || bankReference.isBlank()) {
+            return null;
+        }
+        String ref = bankReference.trim();
+        for (Receipt existing : receiptStore.getReceipts()) {
+            if (existing.isReversed() || existing.getBankReference() == null) {
+                continue;
+            }
+            if (ref.equalsIgnoreCase(existing.getBankReference().trim())) {
+                return "Bank reference " + ref + " has already been used on receipt "
+                        + existing.getReceiptNumberDisplay()
+                        + " (" + (existing.getStudentName() == null ? "" : existing.getStudentName())
+                        + "). The same payment cannot be receipted twice.";
+            }
+        }
+        return null;
     }
 
     /**
