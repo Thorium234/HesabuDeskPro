@@ -147,7 +147,7 @@ class BugFixRegressionTest {
                 .filter(t -> t.getAccountType() == AccountType.SCHOOL_FUND && t.getCredit().compareTo(BigDecimal.ZERO) > 0)
                 .count();
         assertEquals(0, schoolFundCredits,
-                "SCHOOL_FUND must NOT have any credit entries â€” the BUG was it was credited instead of CASH_AT_BANK");
+                "SCHOOL_FUND must NOT have any credit entries — the BUG was it was credited instead of CASH_AT_BANK");
 
         long bankCredits = LedgerStore.getInstance().getTransactions().stream()
                 .filter(t -> t.getAccountType() == AccountType.CASH_AT_BANK && t.getCredit().compareTo(BigDecimal.ZERO) > 0)
@@ -192,7 +192,7 @@ class BugFixRegressionTest {
 
         BigDecimal arrears = arrearsService.getArrears(student);
         assertEquals(0, arrears.compareTo(BigDecimal.ZERO),
-                "Outstanding is 2000, advance is 5000 â€” net is 0 arrears, but got " + arrears);
+                "Outstanding is 2000, advance is 5000 — net is 0 arrears, but got " + arrears);
     }
 
     @Test
@@ -356,7 +356,7 @@ class BugFixRegressionTest {
         assertTrue(reversed.getErrors().getFirst().contains("Failed to reverse"));
 
         assertEquals(CurrencyConfig.money("15000"), ledger.getPaid("BOARD"),
-                "Ledger must be rolled back â€” paid should remain 15000");
+                "Ledger must be rolled back — paid should remain 15000");
         assertFalse(created.getReceipt().isReversed(),
                 "Receipt.reversed flag must be rolled back to false");
     }

@@ -12,7 +12,7 @@ import java.util.List;
 
 /**
  * Exports fee structures to CSV/XLSX (and generates a blank fill-in template).
- * Header layout: Term, Code, Vote Head, Amount â€” the same layout the
+ * Header layout: Term, Code, Vote Head, Amount — the same layout the
  * {@link com.schaccs.service.importer.FeeStructureImportService} reads back.
  */
 public class FeeStructureExportService {

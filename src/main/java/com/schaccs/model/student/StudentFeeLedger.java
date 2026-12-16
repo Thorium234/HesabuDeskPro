@@ -112,7 +112,7 @@ public class StudentFeeLedger {
     public void clearCurrentCycle() {
         chargedByVotehead.clear();
         paidByVotehead.clear();
-        // advance is preserved â€” it carries forward to the next cycle
+        // advance is preserved — it carries forward to the next cycle
     }
 
     public BigDecimal getCharged(String voteheadCode) {
@@ -136,7 +136,7 @@ public class StudentFeeLedger {
                 result.put(code, out);
             }
         }
-        // include paid-only keys with zero charge if needed â€” skip
+        // include paid-only keys with zero charge if needed — skip
         return result;
     }
 

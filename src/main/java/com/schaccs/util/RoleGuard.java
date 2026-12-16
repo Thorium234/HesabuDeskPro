@@ -10,13 +10,13 @@ import com.schaccs.config.AppConfig;
  *
  * <p>Role hierarchy (most privileged first):
  * <ul>
- *   <li>PRINCIPAL / ADMIN â€” full access to everything</li>
- *   <li>BURSAR â€” finances: receipts, payments, vouchers, bank reconciliation,
+ *   <li>PRINCIPAL / ADMIN — full access to everything</li>
+ *   <li>BURSAR — finances: receipts, payments, vouchers, bank reconciliation,
  *       fiscal year, budget, payroll accounting</li>
- *   <li>CLERK â€” data entry: students, fee structures, fee allocations,
+ *   <li>CLERK — data entry: students, fee structures, fee allocations,
  *       mid-term enrollments, receipt creation (but NOT payment approvals
  *       or deletions)</li>
- *   <li>VIEWER â€” read-only, no write operations allowed</li>
+ *   <li>VIEWER — read-only, no write operations allowed</li>
  * </ul>
  */
 public final class RoleGuard {

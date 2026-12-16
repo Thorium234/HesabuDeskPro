@@ -136,7 +136,7 @@ class AcademicCalendarServiceTest {
     }
 
     @Test
-    @DisplayName("Rollover is idempotent â€” running it again does not double-count arrears")
+    @DisplayName("Rollover is idempotent — running it again does not double-count arrears")
     void rolloverIsIdempotent() {
         seed();
         Student student = createStudent("Form 1", 2026);

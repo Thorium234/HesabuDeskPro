@@ -14,7 +14,7 @@ import java.util.UUID;
  * <p>The payroll calculation engine reads these values from the database at
  * run time instead of hard-coding them, so the bursar can update a rate or
  * tax band in the Settings module when the government adjusts it mid-year
- * without changing backend source code (see payroll.md Â§1).
+ * without changing backend source code (see payroll.md §1).
  */
 public final class StatutoryConfig {
 
@@ -46,14 +46,14 @@ public final class StatutoryConfig {
     private BigDecimal payeTopRate = new BigDecimal("0.35");
     private BigDecimal personalRelief = CurrencyConfig.money(2400);
 
-    // SHIF â€” absolute 2.75% of gross (no minimum-income floor)
+    // SHIF — absolute 2.75% of gross (no minimum-income floor)
     private BigDecimal shifRate = new BigDecimal("0.0275");
 
-    // Affordable Housing Levy â€” employee 1.5%, employer 1.5%
+    // Affordable Housing Levy — employee 1.5%, employer 1.5%
     private BigDecimal ahlEmployeeRate = new BigDecimal("0.015");
     private BigDecimal ahlEmployerRate = new BigDecimal("0.015");
 
-    // NSSF â€” Tier I & Tier II split by pensionable salary ceilings, 6% each
+    // NSSF — Tier I & Tier II split by pensionable salary ceilings, 6% each
     private BigDecimal nssfTierILower = CurrencyConfig.money(0);
     private BigDecimal nssfTierICeiling = CurrencyConfig.money(7000);
     private BigDecimal nssfTierIICeiling = CurrencyConfig.money(36000);

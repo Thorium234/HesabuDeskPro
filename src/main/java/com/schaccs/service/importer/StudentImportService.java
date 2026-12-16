@@ -306,10 +306,10 @@ public class StudentImportService {
      *
      * <p>Behaviour per field:
      * <ul>
-     *   <li>Class / Stream â€” fills blank cells only, or every cell when
+     *   <li>Class / Stream — fills blank cells only, or every cell when
      *       {@code overwriteExisting} is set;</li>
-     *   <li>Academic Year â€” same fill/overwrite rule;</li>
-     *   <li>Year of Admission â€” only ever filled when blank, defaulting to the
+     *   <li>Academic Year — same fill/overwrite rule;</li>
+     *   <li>Year of Admission — only ever filled when blank, defaulting to the
      *       batch academic year so a fresh intake cohort gets its full calendar
      *       scaffold and ledger replay without extra typing.</li>
      * </ul>
@@ -395,7 +395,7 @@ public class StudentImportService {
             return academicYear == null && classLabel == null && stream == null;
         }
 
-        /** Human-readable summary, e.g. "2026 Â· Grade 10 Â· Stream A". */
+        /** Human-readable summary, e.g. "2026 · Grade 10 · Stream A". */
         public String describe() {
             List<String> parts = new ArrayList<>();
             if (academicYear != null) {
@@ -407,7 +407,7 @@ public class StudentImportService {
             if (stream != null) {
                 parts.add("Stream " + stream);
             }
-            return String.join(" Â· ", parts);
+            return String.join(" · ", parts);
         }
     }
 

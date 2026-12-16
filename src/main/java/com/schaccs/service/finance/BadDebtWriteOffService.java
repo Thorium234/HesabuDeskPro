@@ -25,8 +25,8 @@ import java.util.Optional;
 /**
  * Writes off an uncollectible student's outstanding fees (dropout / transfer /
  * confirmed bad debt) without deleting any historical registry or ledger data.
- * A balanced double-entry journal is posted per votehead â€” Debit Bad Debts
- * Expense, Credit Accounts Receivable â€” and the student's live ledger balance
+ * A balanced double-entry journal is posted per votehead — Debit Bad Debts
+ * Expense, Credit Accounts Receivable — and the student's live ledger balance
  * is cleared. The journal and student record remain fully intact for audit.
  */
 public class BadDebtWriteOffService {
@@ -114,10 +114,10 @@ public class BadDebtWriteOffService {
             journal.setNarration(narration);
             journal.addLine(AccountType.BAD_DEBTS_EXPENSE, line.code(),
                     line.amount(), CurrencyConfig.zero(),
-                    "Bad debt â€” " + line.name());
+                    "Bad debt — " + line.name());
             journal.addLine(AccountType.ACCOUNTS_RECEIVABLE, line.code(),
                     CurrencyConfig.zero(), line.amount(),
-                    "AR write-off â€” " + student.getName() + " (" + reason + ")");
+                    "AR write-off — " + student.getName() + " (" + reason + ")");
             engine.postJournal(journal, createdBy, studentId, null, reference,
                     TransactionType.WRITE_OFF);
         }

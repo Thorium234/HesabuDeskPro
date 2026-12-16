@@ -20,7 +20,7 @@ import java.math.BigDecimal;
  *   CREDIT ACCOUNTS_PAYABLE (goods value)
  *
  * When a supplier invoice is received:
- *   No journal entry â€” the liability was already recognized at goods-received
+ *   No journal entry — the liability was already recognized at goods-received
  *   time. The invoice is tracked for documentary/audit purposes only.
  *
  * When a supplier is paid:
@@ -90,7 +90,7 @@ public class ProcurementAccountingIntegration {
     public void postSupplierInvoice(String contractId, String supplierName,
                                     BigDecimal amount, String voteheadCode) {
         com.schaccs.util.RoleGuard.requireFinanceAdmin();
-        // Liability already recognized at GRN time â€” no double-counting.
+        // Liability already recognized at GRN time — no double-counting.
     }
 
     /**

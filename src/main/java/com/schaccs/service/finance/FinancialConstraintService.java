@@ -17,10 +17,10 @@ import java.util.List;
  * Centralises financial constraint enforcement for Kenyan public secondary school
  * accounting:
  * <ul>
- *   <li>Negative cash prevention â€” blocks payouts that would overdraw ring-fenced bank accounts</li>
- *   <li>Closed fiscal year lock â€” blocks transactions in closed periods</li>
- *   <li>Contract value overflow guard â€” prevents disbursements exceeding contract value</li>
- *   <li>Ring-fencing enforcement â€” prevents cross-subsidization between government
+ *   <li>Negative cash prevention — blocks payouts that would overdraw ring-fenced bank accounts</li>
+ *   <li>Closed fiscal year lock — blocks transactions in closed periods</li>
+ *   <li>Contract value overflow guard — prevents disbursements exceeding contract value</li>
+ *   <li>Ring-fencing enforcement — prevents cross-subsidization between government
  *       capitation, infrastructure grants, and parent-funded fee accounts</li>
  * </ul>
  */
@@ -62,7 +62,7 @@ public final class FinancialConstraintService {
         return null;
     }
 
-    /** Overload for backward compatibility â€” checks legacy CASH_AT_BANK. */
+    /** Overload for backward compatibility — checks legacy CASH_AT_BANK. */
     public String checkNegativeCash(BigDecimal amount) {
         return checkNegativeCash(amount, null);
     }
@@ -172,7 +172,7 @@ public final class FinancialConstraintService {
         return errors;
     }
 
-    /** Overload for backward compatibility â€” checks legacy CASH_AT_BANK, no ring-fencing. */
+    /** Overload for backward compatibility — checks legacy CASH_AT_BANK, no ring-fencing. */
     public List<String> validatePayment(BigDecimal amount, LocalDate date,
                                          String contractId) {
         List<String> errors = new ArrayList<>();

@@ -49,7 +49,7 @@ private String journalId;
     private String notes;
     private LocalDateTime createdAt;
 
-    // PE votehead budget-overrun guard (payroll.md Â§2)
+    // PE votehead budget-overrun guard (payroll.md §2)
     private boolean budgetOverrun;
     private BigDecimal peAvailableBalance = CurrencyConfig.zero();
     private BigDecimal overrunVariance = CurrencyConfig.zero();

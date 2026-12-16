@@ -44,11 +44,11 @@ import java.util.regex.Pattern;
  * Imports fee balances into student ledgers. Two input paths:
  *
  * <ul>
- *   <li><b>Official template</b> (recommended) â€” one fixed table with the
+ *   <li><b>Official template</b> (recommended) — one fixed table with the
  *       headers Adm No / Name / Class / Stream / Boarding / Balance. BALANCE is
  *       exactly what the student still owes today and is imported verbatim;
  *       nothing is guessed.</li>
- *   <li><b>Legacy "FEES BALANCE AS AT" workbooks</b> â€” layout varies per sheet
+ *   <li><b>Legacy "FEES BALANCE AS AT" workbooks</b> — layout varies per sheet
  *       (single/split name columns, boarding markers, side-by-side tables,
  *       totals rows), so tables are located heuristically. Note that a
  *       workbook's T/FEES is billed-to-date (C/FEES + ARREARS), not the
@@ -60,7 +60,7 @@ import java.util.regex.Pattern;
  * bursar expects: the current term's fee is charged, fees of terms that
  * already ended become arrears, paid becomes billed-to-date minus the balance,
  * and the closing balance equals the workbook figure exactly. Existing
- * students keep their billing history â€” only their arrears are adjusted.
+ * students keep their billing history — only their arrears are adjusted.
  * The source file is never modified.
  */
 public class FeesBalanceImportService {
@@ -97,7 +97,7 @@ public class FeesBalanceImportService {
      * Import context for a fees-balance batch: the calendar year the workbook
      * belongs to (balances are booked against that year), the batch id, the
      * bursar who ran the import and the time it happened, plus the optional
-     * batch class ("Form 3" / "Grade 10") and stream chosen after the year â€”
+     * batch class ("Form 3" / "Grade 10") and stream chosen after the year —
      * used to fill rows whose class could not be inferred from the sheet.
      * Carried through to the audit log so each import is fully traceable.
      */
@@ -173,7 +173,7 @@ public class FeesBalanceImportService {
 
     /**
      * Parse the whole workbook into staged rows (one per student entry found on
-     * any sheet). No validation is performed here â€” callers review via
+     * any sheet). No validation is performed here — callers review via
      * {@link #scrutinize(List)} before applying.
      */
     public List<FeesBalanceRow> parseWorkbook(Path path) {
@@ -208,7 +208,7 @@ public class FeesBalanceImportService {
     /**
      * True when the first sheet carries the official template header set
      * (Adm No / Name / Class / Stream / Boarding / Balance). Template files are
-     * read strictly â€” BALANCE is imported exactly as typed, with no column
+     * read strictly — BALANCE is imported exactly as typed, with no column
      * guessing.
      */
     private boolean looksLikeTemplate(Workbook workbook) {
@@ -1080,13 +1080,13 @@ public class FeesBalanceImportService {
      * a bursar expects:
      *
      * <ul>
-     *   <li><b>charged</b> â€” the CURRENT term's fee from the structure (posted
+     *   <li><b>charged</b> — the CURRENT term's fee from the structure (posted
      *       per votehead; also pins the ledger's current term so the Pay
      *       workspace shows this term's expectation, not an ended one)</li>
-     *   <li><b>arrears</b> â€” the fees of the terms that already ended before it</li>
-     *   <li><b>paid</b> â€” billed to date minus the imported balance (waterfall,
+     *   <li><b>arrears</b> — the fees of the terms that already ended before it</li>
+     *   <li><b>paid</b> — billed to date minus the imported balance (waterfall,
      *       earliest term first)</li>
-     *   <li><b>balance</b> â€” exactly the figure from the workbook</li>
+     *   <li><b>balance</b> — exactly the figure from the workbook</li>
      * </ul>
      *
      * A credit balance settles all billing and lands as advance. Without a

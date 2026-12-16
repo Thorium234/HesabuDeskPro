@@ -14,7 +14,7 @@ import java.util.List;
 /**
  * Posts payroll journal entries to the general ledger.
  *
- * <p>Spec (payroll.md Â§5): the payroll run is converted into a unified, balanced
+ * <p>Spec (payroll.md §5): the payroll run is converted into a unified, balanced
  * double-entry journal voucher:
  * <pre>
  *   DEBIT  Expense: BOM Teacher Salaries (PE)      total gross pay
@@ -73,20 +73,20 @@ public class PayrollAccountingIntegration {
         BigDecimal totalSalariesExpense = totalGross.add(totalEmployerNssf);
         journal.addLine(AccountType.SALARIES, "SALARY",
                 totalSalariesExpense, BigDecimal.ZERO,
-                "Salaries & Wages â€” " + run.getPeriodLabel());
+                "Salaries & Wages — " + run.getPeriodLabel());
 
         // DEBIT: Employer AHL matching share
         if (totalAhlEmployer.compareTo(BigDecimal.ZERO) > 0) {
             journal.addLine(AccountType.EMPLOYER_AHL_EXPENSE, "AHLEXP",
                     totalAhlEmployer, BigDecimal.ZERO,
-                    "Employer AHL contribution (matching 1.5%) â€” " + run.getPeriodLabel());
+                    "Employer AHL contribution (matching 1.5%) — " + run.getPeriodLabel());
         }
 
         // CREDIT: PAYE Payable
         if (totalPaye.compareTo(BigDecimal.ZERO) > 0) {
             journal.addLine(AccountType.PAYE_PAYABLE, "PAYE",
                     BigDecimal.ZERO, totalPaye,
-                    "PAYE deduction â€” " + run.getPeriodLabel());
+                    "PAYE deduction — " + run.getPeriodLabel());
         }
 
         // CREDIT: NSSF Payable (employee + employer share)
@@ -94,14 +94,14 @@ public class PayrollAccountingIntegration {
         if (totalNssfAll.compareTo(BigDecimal.ZERO) > 0) {
             journal.addLine(AccountType.NSSF_PAYABLE, "NSSF",
                     BigDecimal.ZERO, totalNssfAll,
-                    "NSSF contribution (employee + employer) â€” " + run.getPeriodLabel());
+                    "NSSF contribution (employee + employer) — " + run.getPeriodLabel());
         }
 
         // CREDIT: SHIF Payable
         if (totalShif.compareTo(BigDecimal.ZERO) > 0) {
             journal.addLine(AccountType.SHIF_PAYABLE, "SHIF",
                     BigDecimal.ZERO, totalShif,
-                    "SHIF contribution â€” " + run.getPeriodLabel());
+                    "SHIF contribution — " + run.getPeriodLabel());
         }
 
         // CREDIT: AHL Payable (combined employee + employer)
@@ -109,28 +109,28 @@ public class PayrollAccountingIntegration {
         if (totalAhlAll.compareTo(BigDecimal.ZERO) > 0) {
             journal.addLine(AccountType.AHL_PAYABLE, "AHL",
                     BigDecimal.ZERO, totalAhlAll,
-                    "Affordable Housing Levy (employee + employer) â€” " + run.getPeriodLabel());
+                    "Affordable Housing Levy (employee + employer) — " + run.getPeriodLabel());
         }
 
         // CREDIT: Pension Payable
         if (totalPension.compareTo(BigDecimal.ZERO) > 0) {
             journal.addLine(AccountType.PENSION_PAYABLE, "PENSION",
                     BigDecimal.ZERO, totalPension,
-                    "Pension contribution â€” " + run.getPeriodLabel());
+                    "Pension contribution — " + run.getPeriodLabel());
         }
 
         // CREDIT: Staff Loan Control
         if (totalLoans.compareTo(BigDecimal.ZERO) > 0) {
             journal.addLine(AccountType.STAFF_LOAN_CONTROL, "SLOAN",
                     BigDecimal.ZERO, totalLoans,
-                    "Staff loan repayments â€” " + run.getPeriodLabel());
+                    "Staff loan repayments — " + run.getPeriodLabel());
         }
 
         // CREDIT: Staff Advances Receivable (credit-back to zero)
         if (totalAdvances.compareTo(BigDecimal.ZERO) > 0) {
             journal.addLine(AccountType.STAFF_ADVANCES_RECEIVABLE, "SADV",
                     BigDecimal.ZERO, totalAdvances,
-                    "Staff advance recovery credit-back â€” " + run.getPeriodLabel());
+                    "Staff advance recovery credit-back — " + run.getPeriodLabel());
         }
 
         // CREDIT: Other deductions via general expenses clearing
@@ -138,13 +138,13 @@ public class PayrollAccountingIntegration {
         if (otherDeductions.compareTo(BigDecimal.ZERO) > 0) {
             journal.addLine(AccountType.ACCOUNTS_PAYABLE, "AP",
                     BigDecimal.ZERO, otherDeductions,
-                    "Welfare/custom deductions â€” " + run.getPeriodLabel());
+                    "Welfare/custom deductions — " + run.getPeriodLabel());
         }
 
         // CREDIT: Net Salary Clearing (net pay to be disbursed)
         journal.addLine(AccountType.NET_SALARY_CLEARING, "NETPAY",
                 BigDecimal.ZERO, totalNet,
-                "Net pay â€” " + run.getPeriodLabel());
+                "Net pay — " + run.getPeriodLabel());
 
         // Post through the accounting engine
         String user = AppConfig.getInstance().getCurrentUser();
@@ -179,23 +179,23 @@ public class PayrollAccountingIntegration {
         journal.setReference("PAYROLL-REV-" + originalRun.getRunNumber());
         journal.setNarration("Payroll reversal for " + originalRun.getPeriodLabel());
 
-        // CREDIT: Salaries Expense (reversal â€” gross + employer NSSF)
+        // CREDIT: Salaries Expense (reversal — gross + employer NSSF)
         journal.addLine(AccountType.SALARIES, "SALARY",
                 BigDecimal.ZERO, totalGross.add(totalEmployerNssf),
-                "Reversal â€” Salaries & Wages â€” " + originalRun.getPeriodLabel());
+                "Reversal — Salaries & Wages — " + originalRun.getPeriodLabel());
 
         // CREDIT: Employer AHL matching share (reversal)
         if (totalAhlEmployer.compareTo(BigDecimal.ZERO) > 0) {
             journal.addLine(AccountType.EMPLOYER_AHL_EXPENSE, "AHLEXP",
                     BigDecimal.ZERO, totalAhlEmployer,
-                    "Reversal â€” Employer AHL â€” " + originalRun.getPeriodLabel());
+                    "Reversal — Employer AHL — " + originalRun.getPeriodLabel());
         }
 
         // DEBIT: PAYE Payable (reversal)
         if (totalPaye.compareTo(BigDecimal.ZERO) > 0) {
             journal.addLine(AccountType.PAYE_PAYABLE, "PAYE",
                     totalPaye, BigDecimal.ZERO,
-                    "Reversal â€” PAYE â€” " + originalRun.getPeriodLabel());
+                    "Reversal — PAYE — " + originalRun.getPeriodLabel());
         }
 
         // DEBIT: NSSF Payable (employee + employer)
@@ -203,14 +203,14 @@ public class PayrollAccountingIntegration {
         if (totalNssfAll.compareTo(BigDecimal.ZERO) > 0) {
             journal.addLine(AccountType.NSSF_PAYABLE, "NSSF",
                     totalNssfAll, BigDecimal.ZERO,
-                    "Reversal â€” NSSF (employee + employer) â€” " + originalRun.getPeriodLabel());
+                    "Reversal — NSSF (employee + employer) — " + originalRun.getPeriodLabel());
         }
 
         // DEBIT: SHIF Payable
         if (totalShif.compareTo(BigDecimal.ZERO) > 0) {
             journal.addLine(AccountType.SHIF_PAYABLE, "SHIF",
                     totalShif, BigDecimal.ZERO,
-                    "Reversal â€” SHIF â€” " + originalRun.getPeriodLabel());
+                    "Reversal — SHIF — " + originalRun.getPeriodLabel());
         }
 
         // DEBIT: AHL Payable (combined)
@@ -218,28 +218,28 @@ public class PayrollAccountingIntegration {
         if (totalAhlAll.compareTo(BigDecimal.ZERO) > 0) {
             journal.addLine(AccountType.AHL_PAYABLE, "AHL",
                     totalAhlAll, BigDecimal.ZERO,
-                    "Reversal â€” AHL (employee + employer) â€” " + originalRun.getPeriodLabel());
+                    "Reversal — AHL (employee + employer) — " + originalRun.getPeriodLabel());
         }
 
         // DEBIT: Pension Payable
         if (totalPension.compareTo(BigDecimal.ZERO) > 0) {
             journal.addLine(AccountType.PENSION_PAYABLE, "PENSION",
                     totalPension, BigDecimal.ZERO,
-                    "Reversal â€” Pension â€” " + originalRun.getPeriodLabel());
+                    "Reversal — Pension — " + originalRun.getPeriodLabel());
         }
 
         // DEBIT: Staff Loan Control
         if (totalLoans.compareTo(BigDecimal.ZERO) > 0) {
             journal.addLine(AccountType.STAFF_LOAN_CONTROL, "SLOAN",
                     totalLoans, BigDecimal.ZERO,
-                    "Reversal â€” Staff Loans â€” " + originalRun.getPeriodLabel());
+                    "Reversal — Staff Loans — " + originalRun.getPeriodLabel());
         }
 
         // DEBIT: Staff Advances Receivable (reversal)
         if (totalAdvances.compareTo(BigDecimal.ZERO) > 0) {
             journal.addLine(AccountType.STAFF_ADVANCES_RECEIVABLE, "SADV",
                     totalAdvances, BigDecimal.ZERO,
-                    "Reversal â€” Staff Advances â€” " + originalRun.getPeriodLabel());
+                    "Reversal — Staff Advances — " + originalRun.getPeriodLabel());
         }
 
         // DEBIT: Accounts Payable (welfare/custom)
@@ -247,13 +247,13 @@ public class PayrollAccountingIntegration {
         if (otherDeductions.compareTo(BigDecimal.ZERO) > 0) {
             journal.addLine(AccountType.ACCOUNTS_PAYABLE, "AP",
                     otherDeductions, BigDecimal.ZERO,
-                    "Reversal â€” Welfare/Custom â€” " + originalRun.getPeriodLabel());
+                    "Reversal — Welfare/Custom — " + originalRun.getPeriodLabel());
         }
 
         // DEBIT: Net Salary Clearing (reversal)
         journal.addLine(AccountType.NET_SALARY_CLEARING, "NETPAY",
                 totalNet, BigDecimal.ZERO,
-                "Reversal â€” Net pay â€” " + originalRun.getPeriodLabel());
+                "Reversal — Net pay — " + originalRun.getPeriodLabel());
 
         String user = AppConfig.getInstance().getCurrentUser();
         accountingEngine.postTransaction(journal, TransactionType.PAYROLL_REVERSAL,

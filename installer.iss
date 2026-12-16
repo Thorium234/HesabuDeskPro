@@ -1,5 +1,5 @@
 ; =============================================================================
-; HesabuDeskPro Finance System â€” Inno Setup installer script
+; HesabuDeskPro Finance System — Inno Setup installer script
 ; =============================================================================
 ; Packages the self-contained jpackage app-image (target\app-image\HesabuDeskPro)
 ; into a native Windows setup wizard:
@@ -21,7 +21,7 @@
 #define AppExe "HesabuDeskPro.exe"
 
 [Setup]
-; Stable identity for Add/Remove Programs and upgrade detection â€” never change.
+; Stable identity for Add/Remove Programs and upgrade detection — never change.
 AppId={{7E3F5A2C-9B41-4D8E-A6C0-1F2D3B4C5A6B}
 AppName={#AppDisplayName}
 AppVersion={#AppVersion}
@@ -56,7 +56,7 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; \
 
 [Files]
 ; The complete jpackage app-image: application JARs, dependency JARs,
-; JavaFX native DLLs and the bundled JRE (runtime\) â€” end users need no Java.
+; JavaFX native DLLs and the bundled JRE (runtime\) — end users need no Java.
 Source: "target\app-image\{#AppName}\*"; \
     DestDir: "{app}"; \
     Flags: ignoreversion recursesubdirs createallsubdirs
@@ -76,5 +76,5 @@ Filename: "{app}\{#AppExe}"; \
     Description: "{cm:LaunchProgram,{#AppDisplayName}}"; \
     Flags: nowait postinstall runasoriginaluser
 
-; NOTE: Uninstall preserves user data â€” the SQLite database lives under
+; NOTE: Uninstall preserves user data — the SQLite database lives under
 ; %APPDATA% and is intentionally left in place when the app is removed.

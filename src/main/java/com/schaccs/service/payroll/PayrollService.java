@@ -53,7 +53,7 @@ public class PayrollService {
     /**
      * Generate a new payroll run for the given month/year.
      * Calculates PAYE, NSSF, SHIF, AHL for all active employees; mid-month hires
-     * are prorated to days worked (payroll.md Â§4).
+     * are prorated to days worked (payroll.md §4).
      */
     public PayrollRun generatePayroll(int month, int year) {
         RoleGuard.requireFinanceAdmin();
@@ -87,7 +87,7 @@ public class PayrollService {
         payrollStore.getPayrollRuns().add(0, run);
 
         auditService.log("PAYROLL_GENERATED", "PayrollRun", run.getId(),
-                "Generated payroll " + run.getRunNumber() + " â€” " + run.getEmployeeCount()
+                "Generated payroll " + run.getRunNumber() + " — " + run.getEmployeeCount()
                         + " employees, net pay: " + run.getTotalNetPay());
         PersistenceService.getInstance().saveAll();
 
@@ -97,7 +97,7 @@ public class PayrollService {
     /**
      * Approve a draft payroll run. Enforces the Kenyan One-Third Rule
      * (Employment Act, Section 19): a full-period employee's net pay must not
-     * fall below one-third of their basic salary (payroll.md Â§3).
+     * fall below one-third of their basic salary (payroll.md §3).
      */
     public void approvePayroll(String runId) {
         RoleGuard.requireFinanceAdmin();
@@ -130,7 +130,7 @@ public class PayrollService {
     /**
      * Post an approved payroll run to the general ledger.
      * Re-checks the PE budget overrun flag before posting, then creates balanced
-     * double-entry journal entries (payroll.md Â§2, Â§5).
+     * double-entry journal entries (payroll.md §2, §5).
      */
     public void postPayroll(String runId) {
         RoleGuard.requireFinanceAdmin();
@@ -156,7 +156,7 @@ public class PayrollService {
         run.setJournalId(journalId);
 
         auditService.log("PAYROLL_POSTED", "PayrollRun", run.getId(),
-                "Posted payroll " + run.getRunNumber() + " â€” Journal: " + journalId);
+                "Posted payroll " + run.getRunNumber() + " — Journal: " + journalId);
         PersistenceService.getInstance().saveAll();
     }
 
@@ -177,10 +177,10 @@ public class PayrollService {
 
         run.setStatus(PayrollRun.PayrollStatus.REVERSED);
         run.setNotes("Reversed by " + AppConfig.getInstance().getCurrentUser()
-                + " â€” Reversal journal: " + reversalJournalId);
+                + " — Reversal journal: " + reversalJournalId);
 
         auditService.log("PAYROLL_REVERSED", "PayrollRun", run.getId(),
-                "Reversed payroll " + run.getRunNumber() + " â€” Journal: " + reversalJournalId);
+                "Reversed payroll " + run.getRunNumber() + " — Journal: " + reversalJournalId);
         PersistenceService.getInstance().saveAll();
     }
 
@@ -206,7 +206,7 @@ public class PayrollService {
 
     /**
      * Add an Unpaid Leave Days adjustment to an employee's draft-run item
-     * (payroll.md Â§4). The engine labels the amount as an "Unpaid Leave Deduction"
+     * (payroll.md §4). The engine labels the amount as an "Unpaid Leave Deduction"
      * on the payslip and reduces gross before statutory deductions.
      */
     public void applyUnpaidLeave(String runId, String employeeId, BigDecimal unpaidLeaveDays) {
@@ -243,7 +243,7 @@ public class PayrollService {
     }
 
     /**
-     * Evaluate the PE-votehead budget-overrun guard (payroll.md Â§2). The PE
+     * Evaluate the PE-votehead budget-overrun guard (payroll.md §2). The PE
      * ledger's unused balance is the credit side of the SALARIES account; if the
      * run's gross pay exceeds it, the run is flagged with the variance and bank
      * remittance is blocked until an Inter-Votehead Authorization is logged.
@@ -266,7 +266,7 @@ public class PayrollService {
 
     /**
      * Log an Inter-Votehead Authorization Journal when the PE votehead cannot
-     * fund the payroll run (payroll.md Â§2). Posts a balanced transfer from a
+     * fund the payroll run (payroll.md §2). Posts a balanced transfer from a
      * surplus source account into the PE (SALARIES) ledger and marks the run
      * authorized so bank remittance can be generated.
      *
@@ -299,13 +299,13 @@ public class PayrollService {
         // Debit the surplus source account (reduces surplus), credit PE ledger.
         if (sourceAccount.isDebitNormal()) {
             journal.addLine(sourceAccount, sourceAccount.getCode(),
-                    BigDecimal.ZERO, amount, "Transfer to PE votehead â€” " + run.getRunNumber());
+                    BigDecimal.ZERO, amount, "Transfer to PE votehead — " + run.getRunNumber());
         } else {
             journal.addLine(sourceAccount, sourceAccount.getCode(),
-                    amount, BigDecimal.ZERO, "Transfer to PE votehead â€” " + run.getRunNumber());
+                    amount, BigDecimal.ZERO, "Transfer to PE votehead — " + run.getRunNumber());
         }
         journal.addLine(AccountType.SALARIES, "SALARY",
-                BigDecimal.ZERO, amount, "Inter-Votehead PE top-up â€” " + run.getRunNumber());
+                BigDecimal.ZERO, amount, "Inter-Votehead PE top-up — " + run.getRunNumber());
 
         String journalId = postAuthorizationJournal(journal);
         run.setBudgetAuthorized(true);
@@ -315,7 +315,7 @@ public class PayrollService {
 
         auditService.log("PAYROLL_BUDGET_AUTHORIZED", "PayrollRun", run.getId(),
                 "Budget overrun authorized for " + run.getRunNumber()
-                        + " â€” amount " + amount + " â€” Journal: " + journalId);
+                        + " — amount " + amount + " — Journal: " + journalId);
         PersistenceService.getInstance().saveAll();
         return journalId;
     }
@@ -328,7 +328,7 @@ public class PayrollService {
 
     /**
      * Produce the bank remittance file (as CSV lines) for a posted run. Blocked
-     * while a budget overrun has not been authorized (payroll.md Â§2).
+     * while a budget overrun has not been authorized (payroll.md §2).
      */
     public String generateBankRemittance(String runId) {
         RoleGuard.requireDataEntry();
@@ -343,10 +343,42 @@ public class PayrollService {
                     + ". Post an Inter-Votehead Authorization Journal before generating the bank remittance.");
         }
 
+        List<PayrollItem> items = payrollStore.findItemsByRunId(runId);
+        // Block the whole remittance when any employee is missing required bank details.
+        List<String> missing = new ArrayList<>();
+        java.util.Map<String, Employee> employees = new java.util.HashMap<>();
+        for (PayrollItem item : items) {
+            Employee emp = employeeStore.findByEmployeeNumber(item.getEmployeeNumber()).orElse(null);
+            if (emp != null) {
+                employees.put(item.getEmployeeNumber(), emp);
+            }
+            List<String> fields = new ArrayList<>();
+            if (emp == null || isBlank(emp.getBankName())) {
+                fields.add("bank name");
+            }
+            if (emp == null || isBlank(emp.getBankBranch())) {
+                fields.add("bank branch");
+            }
+            if (emp == null || isBlank(emp.getBankAccountNumber())) {
+                fields.add("account number");
+            }
+            if (!fields.isEmpty()) {
+                missing.add(item.getEmployeeNumber() + " "
+                        + (item.getEmployeeName() == null || item.getEmployeeName().isBlank()
+                                ? (emp != null ? emp.getFullName() : "") : item.getEmployeeName())
+                        + " (" + String.join(", ", fields) + ")");
+            }
+        }
+        if (!missing.isEmpty()) {
+            throw new IllegalStateException("Bank remittance blocked: " + missing.size()
+                    + " employee(s) missing bank details:\n" + String.join("\n", missing)
+                    + "\nUpdate the employee bank details and try again.");
+        }
+
         StringJoiner csv = new StringJoiner("\n");
         csv.add("Employee Number,Employee Name,Bank Name,Bank Branch,Account Number,Net Pay");
-        for (PayrollItem item : payrollStore.findItemsByRunId(runId)) {
-            Employee emp = employeeStore.findByEmployeeNumber(item.getEmployeeNumber()).orElse(null);
+        for (PayrollItem item : items) {
+            Employee emp = employees.get(item.getEmployeeNumber());
             csv.add(String.join(",",
                     item.getEmployeeNumber(),
                     item.getEmployeeName() == null ? "" : item.getEmployeeName().replace(",", " "),
@@ -356,6 +388,10 @@ public class PayrollService {
                     item.getNetPay().toPlainString()));
         }
         return csv.toString();
+    }
+
+    private static boolean isBlank(String value) {
+        return value == null || value.isBlank();
     }
 
     public Optional<PayrollRun> findRunById(String id) {
@@ -382,7 +418,7 @@ public class PayrollService {
     /**
      * Build one payroll item per active employee with a salary structure and
      * store them against the run. Employees without a salary structure are skipped.
-     * Mid-month hires have their gross prorated to days worked (payroll.md Â§4).
+     * Mid-month hires have their gross prorated to days worked (payroll.md §4).
      */
     private void calculateAndApply(PayrollRun run, List<Employee> employees) {
         List<PayrollItem> items = new ArrayList<>();

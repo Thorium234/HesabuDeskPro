@@ -1,4 +1,4 @@
-To step up from V1's direct receipting to a production-grade Version 2 Cashbook Reconciliation Framework, HesabuDeskPro must bridge the gap between two completely separate realities: the schoolâ€™s internal Double-Entry General Ledger and the external National Bank Statements.
+To step up from V1's direct receipting to a production-grade Version 2 Cashbook Reconciliation Framework, HesabuDeskPro must bridge the gap between two completely separate realities: the school’s internal Double-Entry General Ledger and the external National Bank Statements.
 For a school finance management system, the Cashbook is a core part of the audit trail. The following is the operational design and execution framework for the planned V2 module.
 ------------------------------
 ## 1. The V2 Cashbook Architecture

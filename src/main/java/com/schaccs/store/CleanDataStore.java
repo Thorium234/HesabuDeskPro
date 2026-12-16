@@ -13,7 +13,7 @@ import java.util.Map;
  * In-memory store for import rows held back for cleaning (the Clean Data list).
  * Rows stay here until they are fixed (auto-importing into complete data) or
  * discarded, and are persisted so a later session can continue where a user
- * left off â€” the same recycle-bin pattern.
+ * left off — the same recycle-bin pattern.
  */
 public final class CleanDataStore {
 

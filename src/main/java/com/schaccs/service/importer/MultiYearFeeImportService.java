@@ -143,7 +143,7 @@ public class MultiYearFeeImportService {
             try {
                 year = Integer.parseInt(yearRaw.replaceAll("[^0-9]", "").trim());
             } catch (Exception e) {
-                warnings.add("Row " + rowNum + ": invalid year '" + yearRaw + "' â€” skipped.");
+                warnings.add("Row " + rowNum + ": invalid year '" + yearRaw + "' — skipped.");
                 rowNum++;
                 continue;
             }
@@ -151,13 +151,13 @@ public class MultiYearFeeImportService {
             String normalizedCategory = normalizeCategory(categoryRaw);
             if (normalizedCategory == null) {
                 warnings.add("Row " + rowNum + ": unrecognized category '" + categoryRaw
-                        + "' (use Boarding or Day) â€” skipped.");
+                        + "' (use Boarding or Day) — skipped.");
                 rowNum++;
                 continue;
             }
 
             if (voteheadCode.isBlank() && voteheadName.isBlank()) {
-                warnings.add("Row " + rowNum + ": missing votehead code/name â€” skipped.");
+                warnings.add("Row " + rowNum + ": missing votehead code/name — skipped.");
                 rowNum++;
                 continue;
             }
@@ -210,7 +210,7 @@ public class MultiYearFeeImportService {
                         structure.getBoardingStatus(), t1, t2, t3));
             } else {
                 warnings.add("Row " + rowNum + ": duplicate votehead '" + voteheadCode
-                        + "' for year " + year + " / " + normalizedCategory + " â€” skipped.");
+                        + "' for year " + year + " / " + normalizedCategory + " — skipped.");
             }
             rowNum++;
         }

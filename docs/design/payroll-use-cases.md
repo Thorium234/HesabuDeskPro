@@ -50,7 +50,7 @@ Payroll funding in public schools is highly volatile and bound to specific accou
 ------------------------------
 ## 4. Mid-Month Hiring, Departures, and Absences## Q: If a new BOM science teacher is employed on the 18th of the month, does the system pay them a full month's salary?
 
-* HesabuDeskPro Answer: The system includes a Proration Selector inside the monthly payroll sheet. If the employeeâ€™s activation date falls mid-month, the system calculates their pay based on days worked:
+* HesabuDeskPro Answer: The system includes a Proration Selector inside the monthly payroll sheet. If the employee’s activation date falls mid-month, the system calculates their pay based on days worked:
 $$\text{Prorated Pay} = \left(\frac{\text{Basic Salary}}{\text{Total Days in Month}}\right) \times \text{Days Active}$$ 
 * Statutory deductions like SHIF and AHL are then calculated directly against this newly prorated gross amount rather than the full contract amount.
 

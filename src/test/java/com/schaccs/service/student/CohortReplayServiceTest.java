@@ -161,7 +161,7 @@ class CohortReplayServiceTest {
     }
 
     @Test
-    @DisplayName("Replay is idempotent â€” second run is skipped and does not double arrears")
+    @DisplayName("Replay is idempotent — second run is skipped and does not double arrears")
     void replayIsIdempotent() {
         addFeeStructure(2024, CurrencyConfig.money("1000"), CurrencyConfig.money("1000"),
                 CurrencyConfig.money("1000"));

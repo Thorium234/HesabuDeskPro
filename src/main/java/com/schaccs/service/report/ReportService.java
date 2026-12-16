@@ -282,7 +282,7 @@ public class ReportService {
 
     /**
      * Year-isolated trial balance: scopes the report to a single academic year's
-     * calendar span (1 Janâ€“31 Dec), so uncleared arrears and revenue from other
+     * calendar span (1 Jan–31 Dec), so uncleared arrears and revenue from other
      * years never bleed into this year's report.
      */
     public List<TrialBalanceRow> trialBalanceForYear(int academicYear) {
@@ -380,14 +380,14 @@ public class ReportService {
     /**
      * V2 multi-column cashbook over the bank accounts. Merges cash movements from
      * receipts (income) and payment vouchers (expenses) directly from the ledger
-     * stores â€” no independent tracking file.
+     * stores — no independent tracking file.
      *
      * <p>The scope is constrained by two optional filters:
      * <ul>
-     *   <li><b>bankAccount</b> â€” restrict to one ring-fenced bank account
+     *   <li><b>bankAccount</b> — restrict to one ring-fenced bank account
      *       (e.g. {@link AccountType#BANK_TUITION}, {@link AccountType#BANK_BOARDING},
      *       {@link AccountType#BANK_INFRASTRUCTURE}); {@code null} includes all bank accounts.</li>
-     *   <li><b>fundingSource</b> â€” separate by funding source
+     *   <li><b>fundingSource</b> — separate by funding source
      *       (e.g. {@code "GOVT"} Ministry funding vs {@code "PARENT"} parent fees,
      *       via {@link AccountType#getRestrictedGroup()}); {@code null} includes all.</li>
      * </ul>

@@ -17,7 +17,7 @@ import java.util.Optional;
  * <p>Computes PAYE, NSSF, SHIF, AHL (Affordable Housing Levy) and net pay.
  * All statutory parameters are read at run time from the active
  * {@link StatutoryConfig} so rate changes mid-year are applied without a code
- * change (payroll.md Â§1). Falls back to Finance Act defaults if no config is
+ * change (payroll.md §1). Falls back to Finance Act defaults if no config is
  * stored yet.
  *
  * <p>Spec-driven behaviour (payroll.md):
@@ -236,14 +236,14 @@ public final class PayrollCalculationEngine {
     }
 
     /**
-     * NSSF employer contribution â€” same tier split as the employee share.
+     * NSSF employer contribution — same tier split as the employee share.
      */
     public static BigDecimal calculateEmployerNssf(BigDecimal pensionableEarnings) {
         return calculateNssf(pensionableEarnings);
     }
 
     /**
-     * SHIF â€” the absolute configured rate (default 2.75%) of gross with no
+     * SHIF — the absolute configured rate (default 2.75%) of gross with no
      * minimum or maximum floor.
      */
     public static BigDecimal calculateShif(BigDecimal grossSalary) {
@@ -259,7 +259,7 @@ public final class PayrollCalculationEngine {
     }
 
     /**
-     * Affordable Housing Levy â€” configured % of gross (default 1.5%). No
+     * Affordable Housing Levy — configured % of gross (default 1.5%). No
      * minimum-income floor.
      */
     public static BigDecimal calculateAhl(BigDecimal grossSalary, BigDecimal rate) {

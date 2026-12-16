@@ -64,7 +64,7 @@ class ReportServiceTest {
         JournalEntry journal = new JournalEntry();
         journal.setDate(date);
         journal.setReference(ref);
-        journal.setNarration("Test posting â€” " + ref);
+        journal.setNarration("Test posting — " + ref);
         journal.addLine(debitAccount, "X", amount, CurrencyConfig.zero(), "Debit leg");
         journal.addLine(creditAccount, "X", CurrencyConfig.zero(), amount, "Credit leg");
         engine.postTransaction(journal, TransactionType.FEE_RECEIPT, null, null, null);
@@ -110,7 +110,7 @@ class ReportServiceTest {
         seedTwoFundingSources();
         List<CashbookRow> rows = report.cashbook(
                 LocalDate.of(2026, 3, 1), LocalDate.of(2026, 3, 31));
-        // All bank legs: P-01 (credit feat no) â€” but only bank accounts appear
+        // All bank legs: P-01 (credit feat no) — but only bank accounts appear
         assertFalse(rows.isEmpty());
         // Opening 0 â†’ +10000 boarding â†’ +25000 tuition â†’ -2000 supplies = 33000
         assertEquals(0, amount("33000").compareTo(rows.get(rows.size() - 1).getBalance()),

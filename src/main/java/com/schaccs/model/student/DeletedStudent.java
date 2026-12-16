@@ -187,6 +187,6 @@ public class DeletedStudent {
 
     @Override
     public String toString() {
-        return admissionNumber + " â€” " + name;
+        return admissionNumber + " — " + name;
     }
 }

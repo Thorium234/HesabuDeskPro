@@ -170,7 +170,7 @@ public class ReceiptService {
                 }
                 accountingEngine.postFeeReceiptLine(
                         ref,
-                        "Fee receipt " + receipt.getReceiptNumber() + " â€” Advance / Credit ("
+                        "Fee receipt " + receipt.getReceiptNumber() + " — Advance / Credit ("
                                 + student.getAdmissionNumber() + ")",
                         AccountType.DEFERRED_REVENUE,
                         StudentFeeLedger.ADVANCE_CODE,
@@ -204,7 +204,7 @@ public class ReceiptService {
 
             accountingEngine.postFeeReceiptLine(
                     ref,
-                    "Fee receipt " + receipt.getReceiptNumber() + " â€” " + alloc.getVoteheadName()
+                    "Fee receipt " + receipt.getReceiptNumber() + " — " + alloc.getVoteheadName()
                             + " (" + student.getAdmissionNumber() + ")",
                     accountType,
                     alloc.getVoteheadCode(),
@@ -253,7 +253,7 @@ public class ReceiptService {
 
     /**
      * Post a receipt with a manually overridden votehead allocation. The manual
-     * breakdown must exactly sum to the payment amount (validated here) â€” this is
+     * breakdown must exactly sum to the payment amount (validated here) — this is
      * the "Manual Override Account Flag" from the spec. No auto-allocation runs.
      * Only regular votehead codes are allowed; Advance/Arrears are handled too
      * when the explicit list includes them.
@@ -343,7 +343,7 @@ public class ReceiptService {
                         ledger.addAdvance(alloc.getAllocated());
                     }
                     accountingEngine.postFeeReceiptLine(ref,
-                            "Fee receipt " + receipt.getReceiptNumber() + " â€” Advance / Credit ("
+                            "Fee receipt " + receipt.getReceiptNumber() + " — Advance / Credit ("
                                     + student.getAdmissionNumber() + ")",
                             AccountType.DEFERRED_REVENUE, StudentFeeLedger.ADVANCE_CODE,
                             alloc.getAllocated(), student.getId(), receipt.getId(), null, receipt.getDate(),
@@ -367,7 +367,7 @@ public class ReceiptService {
                     throw new IllegalStateException(ringError);
                 }
                 accountingEngine.postFeeReceiptLine(ref,
-                        "Fee receipt " + receipt.getReceiptNumber() + " â€” " + alloc.getVoteheadName()
+                        "Fee receipt " + receipt.getReceiptNumber() + " — " + alloc.getVoteheadName()
                                 + " (" + student.getAdmissionNumber() + ") [manual]",
                         accountType, alloc.getVoteheadCode(), alloc.getAllocated(),
                         student.getId(), receipt.getId(), null, receipt.getDate(),
@@ -599,7 +599,7 @@ public class ReceiptService {
                     accountingEngine.postFeeReceiptLine(
                             ref,
                             "Reversal of receipt " + receipt.getReceiptNumberDisplay()
-                                    + " â€” Advance / Credit" + (reason != null ? " (" + reason + ")" : ""),
+                                    + " — Advance / Credit" + (reason != null ? " (" + reason + ")" : ""),
                             AccountType.DEFERRED_REVENUE,
                             StudentFeeLedger.ADVANCE_CODE,
                             line.getAmount().negate(),
@@ -620,7 +620,7 @@ public class ReceiptService {
                 accountingEngine.postFeeReceiptLine(
                         ref,
                         "Reversal of receipt " + receipt.getReceiptNumberDisplay()
-                                + " â€” " + line.getVoteheadName() + (reason != null ? " (" + reason + ")" : ""),
+                                + " — " + line.getVoteheadName() + (reason != null ? " (" + reason + ")" : ""),
                         accountType,
                         line.getVoteheadCode(),
                         line.getAmount().negate(),
@@ -656,7 +656,7 @@ public class ReceiptService {
     /**
      * Reverse &amp; Reissue (Credit Note workflow). Reverses a misapplied receipt and
      * re-posts the funds to the correct student under a brand-new receipt number.
-     * The original receipt is never deleted â€” it is closed out by a Credit Note (CN)
+     * The original receipt is never deleted — it is closed out by a Credit Note (CN)
      * reference assigned in the audit sequence, leaving the sequential receipt
      * numbering intact. The new receipt carries the CN cross-reference so the trail
      * is fully linked.

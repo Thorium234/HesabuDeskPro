@@ -2,6 +2,10 @@ package com.schaccs.ui.payroll;
 
 import com.schaccs.config.CurrencyConfig;
 import com.schaccs.model.payroll.Employee;
+import com.schaccs.model.payroll.PayrollItem;
+import com.schaccs.model.payroll.PayrollRun;
+import com.schaccs.service.export.PdfExportService;
+import com.schaccs.service.payroll.PayrollHistoryService;
 import com.schaccs.model.payroll.SalaryStructure;
 import com.schaccs.service.Services;
 import com.schaccs.service.payroll.EmployeeService;
@@ -51,6 +55,20 @@ public class EmployeeView extends VBox implements MainLayout.Refreshable {
     private final Label detailNssf = new Label();
     private final Label detailShif = new Label();
     private final Label detailPhone = new Label();
+
+    private final PayrollHistoryService historyService = new PayrollHistoryService();
+    private final TableView<PayrollHistoryService.PayslipRecord> payslipTable = new TableView<>();
+    private final Label payslipSummary = new Label();
+    private final ComboBox<Integer> ytdYearBox = new ComboBox<>();
+    private final Label ytdGross = new Label("KES 0");
+    private final Label ytdPaye = new Label("KES 0");
+    private final Label ytdNssf = new Label("KES 0");
+    private final Label ytdShif = new Label("KES 0");
+    private final Label ytdAhl = new Label("KES 0");
+    private final Label ytdOther = new Label("KES 0");
+    private final Label ytdNet = new Label("KES 0");
+    private final Label ytdEmpty = new Label("No payslips issued yet");
+    private final Button exportPayslipBtn = new Button("Export / Re-print Payslip PDF");
 
     private final TextField empNoField = new TextField();
     private final TextField firstNameField = new TextField();
@@ -337,13 +355,167 @@ public class EmployeeView extends VBox implements MainLayout.Refreshable {
         card.getStyleClass().add("card");
         card.setMaxWidth(760);
 
-        ScrollPane detailsScroll = new ScrollPane(card);
+        // ---- Payslip History + YTD Totals ----
+        VBox historySection = buildPayslipHistorySection();
+
+        VBox content = new VBox(14, card, historySection);
+        ScrollPane detailsScroll = new ScrollPane(content);
         detailsScroll.setFitToWidth(true);
         detailsScroll.setFitToHeight(true);
         detailsScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         detailsScroll.getStyleClass().add("content-scroll");
 
         detailsTab.setContent(detailsScroll);
+    }
+
+    private VBox buildPayslipHistorySection() {
+        Label historyTitle = new Label("Payslip History");
+        historyTitle.getStyleClass().add("card-title");
+        payslipSummary.getStyleClass().add("muted");
+
+        TableColumn<PayrollHistoryService.PayslipRecord, String> periodCol = new TableColumn<>("Period");
+        periodCol.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().periodLabel()));
+        periodCol.setPrefWidth(100);
+        TableColumn<PayrollHistoryService.PayslipRecord, String> runCol = new TableColumn<>("Run No.");
+        runCol.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().runNumber()));
+        runCol.setPrefWidth(120);
+        TableColumn<PayrollHistoryService.PayslipRecord, String> grossCol = new TableColumn<>("Gross");
+        grossCol.setCellValueFactory(d -> new SimpleStringProperty(
+                CurrencyConfig.format(d.getValue().item().getGrossPay())));
+        grossCol.setPrefWidth(110);
+        TableColumn<PayrollHistoryService.PayslipRecord, String> dedCol = new TableColumn<>("Deductions");
+        dedCol.setCellValueFactory(d -> new SimpleStringProperty(
+                CurrencyConfig.format(d.getValue().item().getTotalDeductions())));
+        dedCol.setPrefWidth(110);
+        TableColumn<PayrollHistoryService.PayslipRecord, String> netCol = new TableColumn<>("Net Pay");
+        netCol.setCellValueFactory(d -> new SimpleStringProperty(
+                CurrencyConfig.format(d.getValue().item().getNetPay())));
+        netCol.setPrefWidth(110);
+        TableColumn<PayrollHistoryService.PayslipRecord, String> statusCol = new TableColumn<>("Status");
+        statusCol.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().statusLabel()));
+        statusCol.setPrefWidth(110);
+
+        payslipTable.getColumns().addAll(periodCol, runCol, grossCol, dedCol, netCol, statusCol);
+        payslipTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        payslipTable.setPrefHeight(190);
+        payslipTable.setPlaceholder(new Label("No payslips issued yet"));
+        payslipTable.getSelectionModel().selectedItemProperty().addListener((obs, o, n) -> updateExportState());
+
+        exportPayslipBtn.getStyleClass().add("secondary-button");
+        exportPayslipBtn.setDisable(true);
+        exportPayslipBtn.setOnAction(e -> exportSelectedPayslip());
+
+        HBox historyBar = new HBox(10, exportPayslipBtn);
+        historyBar.setAlignment(Pos.CENTER_LEFT);
+
+        VBox historyCard = new VBox(10, historyTitle, payslipSummary, payslipTable, historyBar);
+        historyCard.getStyleClass().add("card");
+        historyCard.setMaxWidth(Double.MAX_VALUE);
+
+        // ---- YTD Totals ----
+        Label ytdTitle = new Label("YTD Totals");
+        ytdTitle.getStyleClass().add("card-title");
+        ytdYearBox.setPrefWidth(100);
+        int currentYear = LocalDate.now().getYear();
+        ytdYearBox.getItems().addAll(currentYear, currentYear - 1, currentYear - 2, currentYear - 3);
+        ytdYearBox.setValue(currentYear);
+        ytdYearBox.setOnAction(e -> refreshYtd());
+        HBox ytdHeader = new HBox(10, ytdTitle, new Label("Year:"), ytdYearBox);
+        ytdHeader.setAlignment(Pos.CENTER_LEFT);
+
+        GridPane ytdGrid = new GridPane();
+        ytdGrid.setHgap(24);
+        ytdGrid.setVgap(8);
+        ytdGrid.add(ytdValue("Total Gross", ytdGross), 0, 0);
+        ytdGrid.add(ytdValue("PAYE", ytdPaye), 1, 0);
+        ytdGrid.add(ytdValue("NSSF", ytdNssf), 2, 0);
+        ytdGrid.add(ytdValue("SHIF", ytdShif), 0, 1);
+        ytdGrid.add(ytdValue("AHL", ytdAhl), 1, 1);
+        ytdGrid.add(ytdValue("Other Deductions", ytdOther), 2, 1);
+        ytdGrid.add(ytdValue("Total Net Paid", ytdNet), 0, 2);
+        ytdEmpty.getStyleClass().add("muted");
+
+        VBox ytdCard = new VBox(10, ytdHeader, ytdEmpty, ytdGrid);
+        ytdCard.getStyleClass().add("card");
+        ytdCard.setMaxWidth(Double.MAX_VALUE);
+
+        return new VBox(14, historyCard, ytdCard);
+    }
+
+    private VBox ytdValue(String label, Label value) {
+        Label l = new Label(label);
+        l.getStyleClass().add("pay-label");
+        value.getStyleClass().add("pay-value");
+        return new VBox(2, l, value);
+    }
+
+    private void updateExportState() {
+        PayrollHistoryService.PayslipRecord selected = payslipTable.getSelectionModel().getSelectedItem();
+        exportPayslipBtn.setDisable(selected == null);
+    }
+
+    private void refreshPayslipHistory() {
+        if (viewing == null) {
+            payslipTable.getItems().clear();
+            payslipSummary.setText("");
+            return;
+        }
+        java.util.List<PayrollHistoryService.PayslipRecord> history =
+                historyService.payslipHistory(viewing.getId());
+        payslipTable.getItems().setAll(history);
+        payslipSummary.setText(history.isEmpty() ? "No payslips issued yet"
+                : history.size() + " payslip(s) on record. Select a row and export/re-print its PDF.");
+        updateExportState();
+        refreshYtd();
+    }
+
+    private void refreshYtd() {
+        if (viewing == null) {
+            return;
+        }
+        int year = ytdYearBox.getValue() == null ? LocalDate.now().getYear() : ytdYearBox.getValue();
+        PayrollHistoryService.YtdTotals ytd = historyService.ytdTotals(viewing.getId(), year);
+        boolean empty = ytd.isEmpty();
+        ytdEmpty.setVisible(empty);
+        ytdEmpty.setManaged(empty);
+        ytdGross.setText(CurrencyConfig.format(ytd.gross()));
+        ytdPaye.setText(CurrencyConfig.format(ytd.paye()));
+        ytdNssf.setText(CurrencyConfig.format(ytd.nssf()));
+        ytdShif.setText(CurrencyConfig.format(ytd.shif()));
+        ytdAhl.setText(CurrencyConfig.format(ytd.ahl()));
+        ytdOther.setText(CurrencyConfig.format(ytd.otherDeductions()));
+        ytdNet.setText(CurrencyConfig.format(ytd.netPaid()));
+    }
+
+    private void exportSelectedPayslip() {
+        PayrollHistoryService.PayslipRecord selected = payslipTable.getSelectionModel().getSelectedItem();
+        if (selected == null || viewing == null) {
+            AlertUtil.warn("No selection", "Select a payslip row first.");
+            return;
+        }
+        if (!selected.canExportPayslip()) {
+            AlertUtil.warn("Payslip not available",
+                    "Payslips can be exported or re-printed only for approved or posted payroll runs. "
+                            + "This run is " + selected.statusLabel() + ".");
+            return;
+        }
+        FileChooser chooser = new FileChooser();
+        FileDialogMemory.applyTo(chooser);
+        chooser.setTitle("Export Payslip PDF");
+        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("PDF files", "*.pdf"));
+        chooser.setInitialFileName(FileNamingUtil.suggest(
+                "payslip-" + viewing.getEmployeeNumber() + "-" + selected.runNumber() + ".pdf"));
+        File file = chooser.showSaveDialog(getScene() != null ? getScene().getWindow() : null);
+        if (file == null) {
+            return;
+        }
+        FileDialogMemory.remember(file);
+        try {
+            new PdfExportService().exportPayslip(file.toPath(), selected.run(), selected.item(), viewing);
+            AlertUtil.info("Exported", "Payslip saved to:\n" + file.getAbsolutePath());
+        } catch (Exception ex) {
+            AlertUtil.error("Export failed", ex.getMessage());
+        }
     }
 
     private VBox value(String label, Label field) {
@@ -371,6 +543,7 @@ public class EmployeeView extends VBox implements MainLayout.Refreshable {
         detailShif.setText(orDash(emp.getShifNumber()));
         detailPhone.setText(orDash(emp.getPhone()));
         detailsTab.setText("Employee Details - " + emp.getFullName());
+        refreshPayslipHistory();
         switchToDetails();
     }
 

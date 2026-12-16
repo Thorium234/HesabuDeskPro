@@ -30,7 +30,7 @@ import java.util.List;
  * forward arrears. Each term is recorded as an immutable
  * {@link StudentTermBalance} snapshot, and the accumulated net position lands
  * on the student's live ledger as opening arrears (or advance credit when
- * overpaid) â€” mirroring the convention used by the fees-balance import.
+ * overpaid) — mirroring the convention used by the fees-balance import.
  * <p>
  * Terms from the arrival year onwards are intentionally left to live billing
  * ({@code FeeCalculationService.chargeTermFees} + the end-of-term rollover),
@@ -86,7 +86,7 @@ public class CohortReplayService {
         Integer admit = resolveAdmissionYear(student);
         Integer duration = resolveDurationYears(student);
         if (admit == null || duration == null || duration <= 0) {
-            return ReplayResult.skipped("Admission year or course duration unknown â€” nothing to replay.");
+            return ReplayResult.skipped("Admission year or course duration unknown — nothing to replay.");
         }
         int arrivalYear = resolveArrivalYear(student);
         int lastTimelineYear = admit + duration - 1;
@@ -116,7 +116,7 @@ public class CohortReplayService {
         for (int year = admit; year <= endYear; year++) {
             FeeStructure structure = feeStore.findStructure(year, student.getBoardingStatus()).orElse(null);
             if (structure == null) {
-                warnings.add("No fee structure for " + year + " â€” balance carried forward unchanged.");
+                warnings.add("No fee structure for " + year + " — balance carried forward unchanged.");
             }
             for (AcademicTerm term : List.of(AcademicTerm.TERM_1, AcademicTerm.TERM_2, AcademicTerm.TERM_3)) {
                 BigDecimal arrearsBf = runningBalance;

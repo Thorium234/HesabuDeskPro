@@ -14,7 +14,7 @@ public class MigrationV14PayrollModule implements SchemaMigration {
 
     @Override
     public String description() {
-        return "Payroll Management Module â€” employees, salary structures, payroll runs, payroll items";
+        return "Payroll Management Module — employees, salary structures, payroll runs, payroll items";
     }
 
     @Override

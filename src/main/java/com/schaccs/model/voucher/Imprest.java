@@ -123,7 +123,7 @@ public class Imprest {
 
     @Override
     public String toString() {
-        return staffName + " â€” " + CurrencyConfig.format(amount) + " (" + status + ")";
+        return staffName + " — " + CurrencyConfig.format(amount) + " (" + status + ")";
     }
     
     @Override

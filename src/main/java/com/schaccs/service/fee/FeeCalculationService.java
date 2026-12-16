@@ -134,7 +134,7 @@ public class FeeCalculationService {
     /**
      * Standard term/annual charges are only generated for students still on
      * course. A student whose expected completion date passed (COMPLETED or
-     * GRADUATED) is frozen â€” no new fee generation, the account simply settles.
+     * GRADUATED) is frozen — no new fee generation, the account simply settles.
      */
     private boolean isBillable(Student student) {
         return student != null
@@ -215,7 +215,7 @@ public class FeeCalculationService {
                 .orElse(AccountType.SCHOOL_FUND);
         accountingEngine.postFeeBillingLine(
                 ref,
-                "Fee billing â€” " + voteheadName + " (" + student.getAdmissionNumber() + ")",
+                "Fee billing — " + voteheadName + " (" + student.getAdmissionNumber() + ")",
                 incomeAccount,
                 voteheadCode,
                 amount,

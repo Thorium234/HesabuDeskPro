@@ -133,7 +133,7 @@ public class Invoice {
 
     @Override
     public String toString() {
-        return invoiceNumber + " â€” " + creditorName + " (" + CurrencyConfig.format(amount) + ")";
+        return invoiceNumber + " — " + creditorName + " (" + CurrencyConfig.format(amount) + ")";
     }
     
     @Override

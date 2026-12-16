@@ -89,7 +89,7 @@ public class StudentTransitionService {
 
     /**
      * Applies the transition with an optional proration ratio (0 &lt; ratio &lt;= 1)
-     * that scales the per-votehead delta for the transition term â€” e.g. a mid-term
+     * that scales the per-votehead delta for the transition term — e.g. a mid-term
      * boarding transfer can pro-rate the boarding charge for the weeks remaining.
      * A ratio of 1.0 charges the full difference. Also converts any prepaid amount
      * held on a votehead that is being dropped (e.g. a day-scholar's prepaid lunch

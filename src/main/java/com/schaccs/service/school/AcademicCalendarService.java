@@ -265,8 +265,8 @@ public class AcademicCalendarService {
 
     /**
      * Ensure the calendar has the three standard terms for the given year,
-     * generating them when none exist yet: Term 1 (Jan 1 â€“ Apr 30), Term 2
-     * (May 1 â€“ Aug 31), Term 3 (Sep 1 â€“ Dec 31). Statuses are derived from
+     * generating them when none exist yet: Term 1 (Jan 1 – Apr 30), Term 2
+     * (May 1 – Aug 31), Term 3 (Sep 1 – Dec 31). Statuses are derived from
      * today's date (ENDED for past terms, ACTIVE for the in-session term,
      * PLANNED for future ones), so scaffolding a historical year yields all-
      * ENDED terms while scaffolding the current year preserves live statuses.
@@ -397,7 +397,7 @@ public class AcademicCalendarService {
      * Moves every student whose current term has ended into the next term:
      * unpaid balance is added to arrears, the term ledger cycle is closed, the
      * current term advances, and after Term 3 the class is promoted into the
-     * next academic year. Safe to run repeatedly â€” it only advances students who
+     * next academic year. Safe to run repeatedly — it only advances students who
      * are still sitting on an ended term.
      */
     public RolloverResult rolloverIfDue(LocalDate today) {
@@ -536,8 +536,8 @@ public class AcademicCalendarService {
 
     /**
      * Seeds standard term periods for the current year when the calendar is
-     * empty: Term 1 (Jan 1 â€“ Apr 30), Term 2 (May 1 â€“ Aug 31), Term 3
-     * (Sep 1 â€“ Dec 31). Never overwrites existing (customized) periods.
+     * empty: Term 1 (Jan 1 – Apr 30), Term 2 (May 1 – Aug 31), Term 3
+     * (Sep 1 – Dec 31). Never overwrites existing (customized) periods.
      * Returns true when the sample data was inserted.
      */
     public boolean seedIfEmpty() {

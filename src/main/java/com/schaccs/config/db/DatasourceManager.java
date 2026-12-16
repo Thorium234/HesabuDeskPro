@@ -107,7 +107,7 @@ public final class DatasourceManager {
             String url = config.getJdbcUrl();
             if (!url.contains("sslmode=require") && !url.contains("useSSL=true") && !url.contains("requireSSL=true")) {
                 java.util.logging.Logger.getLogger(getClass().getName())
-                        .warning("Remote JDBC URL does not enforce SSL â€” connection may be insecure");
+                        .warning("Remote JDBC URL does not enforce SSL — connection may be insecure");
             }
             return url;
         }

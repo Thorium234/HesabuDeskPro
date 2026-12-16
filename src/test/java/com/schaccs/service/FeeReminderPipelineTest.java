@@ -296,7 +296,7 @@ class FeeReminderPipelineTest {
     }
 
     // ============================
-    // Test 8: chargeTermFees is idempotent â€” calling twice does not double-charge
+    // Test 8: chargeTermFees is idempotent — calling twice does not double-charge
     // ============================
     @Test
     void chargeTermFees_idempotent_noDoubleCharging() {

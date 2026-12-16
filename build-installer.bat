@@ -262,7 +262,7 @@ echo.
 
 :: ============================================================================
 :: STEP 6/8: Package portable ZIP
-::   No installer, no admin rights, no JVM needed â€” unzip anywhere.
+::   No installer, no admin rights, no JVM needed — unzip anywhere.
 :: ============================================================================
 echo ============================================================================
 echo   STEP 6/8: Build portable ZIP

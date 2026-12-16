@@ -315,7 +315,8 @@ public class PayrollView extends VBox implements MainLayout.Refreshable {
             Files.writeString(file.toPath(), csv, StandardCharsets.UTF_8);
             showAlert(Alert.AlertType.INFORMATION, "Exported", "Bank remittance saved to:\n" + file.getAbsolutePath());
         } catch (Exception ex) {
-            showAlert(Alert.AlertType.ERROR, "Remittance Blocked", ex.getMessage());
+            String msg = ex.getMessage() == null ? "Bank remittance could not be generated." : ex.getMessage();
+            showAlert(Alert.AlertType.ERROR, "Remittance Blocked", msg);
         }
     }
 

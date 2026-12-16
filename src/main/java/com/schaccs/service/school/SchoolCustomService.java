@@ -67,7 +67,7 @@ public class SchoolCustomService {
 
     /**
      * Returns the form class with this name, creating it when it does not
-     * exist yet. Never fails on duplicates â€” used by flows that reference a
+     * exist yet. Never fails on duplicates — used by flows that reference a
      * class by label (e.g. student import) and want the registry to stay in
      * step with whatever was imported.
      */

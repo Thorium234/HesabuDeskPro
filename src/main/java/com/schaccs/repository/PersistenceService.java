@@ -361,7 +361,7 @@ public final class PersistenceService {
      * (INSERT INTO receipts + receipt_lines), the accounting transactions, the
      * student fee-ledger projection (charges / paid / arrears / advance), the
      * settings (so the receipt-number counter can never regress) and the audit
-     * trail â€” all in one transaction.
+     * trail — all in one transaction.
      * <p>Unlike {@link #saveAll()} this never rewrites the whole students table,
      * so a unique-field conflict in the registry can never block or roll back a
      * receipt. Student fee balances are recomputed dynamically as
@@ -963,7 +963,7 @@ public final class PersistenceService {
     /**
      * Persist the per-student fee ledger projection (arrears, advance, charged
      * and paid amounts per votehead). The balance itself is never stored as a
-     * scalar â€” it is always recomputed on the fly as
+     * scalar — it is always recomputed on the fly as
      * (Fee Structure + Arrears) âˆ’ Payments.
      */
     private void saveStudentLedgers(Connection conn) throws SQLException {
@@ -1013,7 +1013,7 @@ public final class PersistenceService {
      * FK safety net for {@link #saveReceiptsOnly()}: when a receipt references a
      * student that is not yet in the students table (e.g. the very first payment
      * for a brand-new student), insert only that missing student row. New-row
-     * inserts only â€” existing registry rows and their unique columns are never
+     * inserts only — existing registry rows and their unique columns are never
      * touched, and with FK enforcement enabled the receipt insert stays valid.
      */
     private void ensureReceiptStudents(Connection conn) throws SQLException {

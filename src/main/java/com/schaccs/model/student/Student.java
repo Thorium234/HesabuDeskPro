@@ -417,6 +417,6 @@ public class Student {
 
     @Override
     public String toString() {
-        return getAdmissionNumber() + " â€” " + getName();
+        return getAdmissionNumber() + " — " + getName();
     }
 }

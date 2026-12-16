@@ -128,18 +128,18 @@ public class FeeStructureImportService {
 
             AcademicTerm term = parseTerm(termRaw);
             if (term == null) {
-                warnings.add("Row " + rowNumber + ": term '" + termRaw + "' not recognised (use Term 1/2/3) â€” skipped.");
+                warnings.add("Row " + rowNumber + ": term '" + termRaw + "' not recognised (use Term 1/2/3) — skipped.");
                 rowNumber++;
                 continue;
             }
             if (code.isBlank()) {
-                warnings.add("Row " + rowNumber + ": missing code â€” skipped.");
+                warnings.add("Row " + rowNumber + ": missing code — skipped.");
                 rowNumber++;
                 continue;
             }
             BigDecimal amount = parseAmount(amountRaw);
             if (amount == null) {
-                warnings.add("Row " + rowNumber + ": amount '" + amountRaw + "' is not a number â€” skipped.");
+                warnings.add("Row " + rowNumber + ": amount '" + amountRaw + "' is not a number — skipped.");
                 rowNumber++;
                 continue;
             }
@@ -157,7 +157,7 @@ public class FeeStructureImportService {
                 }
                 if (item.amountForTerm(term).compareTo(CurrencyConfig.zero()) > 0) {
                     warnings.add("Row " + rowNumber + ": duplicate votehead '" + code.trim() + "' for "
-                            + term.getDisplayName() + " â€” skipped.");
+                            + term.getDisplayName() + " — skipped.");
                     rowNumber++;
                     continue;
                 }

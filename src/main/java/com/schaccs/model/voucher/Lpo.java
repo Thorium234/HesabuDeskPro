@@ -124,7 +124,7 @@ public class Lpo {
 
     @Override
     public String toString() {
-        return lpoNumber + " â€” " + creditorName + " (" + CurrencyConfig.format(amount) + ")";
+        return lpoNumber + " — " + creditorName + " (" + CurrencyConfig.format(amount) + ")";
     }
     
     @Override

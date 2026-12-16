@@ -121,6 +121,6 @@ public final class CleanDataEntry {
 
     @Override
     public String toString() {
-        return type + " â€” " + getName();
+        return type + " — " + getName();
     }
 }

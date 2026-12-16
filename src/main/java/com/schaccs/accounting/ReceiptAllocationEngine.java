@@ -148,7 +148,7 @@ public class ReceiptAllocationEngine {
      * remainder become an unallocated advance credit.
      *
      * <p>Step order per term: advance credit consumed first, then arrears, then
-     * equal distribution across that term's outstanding voteheads â€” with any
+     * equal distribution across that term's outstanding voteheads — with any
      * residual cascading to the next term rather than to Advance immediately.
      */
     public List<FeeAllocation> allocateCascading(StudentFeeLedger ledger, BigDecimal paymentAmount,
@@ -236,7 +236,7 @@ public class ReceiptAllocationEngine {
     }
 
     /**
-     * Legacy priority-based allocation â€” only used when term structure is unavailable.
+     * Legacy priority-based allocation — only used when term structure is unavailable.
      * Prefer allocate(ledger, amount, feeStructure, term) for equal distribution.
      */
     public List<FeeAllocation> allocate(StudentFeeLedger ledger, BigDecimal paymentAmount) {

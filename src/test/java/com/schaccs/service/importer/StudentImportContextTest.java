@@ -144,11 +144,11 @@ class StudentImportContextTest {
     }
 
     @Test
-    @DisplayName("describe summarises the batch, e.g. '2026 Â· Grade 10 Â· Stream A'")
+    @DisplayName("describe summarises the batch, e.g. '2026 · Grade 10 · Stream A'")
     void describeSummarisesContext() {
-        assertEquals("2026 Â· Grade 10 Â· Stream A",
+        assertEquals("2026 · Grade 10 · Stream A",
                 new ImportContext(2026, "Grade 10", "A", false).describe());
-        assertEquals("2027 Â· Form 3", new ImportContext(2027, "Form 3", "", false).describe());
+        assertEquals("2027 · Form 3", new ImportContext(2027, "Form 3", "", false).describe());
         assertTrue(new ImportContext(2028, null, null, false).describe().equals("2028"));
     }
 }

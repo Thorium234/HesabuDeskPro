@@ -11,7 +11,7 @@ package com.schaccs.enums;
 public enum AccountType {
 
     // =====================================================================
-    // ASSETS â€” Ring-Fenced Bank Accounts (Debit Normal, Balance Sheet)
+    // ASSETS — Ring-Fenced Bank Accounts (Debit Normal, Balance Sheet)
     // =====================================================================
     BANK_TUITION("Bank - Subsidized Tuition", "1000", NormalBalance.DEBIT,
             StatementCategory.BALANCE_SHEET, "GOVT"),
@@ -51,7 +51,7 @@ public enum AccountType {
             StatementCategory.BALANCE_SHEET, null),
 
     // =====================================================================
-    // INCOME â€” Government Capitation (Credit Normal, I&E)
+    // INCOME — Government Capitation (Credit Normal, I&E)
     // =====================================================================
     GOVT_CAPITATION_TUITION("Government Capitation - Tuition", "3000", NormalBalance.CREDIT,
             StatementCategory.INCOME_EXPENDITURE, "GOVT"),
@@ -65,7 +65,7 @@ public enum AccountType {
             StatementCategory.INCOME_EXPENDITURE, null),
 
     // =====================================================================
-    // INCOME â€” Parent-Funded Fees (Credit Normal, I&E)
+    // INCOME — Parent-Funded Fees (Credit Normal, I&E)
     // =====================================================================
     FEES_BOARDING_ACTIVITY("School Fees - Boarding/Activity", "3020", NormalBalance.CREDIT,
             StatementCategory.INCOME_EXPENDITURE, "PARENT"),
@@ -87,13 +87,13 @@ public enum AccountType {
             StatementCategory.INCOME_EXPENDITURE, null),
 
     // =====================================================================
-    // EXPENSES â€” Teaching & Learning (Debit Normal, I&E)
+    // EXPENSES — Teaching & Learning (Debit Normal, I&E)
     // =====================================================================
     TEACHING_LEARNING_MATERIALS("Teaching & Learning Materials", "4000", NormalBalance.DEBIT,
             StatementCategory.INCOME_EXPENDITURE, "GOVT"),
 
     // =====================================================================
-    // EXPENSES â€” Infrastructure (Debit Normal, I&E)
+    // EXPENSES — Infrastructure (Debit Normal, I&E)
     // =====================================================================
     INFRASTRUCTURE_EXPANSION("Infrastructure Expansion", "4010", NormalBalance.DEBIT,
             StatementCategory.INCOME_EXPENDITURE, "GOVT"),
@@ -101,7 +101,7 @@ public enum AccountType {
             StatementCategory.INCOME_EXPENDITURE, "GOVT"),
 
     // =====================================================================
-    // EXPENSES â€” Bad Debts (Debit Normal, I&E)
+    // EXPENSES — Bad Debts (Debit Normal, I&E)
     // =====================================================================
     BAD_DEBTS_EXPENSE("Bad Debts Expense", "4020", NormalBalance.DEBIT,
             StatementCategory.INCOME_EXPENDITURE, null),

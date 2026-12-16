@@ -35,7 +35,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * After a term rollover the new term's fees are charged from the fee structure,
  * so paying off arrears leaves a real billed balance and subsequent receipts
- * distribute across voteheads (not advance) â€” keeping Pay and receipting
+ * distribute across voteheads (not advance) — keeping Pay and receipting
  * transparent and wired to the fee structure.
  */
 class PayAfterArrearsReproTest {

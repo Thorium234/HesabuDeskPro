@@ -121,7 +121,7 @@ public final class Database {
      * <ol>
      *   <li>Packaged app (jpackage): a {@code database} folder next to the application
      *       executable, if writable.</li>
-     *   <li>Windows: {@code %APPDATA%\HesabuDeskPro\database} â€” the OS-standard user data
+     *   <li>Windows: {@code %APPDATA%\HesabuDeskPro\database} — the OS-standard user data
      *       location with guaranteed write permissions.</li>
      *   <li>Linux / macOS: {@code ~/.local/share/hesabudeskpro}.</li>
      *   <li>Ultimate fallback: {@code ~/.schaccs}.</li>
@@ -139,7 +139,7 @@ public final class Database {
                 }
             } catch (Exception e) {
                 LOG.warning("Could not prepare database directory " + resolvedDataDirectory
-                        + ": " + e.getMessage() + " â€” falling back to " + DEFAULT_DATA_DIR);
+                        + ": " + e.getMessage() + " — falling back to " + DEFAULT_DATA_DIR);
                 resolvedDataDirectory = DEFAULT_DATA_DIR;
             }
         }
@@ -156,7 +156,7 @@ public final class Database {
             return explicit;
         }
 
-        // 1. Packaged app â€” database folder next to the executable
+        // 1. Packaged app — database folder next to the executable
         String appPath = System.getProperty("jpackage.app-path");
         if (appPath != null && !appPath.isBlank()) {
             Path appDir = Path.of(appPath).toAbsolutePath().getParent();
@@ -167,7 +167,7 @@ public final class Database {
                     return candidate;
                 }
                 LOG.warning("Database folder not writable at " + candidate
-                        + " â€” trying OS user data directory");
+                        + " — trying OS user data directory");
             }
         }
 

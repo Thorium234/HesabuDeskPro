@@ -159,7 +159,7 @@ public class Commitment {
 
     @Override
     public String toString() {
-        return (reference != null ? reference + " â€” " : "") + creditorName + " (" + status + ")";
+        return (reference != null ? reference + " — " : "") + creditorName + " (" + status + ")";
     }
     
     @Override

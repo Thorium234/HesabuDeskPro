@@ -13,7 +13,7 @@ public class MigrationV16ProcurementModule implements SchemaMigration {
 
     @Override
     public String description() {
-        return "Procurement and Tender Management module â€” suppliers, requests, tenders, bids, evaluations, awards, contracts, approvals";
+        return "Procurement and Tender Management module — suppliers, requests, tenders, bids, evaluations, awards, contracts, approvals";
     }
 
     @Override

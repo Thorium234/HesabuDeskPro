@@ -17,7 +17,7 @@ public class FeeStructure {
 
     private final String id;
     private int academicYear;
-    private String formClass; // e.g. Form 1, Form 2 â€” or "ALL"
+    private String formClass; // e.g. Form 1, Form 2 — or "ALL"
     private BoardingStatus boardingStatus;
     private Integer categoryId;
     private String name;

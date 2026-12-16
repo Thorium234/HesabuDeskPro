@@ -31,7 +31,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * Fees-balance batch class handling: the bursar specifies the class after the
  * year (Form N or Grade N), every row whose Form column could not be inferred
  * is filled automatically, and the imported BALANCE is reconciled against the
- * live calendar â€” current term bills, ended terms become arrears, paid fills
+ * live calendar — current term bills, ended terms become arrears, paid fills
  * the gap, and the closing balance equals the workbook figure exactly.
  */
 class FeesBalanceBatchClassTest {

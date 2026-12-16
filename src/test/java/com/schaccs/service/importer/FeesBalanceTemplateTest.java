@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The official fees-balance template round trip: generate the template, fill
- * it (values as a bursar would type them), import â€” and every figure must
+ * it (values as a bursar would type them), import — and every figure must
  * come back exactly as typed, with no heuristic guessing and no inflation.
  */
 class FeesBalanceTemplateTest {

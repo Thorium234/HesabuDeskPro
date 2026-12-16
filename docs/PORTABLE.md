@@ -1,4 +1,4 @@
-# HesabuDeskPro â€” Build & Installer Guide
+# HesabuDeskPro — Build & Installer Guide
 
 How to produce all distribution artifacts from source.
 
@@ -8,10 +8,10 @@ How to produce all distribution artifacts from source.
 
 | File | Location | What it is |
 |------|----------|------------|
-| `HesabuDeskPro-Portable-<ver>.zip` | `target\dist\` | **Portable package** â€” unzip anywhere, double-click `HesabuDeskPro.exe`. No install, no admin, no JVM needed. This is what clients use. |
-| `HesabuDeskPro_Setup_v<ver>.exe` | `target\installer-output\` | **Native setup wizard** â€” classic Windows installer built with Inno Setup wrapping the self-contained jpackage app-image: welcome â†’ EULA â†’ install-folder picker â†’ progress bar â†’ Completed Setup screen with a checked **Launch HesabuDeskPro** box that opens the app on Finish. Installs to `C:\Program Files\HesabuDeskPro` with desktop shortcut and Start Menu entry. |
+| `HesabuDeskPro-Portable-<ver>.zip` | `target\dist\` | **Portable package** — unzip anywhere, double-click `HesabuDeskPro.exe`. No install, no admin, no JVM needed. This is what clients use. |
+| `HesabuDeskPro_Setup_v<ver>.exe` | `target\installer-output\` | **Native setup wizard** — classic Windows installer built with Inno Setup wrapping the self-contained jpackage app-image: welcome â†’ EULA â†’ install-folder picker â†’ progress bar â†’ Completed Setup screen with a checked **Launch HesabuDeskPro** box that opens the app on Finish. Installs to `C:\Program Files\HesabuDeskPro` with desktop shortcut and Start Menu entry. |
 
-Both are the same app â€” same JARs, same bundled JVM, same behavior. Pick based on deployment method.
+Both are the same app — same JARs, same bundled JVM, same behavior. Pick based on deployment method.
 
 ---
 
@@ -68,7 +68,7 @@ If you want to build individual artifacts or understand what the bat file does.
 
 All commands run from the project root.
 
-### Step 1 â€” Build and test
+### Step 1 — Build and test
 
 ```
 mvn clean test
@@ -76,11 +76,11 @@ mvn package -DskipTests
 ```
 
 Produces:
-- `target\hesabudeskpro-<version>.jar` â€” executable JAR
-- `target\libs\*.jar` â€” dependency JARs
-- `target\installer-input\` â€” main JAR + all dependencies (pre-assembled by Maven)
+- `target\hesabudeskpro-<version>.jar` — executable JAR
+- `target\libs\*.jar` — dependency JARs
+- `target\installer-input\` — main JAR + all dependencies (pre-assembled by Maven)
 
-### Step 2 â€” Create custom JVM runtime (jlink)
+### Step 2 — Create custom JVM runtime (jlink)
 
 ```
 "%JAVA_HOME%\bin\jlink.exe" ^
@@ -97,7 +97,7 @@ Produces `target\runtime\` (~52 MB) with `bin\java.exe` and `bin\javaw.exe`.
 
 > Keep the module list in sync with `build-installer.bat`. Missing modules cause "Failed to launch JVM" at runtime.
 
-### Step 3 â€” Extract JavaFX native DLLs
+### Step 3 — Extract JavaFX native DLLs
 
 ```
 powershell -NoProfile -ExecutionPolicy Bypass -File src\main\installer\extract-javafx-dlls.ps1 -OutputDir target\installer-input
@@ -105,7 +105,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File src\main\installer\extract-j
 
 Copies `glass.dll`, `prism_d3d.dll`, etc. from the Gluon `-win` JARs in your Maven cache into `target\installer-input\`.
 
-### Step 4a â€” Portable ZIP
+### Step 4a — Portable ZIP
 
 ```
 "%JAVA_HOME%\bin\jpackage.exe" ^
@@ -130,12 +130,12 @@ Then zip it:
 powershell -NoProfile -Command "Compress-Archive -Path 'target\app-image\HesabuDeskPro\*' -DestinationPath 'target\dist\HesabuDeskPro-Portable-1.0.13.zip' -Force"
 ```
 
-Output: `target\dist\HesabuDeskPro-Portable-1.0.13.zip` â€” **this is the file to give clients.**
+Output: `target\dist\HesabuDeskPro-Portable-1.0.13.zip` — **this is the file to give clients.**
 
-### Step 4b â€” Native setup wizard (Inno Setup)
+### Step 4b — Native setup wizard (Inno Setup)
 
 Requires Inno Setup 6 (`ISCC.exe` on PATH or in `C:\Program Files (x86)\Inno Setup 6\`).
-The wizard wraps the app image built in Step 4a â€” no separate jpackage run needed.
+The wizard wraps the app image built in Step 4a — no separate jpackage run needed.
 
 ```
 "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /DAppVersion=1.0.13 installer.iss
@@ -146,7 +146,7 @@ The script (`installer.iss` in the project root) produces:
 - Install to `C:\Program Files\HesabuDeskPro` (folder picker included)
 - Desktop icon task + Start Menu group
 - EULA page (reuses `src\main\installer\eula.rtf`)
-- **Completed Setup screen with a checked "Launch HesabuDeskPro" checkbox** â€”
+- **Completed Setup screen with a checked "Launch HesabuDeskPro" checkbox** —
   Finish opens the JavaFX dashboard immediately
 
 Output: `target\installer-output\HesabuDeskPro_Setup_v1.0.13.exe`
@@ -169,7 +169,7 @@ When releasing a new version, update these files **before** running `build-insta
 | `build-installer.bat` | `set "APP_VERSION=X.Y.Z"` (line 5) |
 | `src\main\java\com\schaccs\ui\layout\Sidebar.java` | `"Version X.Y.Z"` (line 91) |
 
-The setup wizard reads the version automatically â€” `build-installer.bat` passes it to
+The setup wizard reads the version automatically — `build-installer.bat` passes it to
 Inno Setup via `/DAppVersion=`. No manual change needed in `installer.iss`.
 
 ---
@@ -177,7 +177,7 @@ Inno Setup via `/DAppVersion=`. No manual change needed in `installer.iss`.
 ## Smoke Test (verify before shipping)
 
 1. Extract the portable ZIP anywhere (e.g. `D:\HesabuDeskPro`).
-2. Double-click `HesabuDeskPro.exe` â€” splash screen then main window must appear.
+2. Double-click `HesabuDeskPro.exe` — splash screen then main window must appear.
 3. Prove the bundled JVM works with **no system Java**:
    ```powershell
    $env:PATH = "C:\Windows\System32;C:\Windows"
@@ -193,10 +193,10 @@ Inno Setup via `/DAppVersion=`. No manual change needed in `installer.iss`.
 
 | Scenario | File |
 |----------|------|
-| Normal client â€” just needs it to work | `HesabuDeskPro-Portable-<ver>.zip` |
+| Normal client — just needs it to work | `HesabuDeskPro-Portable-<ver>.zip` |
 | Client wants a proper Windows installer | `HesabuDeskPro_Setup_v<ver>.exe` |
 
-**The portable ZIP is the most reliable.** If an installed EXE fails to launch but the ZIP works on the same machine, it is usually a stale installer or antivirus interference â€” not a packaging bug. Use the ZIP.
+**The portable ZIP is the most reliable.** If an installed EXE fails to launch but the ZIP works on the same machine, it is usually a stale installer or antivirus interference — not a packaging bug. Use the ZIP.
 
 ---
 
@@ -204,7 +204,7 @@ Inno Setup via `/DAppVersion=`. No manual change needed in `installer.iss`.
 
 - **Required:** Windows 10/11 (64-bit)
 - **Not supported:** Windows 7/8/8.1 or 32-bit Windows (JDK 26 runtime cannot load)
-- **Impossible:** 32-bit support requires a full rewrite â€” OpenJFX has no 32-bit Windows build
+- **Impossible:** 32-bit support requires a full rewrite — OpenJFX has no 32-bit Windows build
 - **Any 64-bit PC with 4 GB RAM** works fine (used desktops cost ~$80)
 
 Check if a PC is 64-bit capable:

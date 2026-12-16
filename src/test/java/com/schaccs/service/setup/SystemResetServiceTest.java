@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * "[SQLITE_ERROR] no such table: academic_calender_periods" because it
  * referenced stale table names (academic_calendar_periods, deleted_students,
  * fee_structure_templates / _items). The reset must wipe the real schema end
- * to end â€” including student_term_balances and student_categories, which it
+ * to end — including student_term_balances and student_categories, which it
  * previously missed entirely.
  */
 class SystemResetServiceTest {

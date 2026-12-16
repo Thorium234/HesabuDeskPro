@@ -167,7 +167,7 @@ public class PaymentVoucherService {
         voucher.setPaymentMode(mode);
         voucher.setBankReference(bankReference);
         voucher.setPreparedBy(AppConfig.getInstance().getCurrentUser());
-        // approvedBy intentionally null â€” set by a separate approval step
+        // approvedBy intentionally null — set by a separate approval step
         voucher.setNotes(notes);
 
         BigDecimal prevAmountPaid = commitment.getAmountPaid();
@@ -177,14 +177,14 @@ public class PaymentVoucherService {
                 JournalEntry journal = new JournalEntry();
                 journal.setDate(voucher.getDate());
                 journal.setReference("PV-" + voucher.getVoucherNumber());
-                journal.setNarration("Payment voucher " + voucher.getVoucherNumber() + " â€” "
+                journal.setNarration("Payment voucher " + voucher.getVoucherNumber() + " — "
                         + voucher.getCreditorName() + " / " + voucher.getVoteheadName());
                 journal.addLine(voucher.getAccountType(), voucher.getVoteheadCode(),
                         amount, CurrencyConfig.zero(),
-                        "Expense â€” " + voucher.getVoteheadName());
+                        "Expense — " + voucher.getVoteheadName());
                 journal.addLine(bankAccount, "CASH",
                         CurrencyConfig.zero(), amount,
-                        "Bank payment â€” " + voucher.getCreditorName());
+                        "Bank payment — " + voucher.getCreditorName());
                 accountingEngine.postTransaction(journal, TransactionType.PAYMENT_VOUCHER,
                         null, null, voucher.getId());
                 commitment.applyPayment(amount);

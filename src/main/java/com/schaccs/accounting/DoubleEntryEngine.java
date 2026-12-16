@@ -108,10 +108,10 @@ public class DoubleEntryEngine {
         AccountType bankAccount = bankAccountOverride != null
                 ? bankAccountOverride : resolveBankForIncome(incomeAccount);
         journal.addLine(bankAccount, "CASH_BANK", amount, CurrencyConfig.zero(),
-                "Cash/Bank â€” " + narration);
+                "Cash/Bank — " + narration);
         // Credit accounts receivable (settle student's outstanding balance)
         journal.addLine(AccountType.ACCOUNTS_RECEIVABLE, voteheadCode, CurrencyConfig.zero(), amount,
-                "AR settlement â€” " + narration);
+                "AR settlement — " + narration);
         postJournal(journal, createdBy, studentId, receiptId, voucherId, TransactionType.FEE_RECEIPT);
     }
 
@@ -129,9 +129,9 @@ public class DoubleEntryEngine {
         journal.setDate(date);
         journal.setReference(reference);
         journal.setNarration(narration);
-        // Debit accounts receivable (asset â€” student owes this)
+        // Debit accounts receivable (asset — student owes this)
         journal.addLine(AccountType.ACCOUNTS_RECEIVABLE, voteheadCode, amount, CurrencyConfig.zero(),
-                "AR â€” " + narration);
+                "AR — " + narration);
         // Credit income votehead (revenue recognized)
         journal.addLine(incomeAccount, voteheadCode, CurrencyConfig.zero(), amount, narration);
         postJournal(journal, createdBy, studentId, null, null, TransactionType.FEE_CHARGE);

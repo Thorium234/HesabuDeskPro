@@ -39,7 +39,7 @@ The Principal uses reports to make strategic decisions: hiring Board of Manageme
 * The Questions HesabuDeskPro Must Answer:
 * "Show me a list of all students who owe more than KSh 15,000 for Term 2, filtered by their Form Class and Stream, so we can issue targeted fee reminder letters."
    * "If I look at the Votehead Summary report, exactly how much money have we collected specifically for 'Personal Emolument' (used to pay BOM teachers)? Is that cash actually sitting in the bank, or has it been used to cover overruns in the 'Boarding' (food) votehead?"
-   * "Can the system generate an Ageing Report showing how long arrears have been pending (e.g., 0â€“30 days, 31â€“90 days, or over a year) so we know which balances are from chronic defaulters who have already completed Form 4?"
+   * "Can the system generate an Ageing Report showing how long arrears have been pending (e.g., 0–30 days, 31–90 days, or over a year) so we know which balances are from chronic defaulters who have already completed Form 4?"
 
 ------------------------------
 ## 4. System Administrators & Support Techs (Data Integrity & Edge Cases)

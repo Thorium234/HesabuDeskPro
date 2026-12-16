@@ -37,8 +37,8 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Guards the receive-payment persistence contract: posting a payment must be an
  * INSERT INTO receipts (plus its ledger projections) and must NEVER rewrite the
- * students table or its unique columns. Student balances stay dynamic â€”
- * (Fee Structure + Arrears) âˆ’ Payments â€” across receipting, imports, and
+ * students table or its unique columns. Student balances stay dynamic —
+ * (Fee Structure + Arrears) âˆ’ Payments — across receipting, imports, and
  * save/load round trips, with no snapshot constraint conflicts.
  */
 class ReceivePaymentWritesReceiptsOnlyTest {

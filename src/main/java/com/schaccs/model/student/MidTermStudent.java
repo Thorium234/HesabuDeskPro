@@ -161,6 +161,6 @@ public class MidTermStudent {
 
     @Override
     public String toString() {
-        return getAdmissionNumber() + " â€” " + getName();
+        return getAdmissionNumber() + " — " + getName();
     }
 }

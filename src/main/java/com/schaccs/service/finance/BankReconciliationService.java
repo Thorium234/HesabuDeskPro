@@ -37,11 +37,11 @@ import java.util.stream.Collectors;
  * can then be locked as RECONCILED. Handles the three structural anomalies the
  * framework is designed for:
  * <ul>
- *   <li>Unpresented cheques (outflow not yet cleared by the bank) â€” the
+ *   <li>Unpresented cheques (outflow not yet cleared by the bank) — the
  *       adjusted bank balance subtracts them.</li>
- *   <li>Direct bank credits &amp; debits â€” this service can raise a receipt
+ *   <li>Direct bank credits &amp; debits — this service can raise a receipt
  *       from a statement line or post a bank-charges voucher.</li>
- *   <li>M-Pesa Pay Bill clearing lag â€” an in-transit clearing journal moves
+ *   <li>M-Pesa Pay Bill clearing lag — an in-transit clearing journal moves
  *       funds from the M-Pesa Clearing account into the core bank account.</li>
  * </ul>
  *
@@ -80,7 +80,7 @@ public class BankReconciliationService {
     }
 
     // =====================================================================
-    // V2 â€” State model
+    // V2 — State model
     // =====================================================================
 
     public BankReconciliation createReconciliation(AccountType accountType, LocalDate statementDate,
@@ -250,7 +250,7 @@ public class BankReconciliationService {
     }
 
     // =====================================================================
-    // V3 â€” Unpresented cheques / deposits in transit
+    // V3 — Unpresented cheques / deposits in transit
     // =====================================================================
 
     public BigDecimal getUnpresentedCheques(BankReconciliation rec) {
@@ -274,7 +274,7 @@ public class BankReconciliationService {
     }
 
     // =====================================================================
-    // V5 â€” Auto-match against imported statement
+    // V5 — Auto-match against imported statement
     // =====================================================================
 
     /**
@@ -338,7 +338,7 @@ public class BankReconciliationService {
     }
 
     // =====================================================================
-    // V6 â€” Manual pairing & exceptions
+    // V6 — Manual pairing & exceptions
     // =====================================================================
 
     public void pairItemToStatement(BankReconciliation rec, String itemId, BankStatementEntry statement,
@@ -463,9 +463,9 @@ public class BankReconciliationService {
         journal.setReference(reference);
         journal.setNarration(narration);
         journal.addLine(AccountType.GENERAL_EXPENSES, null, amount, CurrencyConfig.zero(),
-                "Bank charges â€” " + narration);
+                "Bank charges — " + narration);
         journal.addLine(bankAccount, null, CurrencyConfig.zero(), amount,
-                "Bank charges (direct debit) â€” " + narration);
+                "Bank charges (direct debit) — " + narration);
         engine.postJournal(journal, who(), null, null, null, TransactionType.JOURNAL);
         PersistenceService.getInstance().saveAll();
         new com.schaccs.service.audit.AuditService().log("BANK_CHARGES_POSTED", "BankReconciliation", bankAccount.name(),
@@ -474,7 +474,7 @@ public class BankReconciliationService {
     }
 
     // =====================================================================
-    // V7 â€” M-Pesa clearing (in-transit)
+    // V7 — M-Pesa clearing (in-transit)
     // =====================================================================
 
     /**
@@ -495,9 +495,9 @@ public class BankReconciliationService {
         journal.setReference(reference);
         journal.setNarration(narration);
         journal.addLine(bankAccount, null, amount, CurrencyConfig.zero(),
-                "In-transit sweep â€” " + narration);
+                "In-transit sweep — " + narration);
         journal.addLine(AccountType.MPESA_CLEARING, null, CurrencyConfig.zero(), amount,
-                "Clear M-Pesa in-transit â€” " + narration);
+                "Clear M-Pesa in-transit — " + narration);
         engine.postJournal(journal, who(), null, null, null, TransactionType.TRANSFER);
         PersistenceService.getInstance().saveAll();
         new com.schaccs.service.audit.AuditService().log("MPESA_SWEEP_POSTED", "BankReconciliation", bankAccount.name(),
@@ -507,7 +507,7 @@ public class BankReconciliationService {
     }
 
     // =====================================================================
-    // V9 â€” Guardrails
+    // V9 — Guardrails
     // =====================================================================
 
     public boolean isLocked(BankReconciliation rec) {

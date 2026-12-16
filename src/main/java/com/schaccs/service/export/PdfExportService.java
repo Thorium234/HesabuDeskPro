@@ -214,7 +214,7 @@ public class PdfExportService {
                 y -= 6f;
 
                 // â”€â”€ CURRENT TERM section â”€â”€
-                y = drawSectionHeader(content, bold, "CURRENT TERM â€” " + currentTerm.getDisplayName().toUpperCase(), threeCol, y);
+                y = drawSectionHeader(content, bold, "CURRENT TERM — " + currentTerm.getDisplayName().toUpperCase(), threeCol, y);
                 y = drawRow3(content, regular, "Billed Fee for " + currentTerm.getDisplayName(), CurrencyUtil.formatPlain(expectedTermFee), "", threeCol, y);
                 y = drawRow3(content, regular, "Paid to Date (Current Term)", CurrencyUtil.formatPlain(termPaidTotal), "", threeCol, y);
                 y = drawRow3(content, bold, "Outstanding Balance (Term)", CurrencyUtil.formatPlain(termOutstanding), "", threeCol, y);
@@ -398,7 +398,7 @@ public class PdfExportService {
                     for (AcademicTerm term : terms) {
                         BigDecimal amount = entry.getValue().get(term);
                         BigDecimal value = amount == null ? ZERO : amount.setScale(2, RoundingMode.HALF_UP);
-                        row.add(value.compareTo(ZERO) == 0 ? "â€”" : CurrencyUtil.formatPlain(value));
+                        row.add(value.compareTo(ZERO) == 0 ? "—" : CurrencyUtil.formatPlain(value));
                         rowTotal = rowTotal.add(value).setScale(2, RoundingMode.HALF_UP);
                         termTotals.put(term, termTotals.get(term).add(value).setScale(2, RoundingMode.HALF_UP));
                     }
@@ -435,7 +435,7 @@ public class PdfExportService {
                 y -= 26f;
                 drawParagraph(content, bold, regular, "Total Fee in Words", CurrencyUtil.toWords(grandTotal), y, width);
                 y -= 26f;
-                drawParagraph(content, bold, regular, "Prepared by", safe(school.getPrincipal()) + " â€” " + safe(school.getSchoolName()), y, width);
+                drawParagraph(content, bold, regular, "Prepared by", safe(school.getPrincipal()) + " — " + safe(school.getSchoolName()), y, width);
             } finally {
                 content.close();
             }

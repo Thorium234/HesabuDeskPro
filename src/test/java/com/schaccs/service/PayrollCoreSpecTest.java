@@ -30,11 +30,11 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Payroll spec-compliance core (payroll.md):
- *   Â§1 statutory config dynamism, SHIF/AHL no-floor, NSSF tiers, threshold PAYE
- *   Â§2 PE votehead budget-overrun guard + inter-votehead authorization
- *   Â§3 One-Third Rule (Employment Act Â§19)
- *   Â§4 mid-month proration + unpaid leave exception
- *   Â§5 spec double-entry postings (AHL payable, employer AHL, net clearing,
+ *   §1 statutory config dynamism, SHIF/AHL no-floor, NSSF tiers, threshold PAYE
+ *   §2 PE votehead budget-overrun guard + inter-votehead authorization
+ *   §3 One-Third Rule (Employment Act §19)
+ *   §4 mid-month proration + unpaid leave exception
+ *   §5 spec double-entry postings (AHL payable, employer AHL, net clearing,
  *      staff advances credit-back)
  */
 class PayrollCoreSpecTest {
@@ -274,6 +274,9 @@ class PayrollCoreSpecTest {
         new AccountingEngine().postTransaction(funding, TransactionType.JOURNAL, null, null, null);
 
         Employee emp = addEmployee("EMP001", "Jane", LocalDate.of(2025, 1, 15));
+        emp.setBankName("KCB");
+        emp.setBankBranch("Main");
+        emp.setBankAccountNumber("1234567890");
         salary(emp, "40000", "10000");
         PayrollRun run = service.generatePayroll(3, 2026);
 
@@ -284,7 +287,7 @@ class PayrollCoreSpecTest {
     }
 
     @Test
-    @DisplayName("Posting creates the spec Â§5 journal lines on the ledger")
+    @DisplayName("Posting creates the spec §5 journal lines on the ledger")
     void postingUsesSpecAccounts() {
         Employee emp = addEmployee("EMP001", "Jane", LocalDate.of(2025, 1, 15));
         SalaryStructure s = salary(emp, "40000", "10000");

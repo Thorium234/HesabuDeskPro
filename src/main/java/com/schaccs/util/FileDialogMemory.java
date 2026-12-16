@@ -6,7 +6,7 @@ import java.io.File;
 
 /**
  * Remembers the most recently used folder for file open/save dialogs within the
- * current live session, so the next dialog opens where the previous one ended â€”
+ * current live session, so the next dialog opens where the previous one ended —
  * the way a browser remembers your download location.
  */
 public final class FileDialogMemory {

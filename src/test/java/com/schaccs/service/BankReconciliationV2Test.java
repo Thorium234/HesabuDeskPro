@@ -85,7 +85,7 @@ class BankReconciliationV2Test {
     }
 
     // =====================================================================
-    // V2 â€” state model
+    // V2 — state model
     // =====================================================================
 
     @Test
@@ -99,7 +99,7 @@ class BankReconciliationV2Test {
     }
 
     // =====================================================================
-    // V3 â€” unpresented cheques / deposits in transit
+    // V3 — unpresented cheques / deposits in transit
     // =====================================================================
 
     @Test
@@ -116,7 +116,7 @@ class BankReconciliationV2Test {
     }
 
     // =====================================================================
-    // V5 â€” auto-match against imported statement
+    // V5 — auto-match against imported statement
     // =====================================================================
 
     @Test
@@ -150,7 +150,7 @@ class BankReconciliationV2Test {
     }
 
     // =====================================================================
-    // V6 â€” manual pairing & direct bank credit/debit
+    // V6 — manual pairing & direct bank credit/debit
     // =====================================================================
 
     @Test
@@ -194,7 +194,7 @@ class BankReconciliationV2Test {
     }
 
     // =====================================================================
-    // V7 â€” M-Pesa in-transit clearing
+    // V7 — M-Pesa in-transit clearing
     // =====================================================================
 
     @Test
@@ -219,7 +219,7 @@ class BankReconciliationV2Test {
     }
 
     // =====================================================================
-    // V9 â€” guardrails
+    // V9 — guardrails
     // =====================================================================
 
     @Test
@@ -293,7 +293,7 @@ class BankReconciliationV2Test {
     }
 
     // =====================================================================
-    // V5 â€” statement import parsing (.csv)
+    // V5 — statement import parsing (.csv)
     // =====================================================================
 
     @Test

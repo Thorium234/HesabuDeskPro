@@ -28,7 +28,7 @@ public class EmployeeService {
     public Employee createEmployee(Employee employee) {
         store.getEmployees().add(employee);
         auditService.log("CREATE", "Employee", employee.getId(),
-                "Created employee " + employee.getEmployeeNumber() + " â€” " + employee.getFullName());
+                "Created employee " + employee.getEmployeeNumber() + " — " + employee.getFullName());
         PersistenceService.getInstance().saveAll();
         return employee;
     }
@@ -57,7 +57,7 @@ public class EmployeeService {
         store.getSalaryStructures().add(structure);
         auditService.log("CREATE", "SalaryStructure", structure.getId(),
                 "Salary structure for employee " + structure.getEmployeeId()
-                        + " â€” Basic: " + structure.getBasicSalary());
+                        + " — Basic: " + structure.getBasicSalary());
         PersistenceService.getInstance().saveAll();
         return structure;
     }

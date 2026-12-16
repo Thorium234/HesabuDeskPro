@@ -13,7 +13,7 @@ import java.util.List;
  *
  * <p>Creates a single-row-per-config {@code statutory_config} table holding the
  * Kenya statutory parameters (PAYE bands, personal relief, SHIF, AHL, NSSF
- * ceilings) so the payroll engine can read them dynamically (payroll.md Â§1).
+ * ceilings) so the payroll engine can read them dynamically (payroll.md §1).
  * Seeds the current Finance Act defaults on first run.
  *
  * <p>Also extends {@code payroll_items} (AHL, employer AHL, proration/absence
@@ -26,7 +26,7 @@ public class MigrationV32PayrollStatutory implements SchemaMigration {
     public int version() { return 32; }
 
     @Override
-    public String description() { return "Payroll StatutoryConfig â€” runtime PAYE/SHIF/AHL/NSSF + AHL/proration/budget columns"; }
+    public String description() { return "Payroll StatutoryConfig — runtime PAYE/SHIF/AHL/NSSF + AHL/proration/budget columns"; }
 
     @Override
     public void apply(Connection conn) throws SQLException {
