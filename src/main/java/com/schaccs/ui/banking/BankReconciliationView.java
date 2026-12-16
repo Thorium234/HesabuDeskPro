@@ -330,6 +330,8 @@ public class BankReconciliationView extends VBox implements MainLayout.Refreshab
 
         addItemBtn.getStyleClass().add("secondary-button");
         addItemBtn.setOnAction(e -> addItem());
+        addItemBtn.setTooltip(new javafx.scene.control.Tooltip(
+                "Manual DEPOSIT/CHEQUE items post to the reconciliation's bank account in the ledger."));
 
         FlowPane form = new FlowPane(8, 8,
                 formLabel("Type"), itemTypeField,
@@ -1036,6 +1038,8 @@ public class BankReconciliationView extends VBox implements MainLayout.Refreshab
             service.addItem(rec, item);
             itemsTable.getItems().setAll(rec.getItems());
             listTable.refresh();
+            bookBalanceField.setText(CurrencyUtil.formatPlain(rec.getBookBalance()));
+            updateActionState();
             itemTypeField.clear();
             itemRefField.clear();
             itemDescField.clear();
@@ -1120,17 +1124,24 @@ public class BankReconciliationView extends VBox implements MainLayout.Refreshab
             if (getScene() != null) {
                 getScene().setCursor(javafx.scene.Cursor.DEFAULT);
             }
-            List<BankStatementEntry> entries = task.getValue();
+            List<BankStatementEntry> parsed = task.getValue();
             AccountType account = activeReconciliationAccount();
-            service.stampStatementBankAccount(entries, account);
-            BankStatementStore.getInstance().replaceAll(entries);
+            service.stampStatementBankAccount(parsed, account);
+            List<BankStatementEntry> existing = new java.util.ArrayList<>(
+                    BankStatementStore.getInstance().getEntries());
+            List<BankStatementEntry> fresh = BankStatementImportService.filterNewEntries(existing, parsed);
+            int duplicates = parsed.size() - fresh.size();
+            for (BankStatementEntry e : fresh) {
+                BankStatementStore.getInstance().add(e);
+            }
             PersistenceService.getInstance().saveAll();
-            statementTable.getItems().setAll(entries);
+            statementTable.getItems().setAll(BankStatementStore.getInstance().getEntries());
             refreshSummaries();
             updateActionState();
             refreshMismatches();
-            AlertUtil.info("Imported", "Imported " + entries.size() + " statement rows for "
-                    + account.getDisplayName() + " from:\n" + file.getAbsolutePath());
+            AlertUtil.info("Imported", "Imported " + fresh.size() + " new statement row(s)"
+                    + (duplicates > 0 ? " (" + duplicates + " duplicate row(s) skipped)" : "")
+                    + " for " + account.getDisplayName() + " from:\n" + file.getAbsolutePath());
         });
         task.setOnFailed(ev -> {
             if (getScene() != null) {

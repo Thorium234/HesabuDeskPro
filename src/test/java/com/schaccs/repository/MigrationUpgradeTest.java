@@ -33,7 +33,7 @@ class MigrationUpgradeTest {
 
             Database.getInstance().migrateDatabase(conn, Integer.MAX_VALUE);
 
-            assertEquals(40, schemaVersion(conn), "Latest schema must include V40 statement matching");
+            assertEquals(41, schemaVersion(conn), "Latest schema must include V41 recon posting/constraints");
             assertEquals(schemaVersion(conn), latestRecordedMigration(conn),
                     "schema_version must equal the newest recorded migration");
             assertEquals("Sample FinTech Academy", schoolName(conn), "Seeded data must survive the upgrade");

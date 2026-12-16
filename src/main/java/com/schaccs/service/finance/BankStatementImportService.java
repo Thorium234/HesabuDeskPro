@@ -156,6 +156,47 @@ public class BankStatementImportService {
         return out.toArray(new String[0]);
     }
 
+    /**
+     * Stable key for a statement line used to prevent importing the same line
+     * twice (same bank account, date, reference, amounts, balance and AdmNo).
+     */
+    public static String duplicateKey(BankStatementEntry e) {
+        if (e == null) {
+            return "";
+        }
+        return String.join("|",
+                e.getBankAccountType() == null ? "" : e.getBankAccountType(),
+                e.getStatementDate() == null ? "" : e.getStatementDate().toString(),
+                e.getReference() == null ? "" : e.getReference().trim(),
+                e.getDebit() == null ? "0" : e.getDebit().stripTrailingZeros().toPlainString(),
+                e.getCredit() == null ? "0" : e.getCredit().stripTrailingZeros().toPlainString(),
+                e.getBalance() == null ? "0" : e.getBalance().stripTrailingZeros().toPlainString(),
+                e.getAdmNo() == null ? "" : e.getAdmNo().trim());
+    }
+
+    /** Filters freshly parsed statement rows against already-stored entries. */
+    public static List<BankStatementEntry> filterNewEntries(List<BankStatementEntry> existing,
+                                                            List<BankStatementEntry> imported) {
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        if (existing != null) {
+            for (BankStatementEntry e : existing) {
+                seen.add(duplicateKey(e));
+            }
+        }
+        List<BankStatementEntry> fresh = new ArrayList<>();
+        if (imported != null) {
+            for (BankStatementEntry e : imported) {
+                if (e == null) {
+                    continue;
+                }
+                if (seen.add(duplicateKey(e))) {
+                    fresh.add(e);
+                }
+            }
+        }
+        return fresh;
+    }
+
     private static String get(List<String> row, int i) {
         return i < row.size() ? row.get(i) : "";
     }

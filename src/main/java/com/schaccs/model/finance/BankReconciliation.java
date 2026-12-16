@@ -90,6 +90,8 @@ public class BankReconciliation {
         private String matchedStatementRef;
         private String source;
         private String clearedBy;
+        private String ledgerTxId;
+        private boolean posted;
 
         public ReconciliationItem() { this.id = UUID.randomUUID().toString(); }
 
@@ -114,6 +116,11 @@ public class BankReconciliation {
         public void setSource(String source) { this.source = source; }
         public String getClearedBy() { return clearedBy; }
         public void setClearedBy(String clearedBy) { this.clearedBy = clearedBy; }
+        /** Ledger transaction created when this manual item was posted (null for cashbook items). */
+        public String getLedgerTxId() { return ledgerTxId; }
+        public void setLedgerTxId(String ledgerTxId) { this.ledgerTxId = ledgerTxId; }
+        public boolean isPosted() { return posted; }
+        public void setPosted(boolean posted) { this.posted = posted; }
 
         @Override
         public boolean equals(Object o) {

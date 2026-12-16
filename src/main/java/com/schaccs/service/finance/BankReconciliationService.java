@@ -103,9 +103,111 @@ public class BankReconciliationService {
     public void addItem(BankReconciliation rec, BankReconciliation.ReconciliationItem item) {
         com.schaccs.util.RoleGuard.requireFinanceAdmin();
         ensureNotLocked(rec);
+        if (item == null) {
+            throw new IllegalArgumentException("Item is required.");
+        }
+        AccountType bank = reconciliationBankAccount(rec);
+        boolean manual = !"CASHBOOK".equalsIgnoreCase(item.getSource());
+        if (manual) {
+            String type = item.getType() == null ? "" : item.getType().trim().toUpperCase(Locale.ROOT);
+            if (!"DEPOSIT".equals(type) && !"CHEQUE".equals(type)) {
+                throw new IllegalArgumentException("Item type must be DEPOSIT or CHEQUE.");
+            }
+            item.setType(type);
+            if (item.getAmount() == null || item.getAmount().compareTo(BigDecimal.ZERO) <= 0) {
+                throw new IllegalArgumentException("Item amount must be greater than zero.");
+            }
+            if (item.getPostedDate() == null) {
+                item.setPostedDate(LocalDate.now());
+            }
+            if (!new FiscalYearService().isTransactionAllowed(item.getPostedDate())) {
+                throw new IllegalStateException("Item date " + item.getPostedDate()
+                        + " is outside the open fiscal year.");
+            }
+            item.setSource("MANUAL");
+            if (item.getLedgerTxId() == null || item.getLedgerTxId().isBlank()) {
+                postManualItem(rec, item, bank);
+            }
+        }
         rec.addItem(item);
+        rec.setBookBalance(getBookBalance(bank));
         rec.calculate();
         PersistenceService.getInstance().saveAll();
+    }
+
+    private AccountType reconciliationBankAccount(BankReconciliation rec) {
+        if (rec == null) {
+            throw new IllegalArgumentException("Select a reconciliation first.");
+        }
+        if (rec.getBankAccountType() != null && !rec.getBankAccountType().isBlank()) {
+            try {
+                AccountType t = AccountType.valueOf(rec.getBankAccountType());
+                if (isSchoolBankAccount(t)) {
+                    return t;
+                }
+            } catch (IllegalArgumentException ignored) {
+                // fall through
+            }
+        }
+        throw new IllegalStateException("The reconciliation has no valid school bank account.");
+    }
+
+    /**
+     * Posts a manual reconciliation item to the double-entry ledger so the bank
+     * account balance and School Accounts cash position reflect it:
+     * DEPOSIT -> Dr bank account / Cr income (or M-Pesa clearing);
+     * CHEQUE -> Dr general expenses / Cr bank account. The created transaction
+     * id is linked on the item so it is never posted twice.
+     */
+    private void postManualItem(BankReconciliation rec, BankReconciliation.ReconciliationItem item,
+                                AccountType bank) {
+        String desc = item.getDescription() == null ? "" : item.getDescription().toLowerCase(Locale.ROOT);
+        String ref = item.getReference() == null || item.getReference().isBlank()
+                ? "REC-" + rec.getId().substring(0, 8).toUpperCase(Locale.ROOT) + "-" + System.currentTimeMillis() % 100000
+                : item.getReference().trim();
+        item.setReference(ref);
+        BigDecimal amount = CurrencyConfig.money(item.getAmount());
+        String narration = (item.getDescription() == null || item.getDescription().isBlank()
+                ? "Manual reconciliation " + item.getType().toLowerCase(Locale.ROOT) : item.getDescription())
+                + " (" + bank.getDisplayName() + ")";
+
+        JournalEntry journal = new JournalEntry();
+        journal.setDate(item.getPostedDate());
+        journal.setReference(ref);
+        journal.setNarration(narration);
+        if ("DEPOSIT".equals(item.getType())) {
+            AccountType contra;
+            if (desc.contains("mpesa") || desc.contains("m-pesa") || desc.contains("paybill")) {
+                contra = AccountType.MPESA_CLEARING;
+            } else if (desc.contains("fee") || desc.contains("tuition")) {
+                contra = AccountType.TUITION_FEES;
+            } else {
+                contra = AccountType.OTHER_INCOME;
+            }
+            journal.addLine(bank, "CASH_BANK", amount, CurrencyConfig.zero(),
+                    "Bank deposit — " + narration);
+            journal.addLine(contra, null, CurrencyConfig.zero(), amount,
+                    "Contra — " + narration);
+        } else {
+            journal.addLine(AccountType.GENERAL_EXPENSES, null, amount, CurrencyConfig.zero(),
+                    "Payment — " + narration);
+            journal.addLine(bank, "CASH_BANK", CurrencyConfig.zero(), amount,
+                    "Bank payment — " + narration);
+        }
+        java.util.Set<String> before = ledgerStore.getTransactions().stream()
+                .map(FinancialTransaction::getId).collect(Collectors.toSet());
+        engine.postJournal(journal, who(), null, null, null, TransactionType.JOURNAL);
+        String txId = ledgerStore.getTransactions().stream()
+                .filter(t -> !before.contains(t.getId()) && ref.equals(t.getReference()))
+                .map(FinancialTransaction::getId)
+                .findFirst().orElse(null);
+        item.setLedgerTxId(txId);
+        item.setPosted(true);
+        new com.schaccs.service.audit.AuditService().log("RECONCILIATION_ITEM_POSTED",
+                "BankReconciliationItem", item.getId(),
+                "{\"type\":\"" + item.getType() + "\",\"amount\":" + amount
+                        + ",\"bank\":\"" + bank.name() + "\",\"reference\":\""
+                        + ref.replace("\"", "'") + "\"}");
     }
 
     public List<BankReconciliation.ReconciliationItem> calculateUnclearedItems(BankReconciliation rec, AccountType accountType) {
@@ -365,6 +467,10 @@ public class BankReconciliationService {
         journal.addLine(bankAccount, null, CurrencyConfig.zero(), amount,
                 "Bank charges (direct debit) â€” " + narration);
         engine.postJournal(journal, who(), null, null, null, TransactionType.JOURNAL);
+        PersistenceService.getInstance().saveAll();
+        new com.schaccs.service.audit.AuditService().log("BANK_CHARGES_POSTED", "BankReconciliation", bankAccount.name(),
+                "{\"amount\":" + CurrencyConfig.money(amount) + ",\"reference\":\""
+                        + (reference == null ? "" : reference.replace("\"", "'")) + "\"}");
     }
 
     // =====================================================================
@@ -393,6 +499,10 @@ public class BankReconciliationService {
         journal.addLine(AccountType.MPESA_CLEARING, null, CurrencyConfig.zero(), amount,
                 "Clear M-Pesa in-transit â€” " + narration);
         engine.postJournal(journal, who(), null, null, null, TransactionType.TRANSFER);
+        PersistenceService.getInstance().saveAll();
+        new com.schaccs.service.audit.AuditService().log("MPESA_SWEEP_POSTED", "BankReconciliation", bankAccount.name(),
+                "{\"amount\":" + CurrencyConfig.money(amount) + ",\"reference\":\""
+                        + (reference == null ? "" : reference.replace("\"", "'")) + "\"}");
         return reference;
     }
 

@@ -1758,13 +1758,15 @@ public final class PersistenceService {
                         + "bank_account_type=excluded.bank_account_type, previous_month_variance=excluded.previous_month_variance");
              PreparedStatement itemPs = conn.prepareStatement(
                      "INSERT INTO bank_reconciliation_items (id, reconciliation_id, type, reference, description, "
-                             + "amount, cleared, posted_date, clearing_date, matched_statement_ref, source, cleared_by) "
-                             + "VALUES (?,?,?,?,?,?,?,?,?,?,?,?) "
+                             + "amount, cleared, posted_date, clearing_date, matched_statement_ref, source, cleared_by, "
+                             + "ledger_tx_id, posted) "
+                             + "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?) "
                              + "ON CONFLICT(id) DO UPDATE SET type=excluded.type, reference=excluded.reference, "
                              + "description=excluded.description, amount=excluded.amount, cleared=excluded.cleared, "
                              + "posted_date=excluded.posted_date, clearing_date=excluded.clearing_date, "
                              + "matched_statement_ref=excluded.matched_statement_ref, "
-                             + "source=excluded.source, cleared_by=excluded.cleared_by")) {
+                             + "source=excluded.source, cleared_by=excluded.cleared_by, "
+                             + "ledger_tx_id=excluded.ledger_tx_id, posted=excluded.posted")) {
             for (var rec : BankReconciliationStore.getInstance().getReconciliations()) {
                 ps.setString(1, rec.getId());
                 ps.setString(2, date(rec.getStatementDate()));
@@ -1792,6 +1794,8 @@ public final class PersistenceService {
                     itemPs.setString(10, item.getMatchedStatementRef());
                     itemPs.setString(11, item.getSource());
                     itemPs.setString(12, item.getClearedBy());
+                    itemPs.setString(13, item.getLedgerTxId());
+                    itemPs.setInt(14, item.isPosted() ? 1 : 0);
                     itemPs.addBatch();
                 }
             }
@@ -1848,6 +1852,8 @@ public final class PersistenceService {
                     try { item.setMatchedStatementRef(rs.getString("matched_statement_ref")); } catch (Exception ignored) {}
                     try { item.setSource(rs.getString("source")); } catch (Exception ignored) {}
                     try { item.setClearedBy(rs.getString("cleared_by")); } catch (Exception ignored) {}
+                    try { item.setLedgerTxId(rs.getString("ledger_tx_id")); } catch (Exception ignored) {}
+                    try { item.setPosted(rs.getInt("posted") == 1); } catch (Exception ignored) {}
                     rec.addItem(item);
                 }
             }
@@ -1856,7 +1862,7 @@ public final class PersistenceService {
 
     private void saveBankStatementEntries(Connection conn) throws SQLException {
         try (PreparedStatement ps = conn.prepareStatement(
-                "INSERT INTO bank_statement_entry (id, statement_date, description, reference, debit, credit, "
+                "INSERT OR IGNORE INTO bank_statement_entry (id, statement_date, description, reference, debit, credit, "
                         + "balance, reconciled, bank_account_type, adm_no, holder_name, matching_status, "
                         + "matched_student_id, resolution_note) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?) "
                         + "ON CONFLICT(id) DO UPDATE SET statement_date=excluded.statement_date, "
