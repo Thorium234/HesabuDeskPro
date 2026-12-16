@@ -29,6 +29,8 @@ import com.schaccs.repository.migration.MigrationV39BankStatementAccount;
 import com.schaccs.repository.migration.MigrationV40StatementMatching;
 import com.schaccs.repository.migration.MigrationV41ReconPostingConstraints;
 import com.schaccs.repository.migration.MigrationV42StatementDedupeHistory;
+import com.schaccs.repository.migration.MigrationV43PayrollPayslipGeneration;
+import com.schaccs.repository.migration.MigrationV44CleanStoredMojibake;
 import com.schaccs.repository.migration.SchemaMigration;
 import com.schaccs.util.CredentialCrypto;
 
@@ -455,7 +457,9 @@ public final class Database {
                 new MigrationV39BankStatementAccount(),
                 new MigrationV40StatementMatching(),
                 new MigrationV41ReconPostingConstraints(),
-                new MigrationV42StatementDedupeHistory()
+                new MigrationV42StatementDedupeHistory(),
+                new MigrationV43PayrollPayslipGeneration(),
+                new MigrationV44CleanStoredMojibake()
         );
         int version = fromVersion;
         for (SchemaMigration migration : migrations) {

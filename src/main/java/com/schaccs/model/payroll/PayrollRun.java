@@ -54,6 +54,8 @@ private String journalId;
     private BigDecimal peAvailableBalance = CurrencyConfig.zero();
     private BigDecimal overrunVariance = CurrencyConfig.zero();
     private boolean budgetAuthorized;
+    private boolean payslipsGenerated;
+    private LocalDateTime payslipsGeneratedAt;
     private String budgetAuthorizationRef;
     private String budgetAuthorizedBy;
 
@@ -144,6 +146,13 @@ private String journalId;
 
 public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+
+    /** True once one payslip PDF per employee has been issued for this posted run. */
+    public boolean isPayslipsGenerated() { return payslipsGenerated; }
+    public void setPayslipsGenerated(boolean payslipsGenerated) { this.payslipsGenerated = payslipsGenerated; }
+
+    public LocalDateTime getPayslipsGeneratedAt() { return payslipsGeneratedAt; }
+    public void setPayslipsGeneratedAt(LocalDateTime payslipsGeneratedAt) { this.payslipsGeneratedAt = payslipsGeneratedAt; }
 
     public boolean isBudgetOverrun() { return budgetOverrun; }
     public void setBudgetOverrun(boolean budgetOverrun) { this.budgetOverrun = budgetOverrun; }

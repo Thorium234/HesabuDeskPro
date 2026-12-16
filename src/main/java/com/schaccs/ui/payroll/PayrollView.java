@@ -126,7 +126,7 @@ public class PayrollView extends VBox implements MainLayout.Refreshable {
             }
         });
 
-        Button postBtn = new Button("Post to GL");
+        Button postBtn = new Button("Post & Issue Payslips");
         postBtn.getStyleClass().add("primary-button");
         postBtn.setOnAction(e -> {
             PayrollRun run = selectedRun();
@@ -135,8 +135,10 @@ public class PayrollView extends VBox implements MainLayout.Refreshable {
                 service.postPayroll(run.getId());
                 refresh();
                 updateOverrunBanner(run);
+                int issued = run.isPayslipsGenerated() ? service.findItemsByRunId(run.getId()).size() : 0;
                 showAlert(Alert.AlertType.INFORMATION, "Posted",
-                        "Payroll " + run.getRunNumber() + " posted to General Ledger.");
+                        "Payroll " + run.getRunNumber() + " posted to General Ledger. "
+                                + issued + " payslip(s) generated.");
             } catch (Exception ex) {
                 showAlert(Alert.AlertType.ERROR, "Error", ex.getMessage());
             }
@@ -153,6 +155,10 @@ public class PayrollView extends VBox implements MainLayout.Refreshable {
         Button batchPayslipsBtn = new Button("Batch Payslips (PDF)");
         batchPayslipsBtn.getStyleClass().add("secondary-button");
         batchPayslipsBtn.setOnAction(e -> exportBatchPayslips());
+
+        Button generatePayslipsBtn = new Button("Generate / Re-generate Payslips");
+        generatePayslipsBtn.getStyleClass().add("secondary-button");
+        generatePayslipsBtn.setOnAction(e -> generatePayslips());
 
         Button reverseBtn = new Button("Reverse");
         reverseBtn.getStyleClass().add("danger-button");
@@ -201,7 +207,7 @@ public class PayrollView extends VBox implements MainLayout.Refreshable {
         });
 
         FlowPane actions = new FlowPane(8, 8, approveBtn, postBtn, authorizeOverrunBtn,
-                remittanceBtn, batchPayslipsBtn, reverseBtn, recalcBtn, viewItemsBtn);
+                remittanceBtn, batchPayslipsBtn, generatePayslipsBtn, reverseBtn, recalcBtn, viewItemsBtn);
         actions.setAlignment(Pos.CENTER_LEFT);
 
         VBox content = new VBox(12, periodBox, runsTable, actions);
@@ -320,6 +326,20 @@ public class PayrollView extends VBox implements MainLayout.Refreshable {
         }
     }
 
+    private void generatePayslips() {
+        PayrollRun run = selectedRun();
+        if (run == null) return;
+        try {
+            int count = service.generatePayslipsForRun(run.getId());
+            refresh();
+            showAlert(Alert.AlertType.INFORMATION, "Payslips issued",
+                    count + " payslip(s) generated for " + run.getRunNumber()
+                            + ".\nFolder: " + service.payslipDirectory(run));
+        } catch (Exception ex) {
+            showAlert(Alert.AlertType.ERROR, "Payslip generation failed", ex.getMessage());
+        }
+    }
+
     private void exportBatchPayslips() {
         PayrollRun run = selectedRun();
         if (run == null) return;
@@ -378,12 +398,22 @@ public class PayrollView extends VBox implements MainLayout.Refreshable {
             showAlert(Alert.AlertType.WARNING, "No Selection", "Select an employee row first.");
             return;
         }
+        if (activeItemsRun.getStatus() != PayrollRun.PayrollStatus.POSTED
+                && activeItemsRun.getStatus() != PayrollRun.PayrollStatus.APPROVED) {
+            showAlert(Alert.AlertType.WARNING, "Payslip not available",
+                    "Payslips can be exported or re-printed only for approved or posted runs. Current status: "
+                            + activeItemsRun.getStatus());
+            return;
+        }
         FileChooser chooser = new FileChooser();
         FileDialogMemory.applyTo(chooser);
-        chooser.setTitle("Export Payslip PDF");
+        chooser.setTitle("Export / Re-print Payslip PDF");
         chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("PDF files", "*.pdf"));
-        chooser.setInitialFileName(FileNamingUtil.suggest(
-                "payslip-" + item.getEmployeeNumber() + "-" + activeItemsRun.getRunNumber() + ".pdf"));
+        java.nio.file.Path stored = service.payslipFile(activeItemsRun, item);
+        chooser.setInitialFileName(FileNamingUtil.suggest(stored.getFileName().toString()));
+        if (java.nio.file.Files.exists(stored)) {
+            chooser.setInitialDirectory(stored.getParent().toFile());
+        }
         File file = chooser.showSaveDialog(getScene() != null ? getScene().getWindow() : null);
         if (file == null) return;
         FileDialogMemory.remember(file);
@@ -434,8 +464,16 @@ public class PayrollView extends VBox implements MainLayout.Refreshable {
         postedCol.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getPostedBy()));
         postedCol.setPrefWidth(110);
 
+        TableColumn<PayrollRun, String> payslipsCol = new TableColumn<>("Payslips");
+        payslipsCol.setCellValueFactory(d -> {
+            PayrollRun r = d.getValue();
+            if (r.getStatus() != PayrollRun.PayrollStatus.POSTED) return new SimpleStringProperty("—");
+            return new SimpleStringProperty(r.isPayslipsGenerated() ? "Issued" : "Not issued");
+        });
+        payslipsCol.setPrefWidth(95);
+
         runsTable.getColumns().addAll(runNoCol, periodCol, statusCol, empCountCol,
-                grossCol, deductionsCol, netCol, preparedCol, postedCol);
+                grossCol, deductionsCol, netCol, preparedCol, postedCol, payslipsCol);
         runsTable.setItems(service.getStore().getPayrollRuns());
         runsTable.setPlaceholder(new Label("No payroll runs yet. Pick a month/year above and press Generate."));
         runsTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);

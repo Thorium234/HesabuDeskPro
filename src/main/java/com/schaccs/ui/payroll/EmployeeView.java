@@ -68,7 +68,7 @@ public class EmployeeView extends VBox implements MainLayout.Refreshable {
     private final Label ytdOther = new Label("KES 0");
     private final Label ytdNet = new Label("KES 0");
     private final Label ytdEmpty = new Label("No payslips issued yet");
-    private final Button exportPayslipBtn = new Button("Export / Re-print Payslip PDF");
+    private final Button exportPayslipBtn = new Button("Re-print Payslip PDF");
 
     private final TextField empNoField = new TextField();
     private final TextField firstNameField = new TextField();
@@ -501,10 +501,14 @@ public class EmployeeView extends VBox implements MainLayout.Refreshable {
         }
         FileChooser chooser = new FileChooser();
         FileDialogMemory.applyTo(chooser);
-        chooser.setTitle("Export Payslip PDF");
+        chooser.setTitle("Re-print Payslip PDF");
         chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("PDF files", "*.pdf"));
-        chooser.setInitialFileName(FileNamingUtil.suggest(
-                "payslip-" + viewing.getEmployeeNumber() + "-" + selected.runNumber() + ".pdf"));
+        java.nio.file.Path stored = new com.schaccs.service.payroll.PayrollService()
+                .payslipFile(selected.run(), selected.item());
+        chooser.setInitialFileName(FileNamingUtil.suggest(stored.getFileName().toString()));
+        if (java.nio.file.Files.exists(stored)) {
+            chooser.setInitialDirectory(stored.getParent().toFile());
+        }
         File file = chooser.showSaveDialog(getScene() != null ? getScene().getWindow() : null);
         if (file == null) {
             return;

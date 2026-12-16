@@ -21,6 +21,7 @@ import com.schaccs.store.RecycleBinStore;
 import com.schaccs.store.SchoolCustomStore;
 import com.schaccs.store.StatutoryConfigStore;
 import com.schaccs.store.StudentStore;
+import com.schaccs.store.StatementImportStore;
 import com.schaccs.store.StudentTermBalanceStore;
 import com.schaccs.store.VoucherStore;
 
@@ -140,6 +141,7 @@ public final class SystemResetService {
         StudentTermBalanceStore.getInstance().clear();
         CleanDataStore.getInstance().clear();
         CapitationStore.getInstance().clear();
+        StatementImportStore.getInstance().clear();
     }
 
     private record SavedAdmin(String username, String displayName, String role,

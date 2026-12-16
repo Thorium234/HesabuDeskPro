@@ -10,7 +10,9 @@ import com.schaccs.model.payroll.Employee;
 import com.schaccs.model.payroll.PayrollItem;
 import com.schaccs.model.payroll.PayrollRun;
 import com.schaccs.model.payroll.SalaryStructure;
+import com.schaccs.repository.Database;
 import com.schaccs.repository.PersistenceService;
+import com.schaccs.service.export.PdfExportService;
 import com.schaccs.service.audit.AuditService;
 import com.schaccs.store.EmployeeStore;
 import com.schaccs.store.LedgerStore;
@@ -154,10 +156,93 @@ public class PayrollService {
         run.setPostedBy(AppConfig.getInstance().getCurrentUser());
         run.setPostedAt(LocalDateTime.now());
         run.setJournalId(journalId);
+        run.setPayslipsGenerated(false);
+        run.setPayslipsGeneratedAt(null);
 
         auditService.log("PAYROLL_POSTED", "PayrollRun", run.getId(),
                 "Posted payroll " + run.getRunNumber() + " — Journal: " + journalId);
         PersistenceService.getInstance().saveAll();
+
+        // Issue one payslip PDF per employee. If this fails the run stays POSTED
+        // but the flag remains false so the user can retry from the UI.
+        try {
+            generatePayslipsForRun(runId);
+        } catch (RuntimeException e) {
+            run.setPayslipsGenerated(false);
+            run.setPayslipsGeneratedAt(null);
+            PersistenceService.getInstance().saveAll();
+            auditService.log("PAYSLIP_GENERATION_FAILED", "PayrollRun", run.getId(),
+                    "Payroll " + run.getRunNumber() + " posted but payslip generation failed: " + e.getMessage());
+            throw new IllegalStateException("Payroll " + run.getRunNumber()
+                    + " was posted, but payslips could not be generated: " + e.getMessage()
+                    + ". Use Generate / Re-generate Payslips to retry.", e);
+        }
+    }
+
+    /** Folder holding the auto-generated payslips of a run. */
+    public java.nio.file.Path payslipDirectory(PayrollRun run) {
+        String runNumber = run.getRunNumber() == null || run.getRunNumber().isBlank()
+                ? run.getId() : run.getRunNumber();
+        String safeRun = runNumber.replaceAll("[^A-Za-z0-9._-]+", "-");
+        return Database.getInstance().getDatabaseDirectory().resolve("payslips").resolve(safeRun);
+    }
+
+    /** Stored payslip file path for one employee item in a run. */
+    public java.nio.file.Path payslipFile(PayrollRun run, PayrollItem item) {
+        String emp = item.getEmployeeNumber() == null || item.getEmployeeNumber().isBlank()
+                ? item.getEmployeeId() : item.getEmployeeNumber();
+        String safeEmp = (emp == null ? "employee" : emp).replaceAll("[^A-Za-z0-9._-]+", "-");
+        String runNumber = run.getRunNumber() == null ? run.getId() : run.getRunNumber();
+        String safeRun = runNumber.replaceAll("[^A-Za-z0-9._-]+", "-");
+        return payslipDirectory(run).resolve("payslip-" + safeEmp + "-" + safeRun + ".pdf");
+    }
+
+    /**
+     * Generates (or re-generates, overwriting) one payslip PDF per PayrollItem
+     * of a POSTED run into the run's payslips folder, sets payslipsGenerated
+     * and persists. Idempotent; returns the number of payslips issued.
+     */
+    public int generatePayslipsForRun(String runId) {
+        RoleGuard.requireFinanceAdmin();
+        PayrollRun run = requireRun(runId);
+        if (run.getStatus() != PayrollRun.PayrollStatus.POSTED) {
+            throw new IllegalStateException("Payslips can only be generated for a posted payroll run. Current status: "
+                    + run.getStatus());
+        }
+        List<PayrollItem> items = payrollStore.findItemsByRunId(runId);
+        if (items.isEmpty()) {
+            throw new IllegalStateException("No payroll items found for run: " + runId);
+        }
+        java.nio.file.Path dir = payslipDirectory(run);
+        try {
+            java.nio.file.Files.createDirectories(dir);
+            PdfExportService pdf = new PdfExportService();
+            for (PayrollItem item : items) {
+                Employee emp = employeeStore.findById(item.getEmployeeId())
+                        .or(() -> employeeStore.findByEmployeeNumber(item.getEmployeeNumber()))
+                        .orElse(null);
+                java.nio.file.Path target = payslipFile(run, item);
+                pdf.exportPayslip(target, run, item, emp);
+                if (!java.nio.file.Files.exists(target) || java.nio.file.Files.size(target) <= 0) {
+                    throw new IllegalStateException("Payslip file was not created for "
+                            + (item.getEmployeeName() == null ? item.getEmployeeNumber() : item.getEmployeeName()));
+                }
+            }
+            run.setPayslipsGenerated(true);
+            run.setPayslipsGeneratedAt(LocalDateTime.now());
+            PersistenceService.getInstance().saveAll();
+            auditService.log("PAYSLIPS_ISSUED", "PayrollRun", run.getId(),
+                    "Issued " + items.size() + " payslip(s) for payroll " + run.getRunNumber()
+                            + " in " + dir);
+            return items.size();
+        } catch (Exception e) {
+            run.setPayslipsGenerated(false);
+            run.setPayslipsGeneratedAt(null);
+            PersistenceService.getInstance().saveAll();
+            auditService.log("PAYSLIP_GENERATION_FAILED", "PayrollRun", run.getId(),
+                    "Payslip generation failed for payroll " + run.getRunNumber() + ": " + e.getMessage());
+            throw new IllegalStateException("Payslip generation failed: " + e.getMessage(), e);
+        }
     }
 
     /**
@@ -176,6 +261,8 @@ public class PayrollService {
         String reversalJournalId = accountingIntegration.postPayrollReversal(run, payrollStore.findItemsByRunId(runId));
 
         run.setStatus(PayrollRun.PayrollStatus.REVERSED);
+        run.setPayslipsGenerated(false);
+        run.setPayslipsGeneratedAt(null);
         run.setNotes("Reversed by " + AppConfig.getInstance().getCurrentUser()
                 + " — Reversal journal: " + reversalJournalId);
 

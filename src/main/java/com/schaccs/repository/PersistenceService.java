@@ -167,6 +167,7 @@ public final class PersistenceService {
         CleanDataStore.getInstance().clear();
         CapitationStore.getInstance().clear();
         StatementImportStore.getInstance().clear();
+        BankStatementStore.getInstance().clear();
     }
 
     public synchronized void saveAll() {
@@ -2864,8 +2865,9 @@ public final class PersistenceService {
                     total_shif, total_pension, employee_count, prepared_by, approved_by, posted_by,
                     prepared_at, approved_at, posted_at, journal_id, reversal_of_id, notes, created_at,
                     budget_overrun, pe_available_balance, overrun_variance, budget_authorized,
-                    budget_authorization_ref, budget_authorized_by)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                    budget_authorization_ref, budget_authorized_by,
+                    payslips_generated, payslips_generated_at)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
                 ON CONFLICT(id) DO UPDATE SET run_number=excluded.run_number,
                     month=excluded.month, year=excluded.year, period_start=excluded.period_start,
                     period_end=excluded.period_end, status=excluded.status,
@@ -2881,7 +2883,9 @@ public final class PersistenceService {
                     budget_overrun=excluded.budget_overrun, pe_available_balance=excluded.pe_available_balance,
                     overrun_variance=excluded.overrun_variance, budget_authorized=excluded.budget_authorized,
                     budget_authorization_ref=excluded.budget_authorization_ref,
-                    budget_authorized_by=excluded.budget_authorized_by
+                    budget_authorized_by=excluded.budget_authorized_by,
+                    payslips_generated=excluded.payslips_generated,
+                    payslips_generated_at=excluded.payslips_generated_at
                 """)) {
             for (PayrollRun r : PayrollStore.getInstance().getPayrollRuns()) {
                 ps.setString(1, r.getId());
@@ -2915,6 +2919,8 @@ public final class PersistenceService {
                 ps.setInt(29, boolInt(r.isBudgetAuthorized()));
                 ps.setString(30, r.getBudgetAuthorizationRef());
                 ps.setString(31, r.getBudgetAuthorizedBy());
+                ps.setInt(32, r.isPayslipsGenerated() ? 1 : 0);
+                ps.setString(33, dateTime(r.getPayslipsGeneratedAt()));
                 ps.addBatch();
             }
             ps.executeBatch();
@@ -2958,6 +2964,12 @@ public final class PersistenceService {
                 r.setBudgetAuthorized(rs.getInt("budget_authorized") != 0);
                 r.setBudgetAuthorizationRef(rs.getString("budget_authorization_ref"));
                 r.setBudgetAuthorizedBy(rs.getString("budget_authorized_by"));
+                try {
+                    r.setPayslipsGenerated(rs.getInt("payslips_generated") != 0);
+                    r.setPayslipsGeneratedAt(parseDateTime(rs.getString("payslips_generated_at")));
+                } catch (SQLException ignored) {
+                    // schema before V43
+                }
                 store.getPayrollRuns().add(r);
             }
         }
