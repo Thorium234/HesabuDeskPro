@@ -39,6 +39,16 @@ public class MainLayout extends BorderPane {
         titles.put(key, title);
     }
 
+    /** True when a view has been registered under this key. */
+    public boolean hasView(String key) {
+        return key != null && factories.containsKey(key);
+    }
+
+    /** All registered navigation keys (for validation/tests). */
+    public java.util.Set<String> registeredKeys() {
+        return java.util.Collections.unmodifiableSet(factories.keySet());
+    }
+
     public void show(String key) {
         show(key, null);
     }

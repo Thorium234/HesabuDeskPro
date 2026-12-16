@@ -204,4 +204,12 @@ public class Sidebar extends VBox {
     public String getActive() {
         return active;
     }
+
+    /** Every top-level navigation key declared by the sidebar. */
+    public static final java.util.List<String> ALL_KEYS = java.util.List.of(
+            DASHBOARD, STUDENTS, RECYCLE_BIN, MID_TERM_ENROLLMENTS, TRANSITIONS, CALENDAR,
+            FEES, PAY, RECEIPTS, VOUCHERS, USERS, REPORTS, AUDIT_LOG, SCHOOL_ACCOUNTS,
+            BANK_RECONCILIATION, SYNC, FEE_REMINDER, CLEARANCE_FORM, SMS, FIXED_ASSETS,
+            EMPLOYEES, PAYROLL, SCHOOL_CUSTOM, PROCUREMENT, TENDERS, SUPPLIERS, CONTRACTS,
+            SETTINGS, HELP);
 }

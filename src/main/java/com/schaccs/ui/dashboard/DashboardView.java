@@ -306,12 +306,10 @@ public class DashboardView extends VBox implements MainLayout.Refreshable {
     }
 
     private void navigateTo(String key) {
-        if (getScene() == null || getScene().getRoot() == null) {
-            return;
-        }
-        if (getScene().getRoot() instanceof MainLayout layout) {
-            layout.show(key);
-        }
+        // The scene root is a wrapper BorderPane (title bar + MainLayout), and
+        // the dashboard may be nested in a responsive ScrollPane, so resolve
+        // the MainLayout through the parent chain / scene tree.
+        com.schaccs.ui.layout.NavigationUtil.navigate(this, key);
     }
 
     private void refreshAttention(DashboardStatsService.DashboardStats stats) {
