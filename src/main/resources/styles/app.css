@@ -270,6 +270,36 @@
     -fx-opacity: 0;
 }
 
+.table-view .scroll-bar:horizontal {
+    -fx-pref-height: 10;
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+}
+
+.table-view .scroll-bar:horizontal .track {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+}
+
+.table-view .scroll-bar:horizontal .thumb {
+    -fx-background-color: #aaaaaa;
+    -fx-background-radius: 5;
+    -fx-pref-height: 6;
+    -fx-min-height: 6;
+}
+
+.table-view .scroll-bar:horizontal .thumb:hover,
+.table-view .scroll-bar:horizontal .thumb:pressed {
+    -fx-background-color: #888888;
+}
+
+.table-view .scroll-bar:horizontal .increment-button,
+.table-view .scroll-bar:horizontal .decrement-button {
+    -fx-pref-width: 0;
+    -fx-padding: 0;
+    -fx-opacity: 0;
+}
+
 .card {
     -fx-background-color: white;
     -fx-background-radius: 10;

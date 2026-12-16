@@ -8,6 +8,7 @@ import com.schaccs.model.student.StudentFeeLedger;
 import com.schaccs.config.AppConfig;
 import com.schaccs.repository.PersistenceService;
 import com.schaccs.service.audit.AuditService;
+import com.schaccs.store.ReceiptStore;
 import com.schaccs.store.RecycleBinStore;
 import com.schaccs.store.StudentStore;
 import com.schaccs.util.RoleGuard;
@@ -62,7 +63,33 @@ public class StudentService {
     }
 
     public List<String> updateStudent(Student student) {
+        return updateStudent(student, null);
+    }
+
+    /**
+     * Update a student. When the pre-edit snapshot is given, every changed field
+     * (including a changed admission number) is written to the audit trail with
+     * its previous and new value. All records stay attached by student id.
+     */
+    public List<String> updateStudent(Student student, Student before) {
         RoleGuard.requireDataEntry();
+        List<String> errors = validateUpdate(student);
+        if (errors.isEmpty()) {
+            if (before != null && before.getAdmissionNumber() != null
+                    && !before.getAdmissionNumber().equalsIgnoreCase(student.getAdmissionNumber())) {
+                ReceiptStore.getInstance().getReceipts().stream()
+                        .filter(r -> student.getId().equals(r.getStudentId()))
+                        .forEach(r -> r.setAdmissionNumber(student.getAdmissionNumber()));
+            }
+            auditService.log("UPDATE", "Student", student.getAdmissionNumber(),
+                    describeStudentUpdate(student, before));
+            PersistenceService.getInstance().saveAll();
+        }
+        return errors;
+    }
+
+    /** Check an edit before it is applied or saved; returns the validation errors. */
+    public List<String> validateUpdate(Student student) {
         List<String> errors = validator.validate(student, false);
         if (errors.isEmpty()) {
             store.findByAdmissionNumber(student.getAdmissionNumber()).ifPresent(other -> {
@@ -71,12 +98,37 @@ public class StudentService {
                 }
             });
         }
-        if (errors.isEmpty()) {
-            auditService.log("UPDATE", "Student", student.getAdmissionNumber(),
-                    "Updated student record for " + student.getName() + " (" + student.getFormClass() + ", " + student.getBoardingStatus() + ")");
-            PersistenceService.getInstance().saveAll();
-        }
         return errors;
+    }
+
+    private String describeStudentUpdate(Student after, Student before) {
+        String base = "Updated student record for " + after.getName() + " ("
+                + after.getFormClass() + ", " + after.getBoardingStatus() + ")";
+        if (before == null) {
+            return base;
+        }
+        List<String> changes = new ArrayList<>();
+        addChange(changes, "Admission number", before.getAdmissionNumber(), after.getAdmissionNumber());
+        addChange(changes, "Name", before.getName(), after.getName());
+        addChange(changes, "Class", before.getFormClass(), after.getFormClass());
+        addChange(changes, "Stream", before.getStream(), after.getStream());
+        addChange(changes, "Gender", before.getGender(), after.getGender());
+        addChange(changes, "Boarding status", before.getBoardingStatus(), after.getBoardingStatus());
+        addChange(changes, "Status", before.getStatus(), after.getStatus());
+        addChange(changes, "Phone", before.getPhone(), after.getPhone());
+        addChange(changes, "Parent / Guardian", before.getParentName(), after.getParentName());
+        addChange(changes, "Academic year", before.getAcademicYear(), after.getAcademicYear());
+        addChange(changes, "Enrollment date", before.getEnrollmentDate(), after.getEnrollmentDate());
+        if (changes.isEmpty()) {
+            return base + ". No field values changed.";
+        }
+        return base + ". Changed: " + String.join("; ", changes);
+    }
+
+    private void addChange(List<String> changes, String field, Object oldValue, Object newValue) {
+        if (!java.util.Objects.equals(oldValue, newValue)) {
+            changes.add(field + " '" + oldValue + "' -> '" + newValue + "'");
+        }
     }
 
     public void markInactive(Student student) {

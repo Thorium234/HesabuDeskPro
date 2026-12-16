@@ -151,6 +151,13 @@
 .dark .table-view .scroll-bar:vertical .thumb {
     -fx-background-color: #555555;
 }
+.dark .table-view .scroll-bar:horizontal .thumb {
+    -fx-background-color: #555555;
+}
+.dark .table-view .scroll-bar:horizontal .thumb:hover,
+.dark .table-view .scroll-bar:horizontal .thumb:pressed {
+    -fx-background-color: #777777;
+}
 .dark .sidebar-scroll .scroll-bar:vertical .thumb {
     -fx-background-color: rgba(255, 255, 255, 0.2);
 }

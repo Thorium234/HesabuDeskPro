@@ -79,6 +79,9 @@ public final class AccountStore {
         seedDefaultFundSources();
         if (!accounts.isEmpty()) return;
         for (AccountType type : AccountType.values()) {
+            if (findAccountByCode(type.getCode()).isPresent()) {
+                continue;
+            }
             Account a = new Account();
             a.setCode(type.getCode());
             a.setName(type.getDisplayName());

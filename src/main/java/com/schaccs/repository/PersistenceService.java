@@ -213,6 +213,7 @@ public final class PersistenceService {
             saveContractMilestones(conn);
             saveProcurementApprovals(conn);
             saveCapitationRecords(conn);
+            syncStudentAdmissionNumbers(conn);
             pruneDeletedRows(conn);
         });
     }
@@ -921,6 +922,7 @@ public final class PersistenceService {
                     lifecycle_status, is_deleted, deleted_at, deletion_reason, course_duration_years)
                 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
                 ON CONFLICT(id) DO UPDATE SET
+                    admission_number=excluded.admission_number,
                     name=excluded.name, gender=excluded.gender, form_class=excluded.form_class, stream=excluded.stream,
                     boarding_status=excluded.boarding_status, parent_name=excluded.parent_name, phone=excluded.phone,
                     avatar_path=excluded.avatar_path, year_of_admission=excluded.year_of_admission, academic_year=excluded.academic_year, status=excluded.status,
@@ -959,6 +961,31 @@ public final class PersistenceService {
             ps.executeBatch();
         }
         saveStudentLedgers(conn);
+    }
+
+    /**
+     * Keep the admission-number copies on linked records in step with an edited
+     * admission number. Every record stays attached by student_id, so nothing is
+     * lost; this only refreshes the displayed admission number after all tables
+     * have been saved.
+     */
+    private void syncStudentAdmissionNumbers(Connection conn) throws SQLException {
+        StudentStore store = StudentStore.getInstance();
+        try (PreparedStatement receiptPs = conn.prepareStatement(
+                "UPDATE receipts SET admission_number = ? WHERE student_id = ?");
+             PreparedStatement midTermPs = conn.prepareStatement(
+                     "UPDATE mid_term_enrollments SET admission_number = ? WHERE student_id = ?")) {
+            for (Student s : store.getStudents()) {
+                receiptPs.setString(1, s.getAdmissionNumber());
+                receiptPs.setString(2, s.getId());
+                receiptPs.addBatch();
+                midTermPs.setString(1, s.getAdmissionNumber());
+                midTermPs.setString(2, s.getId());
+                midTermPs.addBatch();
+            }
+            receiptPs.executeBatch();
+            midTermPs.executeBatch();
+        }
     }
 
     /**
@@ -2366,6 +2393,54 @@ public final class PersistenceService {
             }
             ps.executeBatch();
         }
+        // One account per code: skip duplicates held in memory, and merge any
+        // older row that uses the same code under a different id. This repairs
+        // databases seeded twice with fresh account ids so saving never fails
+        // with a UNIQUE constraint error on accounts.code.
+        List<Account> accountsToSave = new ArrayList<>();
+        Set<String> seenCodes = new HashSet<>();
+        for (Account a : store.getAccounts()) {
+            if (a == null) {
+                continue;
+            }
+            String code = a.getCode() == null ? "" : a.getCode().trim();
+            if (!code.isEmpty() && !seenCodes.add(code.toUpperCase(java.util.Locale.ROOT))) {
+                continue;
+            }
+            accountsToSave.add(a);
+        }
+        try (PreparedStatement find = conn.prepareStatement(
+                     "SELECT id FROM accounts WHERE code = ? AND id <> ?");
+             PreparedStatement relinkBudget = conn.prepareStatement(
+                     "UPDATE budget_lines SET account_id = ? WHERE account_id = ?");
+             PreparedStatement relinkChildren = conn.prepareStatement(
+                     "UPDATE accounts SET parent_id = ? WHERE parent_id = ?");
+             PreparedStatement deleteOld = conn.prepareStatement(
+                     "DELETE FROM accounts WHERE id = ?")) {
+            for (Account a : accountsToSave) {
+                if (a.getCode() == null || a.getCode().isBlank()) {
+                    continue;
+                }
+                find.setString(1, a.getCode());
+                find.setString(2, a.getId());
+                List<String> oldIds = new ArrayList<>();
+                try (ResultSet rs = find.executeQuery()) {
+                    while (rs.next()) {
+                        oldIds.add(rs.getString("id"));
+                    }
+                }
+                for (String oldId : oldIds) {
+                    relinkBudget.setString(1, a.getId());
+                    relinkBudget.setString(2, oldId);
+                    relinkBudget.executeUpdate();
+                    relinkChildren.setString(1, a.getId());
+                    relinkChildren.setString(2, oldId);
+                    relinkChildren.executeUpdate();
+                    deleteOld.setString(1, oldId);
+                    deleteOld.executeUpdate();
+                }
+            }
+        }
         try (PreparedStatement ps = conn.prepareStatement("""
                 INSERT INTO accounts (id, code, name, parent_id, normal_balance, statement_category,
                     active, is_control_account, fund_source_id, account_type)
@@ -2376,7 +2451,7 @@ public final class PersistenceService {
                     active=excluded.active, is_control_account=excluded.is_control_account,
                     fund_source_id=excluded.fund_source_id, account_type=excluded.account_type
                 """)) {
-            for (Account a : store.getAccounts()) {
+            for (Account a : accountsToSave) {
                 ps.setString(1, a.getId());
                 ps.setString(2, a.getCode());
                 ps.setString(3, a.getName());

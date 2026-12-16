@@ -277,7 +277,8 @@ public class SmsView extends VBox implements MainLayout.Refreshable {
         status.setPrefWidth(170);
 
         groupTable.getColumns().addAll(phone, student, adm, cls, bal, msg, status);
-        groupTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        groupTable.setColumnResizePolicy(TableView.UNCONSTRAINED_RESIZE_POLICY);
+        groupTable.setMinWidth(0);
         groupTable.setMinHeight(180);
         groupTable.setPrefHeight(260);
         groupTable.setMaxHeight(Double.MAX_VALUE);
@@ -487,7 +488,8 @@ public class SmsView extends VBox implements MainLayout.Refreshable {
         table.getColumns().add(phone);
         table.getColumns().add(msg);
         table.getColumns().add(status);
-        table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        table.setColumnResizePolicy(TableView.UNCONSTRAINED_RESIZE_POLICY);
+        table.setMinWidth(0);
         table.setMinHeight(160);
         table.setPrefHeight(240);
         table.setMaxHeight(Double.MAX_VALUE);

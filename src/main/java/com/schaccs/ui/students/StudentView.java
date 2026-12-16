@@ -34,7 +34,9 @@ import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
+import javafx.scene.control.MenuItem;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.Tab;
 import javafx.scene.control.ScrollPane;
@@ -149,6 +151,10 @@ public class StudentView extends VBox implements MainLayout.Refreshable {
         addBtn.getStyleClass().add("primary-button");
         addBtn.setOnAction(e -> { clearForm(); switchToForm(); });
 
+        Button editBtn = new Button("Edit Selected");
+        editBtn.getStyleClass().add("secondary-button");
+        editBtn.setOnAction(e -> editSelected());
+
         Button deleteBtn = new Button("Delete");
         deleteBtn.getStyleClass().add("danger-button");
         deleteBtn.setGraphic(new FontIcon(FontAwesomeSolid.TRASH));
@@ -164,7 +170,7 @@ public class StudentView extends VBox implements MainLayout.Refreshable {
         clearanceBtn.setGraphic(new FontIcon(FontAwesomeSolid.FILE_PDF));
         clearanceBtn.setOnAction(e -> exportClearanceFormSelected());
 
-        FlowPane toolbar = new FlowPane(10, 10, searchBar, addBtn, deleteBtn, writeOffBtn, clearanceBtn, importBtn,
+        FlowPane toolbar = new FlowPane(10, 10, searchBar, addBtn, editBtn, deleteBtn, writeOffBtn, clearanceBtn, importBtn,
                 importBalanceBtn, balanceTemplateBtn, cleanDataBtn, exportBtn, templateBtn);
         toolbar.setAlignment(Pos.CENTER_LEFT);
         this.cleanDataBtn = cleanDataBtn;
@@ -387,6 +393,27 @@ public class StudentView extends VBox implements MainLayout.Refreshable {
                     }
                 }
             };
+            ContextMenu rowMenu = new ContextMenu();
+            MenuItem editItem = new MenuItem("Edit Student");
+            editItem.setOnAction(e -> {
+                if (row.getItem() != null) {
+                    loadForm(row.getItem());
+                    switchToForm();
+                }
+            });
+            MenuItem deleteItem = new MenuItem("Move to Recycle Bin");
+            deleteItem.setOnAction(e -> {
+                if (row.getItem() == null) {
+                    return;
+                }
+                if (!table.getSelectionModel().getSelectedItems().contains(row.getItem())) {
+                    table.getSelectionModel().clearSelection();
+                    table.getSelectionModel().select(row.getItem());
+                }
+                deleteSelected();
+            });
+            rowMenu.getItems().addAll(editItem, deleteItem);
+            row.setContextMenu(rowMenu);
             row.setOnMouseClicked(e -> {
                 if (e.getClickCount() == 2 && !row.isEmpty() && row.getItem() != null) {
                     loadForm(row.getItem());
@@ -449,7 +476,7 @@ public class StudentView extends VBox implements MainLayout.Refreshable {
     private void loadForm(Student s) {
         editing = s;
         admField.setText(safe(s.getAdmissionNumber()));
-        admField.setDisable(true);
+        admField.setDisable(false);
         nameField.setText(safe(s.getName()));
         classBox.setValue(s.getFormClass());
         streamBox.setValue(s.getStream());
@@ -535,37 +562,101 @@ public class StudentView extends VBox implements MainLayout.Refreshable {
             PersistenceService.getInstance().saveAll();
             AlertUtil.info("Saved", "Student " + adm + " added with Term 1 fees charged.");
         } else {
+            Student before = snapshotOf(editing);
             BoardingStatus previousStatus = editing.getBoardingStatus();
-            editing.setAdmissionNumber(adm);
-            editing.setName(name);
-            editing.setFormClass(formClass);
-            editing.setStream(stream);
-            editing.setGender(gender);
-            editing.setPhone(phone);
-            editing.setParentName(parentName);
-            editing.setAcademicYear(resolveAcademicYear());
-            if (statusBox.getValue() != null) {
-                editing.setStatus(statusBox.getValue());
-                editing.setLifecycleStatus(statusBox.getValue().name());
+            try {
+                editing.setAdmissionNumber(adm);
+                editing.setName(name);
+                editing.setFormClass(formClass);
+                editing.setStream(stream);
+                editing.setGender(gender);
+                editing.setPhone(phone);
+                editing.setParentName(parentName);
+                editing.setAcademicYear(resolveAcademicYear());
+                if (statusBox.getValue() != null) {
+                    editing.setStatus(statusBox.getValue());
+                    editing.setLifecycleStatus(statusBox.getValue().name());
+                }
+                applyCourseFields(editing);
+                // Check the edit before any transition writes charges or saves.
+                List<String> errors = studentService.validateUpdate(editing);
+                if (!errors.isEmpty()) {
+                    restoreStudent(editing, before);
+                    AlertUtil.warn("Validation", String.join("\n", errors));
+                    return;
+                }
+                if (previousStatus != boarding) {
+                    StudentFeeLedger ledger = StudentStore.getInstance().getLedger(editing.getId());
+                    StudentTransitionService.TransitionResult transition =
+                            new StudentTransitionService().apply(editing, boarding, ledger.getCurrentTerm());
+                    if (!transition.success()) {
+                        restoreStudent(editing, before);
+                        AlertUtil.warn("Transition blocked", String.join("\n", transition.errors()));
+                        return;
+                    }
+                } else {
+                    editing.setBoardingStatus(boarding);
+                }
+                errors = studentService.updateStudent(editing, before);
+                if (!errors.isEmpty()) {
+                    restoreStudent(editing, before);
+                    AlertUtil.warn("Validation", String.join("\n", errors));
+                    return;
+                }
+                PersistenceService.getInstance().saveAll();
+                boolean admissionChanged = !safe(before.getAdmissionNumber()).equalsIgnoreCase(adm);
+                AlertUtil.info("Saved", admissionChanged
+                        ? "Student details updated. Admission number changed from "
+                          + before.getAdmissionNumber() + " to " + adm
+                          + ". All existing records stay attached to this student."
+                        : "Student details updated.");
+            } catch (RuntimeException ex) {
+                restoreStudent(editing, before);
+                throw ex;
             }
-            applyCourseFields(editing);
-            if (previousStatus != boarding) {
-                StudentFeeLedger ledger = StudentStore.getInstance().getLedger(editing.getId());
-                new StudentTransitionService().apply(editing, boarding, ledger.getCurrentTerm());
-            } else {
-                editing.setBoardingStatus(boarding);
-            }
-            List<String> errors = studentService.updateStudent(editing);
-            if (!errors.isEmpty()) {
-                AlertUtil.warn("Validation", String.join("\n", errors));
-                return;
-            }
-            PersistenceService.getInstance().saveAll();
-            AlertUtil.info("Saved", "Student details updated.");
         }
         table.refresh();
         clearForm();
         switchToList();
+    }
+
+    private void editSelected() {
+        Student selected = table.getSelectionModel().getSelectedItem();
+        if (selected == null || selected.isDeleted()) {
+            AlertUtil.warn("No selection", "Select a student in the list, then click Edit Selected.");
+            return;
+        }
+        loadForm(selected);
+        switchToForm();
+    }
+
+    private static Student snapshotOf(Student source) {
+        Student copy = Student.withId(source.getId());
+        copyStudentFields(copy, source);
+        return copy;
+    }
+
+    private static void restoreStudent(Student target, Student source) {
+        copyStudentFields(target, source);
+    }
+
+    private static void copyStudentFields(Student target, Student source) {
+        target.setAdmissionNumber(source.getAdmissionNumber());
+        target.setName(source.getName());
+        target.setFormClass(source.getFormClass());
+        target.setStream(source.getStream());
+        target.setGender(source.getGender());
+        target.setBoardingStatus(source.getBoardingStatus());
+        target.setAcademicYear(source.getAcademicYear());
+        target.setYearOfAdmission(source.getYearOfAdmission());
+        target.setStatus(source.getStatus());
+        target.setLifecycleStatus(source.getLifecycleStatus());
+        target.setPhone(source.getPhone());
+        target.setParentName(source.getParentName());
+        target.setDurationValue(source.getDurationValue());
+        target.setDurationUnit(source.getDurationUnit());
+        target.setEnrollmentDate(source.getEnrollmentDate());
+        target.setExpectedCompletionDate(source.getExpectedCompletionDate());
     }
 
     private void applyCourseFields(Student s) {
