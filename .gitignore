@@ -42,3 +42,4 @@ exports/
 *.pem
 *.key
 secrets/
+.pdf
