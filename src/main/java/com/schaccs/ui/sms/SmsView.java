@@ -25,6 +25,7 @@ import javafx.scene.control.TableView;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.input.Clipboard;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
@@ -112,13 +113,24 @@ public class SmsView extends VBox implements MainLayout.Refreshable {
 
         Label heading = new Label("SMS \u2014 Send Fee Reminders to Parents");
         heading.getStyleClass().add("section-title");
-        Label sub = new Label("1) In Fee Reminder click \"Copy SMS Template\".  2) Paste it below and click Load Messages.  "
-                + "3) Click Send. Messages go out from the school phone's SIM through the free SMS Gateway app "
-                + "(same Wi-Fi, no internet needed).");
+        Label sub = new Label("Use Send Fee Reminders (automatic group SMS) to pick a group and send in one click, "
+                + "or paste the template copied from Fee Reminder below and click Load Messages. Messages go out "
+                + "from the school phone's SIM through the free SMS Gateway app (same Wi-Fi, no internet needed).");
         sub.getStyleClass().add("muted");
         sub.setWrapText(true);
 
-        getChildren().addAll(heading, sub, buildSettingsCard(), buildGroupCard(), buildComposeCard());
+        VBox content = new VBox(14, heading, sub, buildSettingsCard(), buildGroupCard(), buildComposeCard());
+        content.setPadding(new Insets(0, 0, 24, 0));
+        content.setFillWidth(true);
+        ScrollPane scroll = new ScrollPane(content);
+        scroll.setFitToWidth(true);
+        scroll.setPannable(true);
+        scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        scroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+        scroll.getStyleClass().add("content-scroll");
+        VBox.setVgrow(scroll, Priority.ALWAYS);
+        getChildren().add(scroll);
+
         loadSettings();
         updateSummary();
         updateGroupSummary();
@@ -223,6 +235,8 @@ public class SmsView extends VBox implements MainLayout.Refreshable {
         VBox card = new VBox(8, title, hint, filters, groupTemplateArea, tplHint, bar, groupSummary, groupTable);
         card.getStyleClass().add("card");
         card.setPadding(new Insets(10));
+        card.setMinHeight(VBox.USE_PREF_SIZE);
+        card.setMaxWidth(Double.MAX_VALUE);
         return card;
     }
 
@@ -264,7 +278,9 @@ public class SmsView extends VBox implements MainLayout.Refreshable {
 
         groupTable.getColumns().addAll(phone, student, adm, cls, bal, msg, status);
         groupTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
-        groupTable.setPrefHeight(240);
+        groupTable.setMinHeight(180);
+        groupTable.setPrefHeight(260);
+        groupTable.setMaxHeight(Double.MAX_VALUE);
         groupTable.setPlaceholder(new Label("No recipients loaded. Choose a group and click Load Recipients."));
     }
 
@@ -443,12 +459,12 @@ public class SmsView extends VBox implements MainLayout.Refreshable {
 
         setupTable();
         summary.getStyleClass().add("muted");
-        VBox.setVgrow(table, Priority.ALWAYS);
 
         VBox card = new VBox(8, pasteArea, bar, summary, table);
         card.getStyleClass().add("card");
         card.setPadding(new Insets(10));
-        VBox.setVgrow(card, Priority.ALWAYS);
+        card.setMinHeight(VBox.USE_PREF_SIZE);
+        card.setMaxWidth(Double.MAX_VALUE);
         return card;
     }
 
@@ -472,6 +488,9 @@ public class SmsView extends VBox implements MainLayout.Refreshable {
         table.getColumns().add(msg);
         table.getColumns().add(status);
         table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        table.setMinHeight(160);
+        table.setPrefHeight(240);
+        table.setMaxHeight(Double.MAX_VALUE);
         table.setPlaceholder(new Label("No messages loaded."));
     }
 
