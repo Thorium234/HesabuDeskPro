@@ -67,6 +67,7 @@ public class ReceiptView extends VBox implements MainLayout.Refreshable {
     private final Label balanceLabel = new Label();
     private final CurrencyField amountField = new CurrencyField();
     private final ComboBox<PaymentMode> modeBox = new ComboBox<>();
+    private final ComboBox<String> bankAccountBox = new ComboBox<>();
     private final TextField refField = new TextField();
     private final DatePicker datePicker = new DatePicker(LocalDate.now());
     private final TableView<FeeAllocation> allocationTable = new TableView<>();
@@ -126,6 +127,12 @@ public class ReceiptView extends VBox implements MainLayout.Refreshable {
 
         modeBox.getItems().setAll(PaymentMode.allowedModes());
         modeBox.setValue(PaymentMode.BANK_SLIP);
+        bankAccountBox.getItems().add("Auto (by payment mode / vote head)");
+        for (com.schaccs.enums.AccountType t : ReceiptService.SCHOOL_BANK_ACCOUNTS) {
+            bankAccountBox.getItems().add(t.getDisplayName());
+        }
+        bankAccountBox.setValue(bankAccountBox.getItems().get(0));
+        bankAccountBox.setPrefWidth(200);
         refField.setPromptText("Leave blank to auto-generate");
 
         amountField.textProperty().addListener((obs, o, n) -> previewAllocation());
@@ -163,6 +170,8 @@ public class ReceiptView extends VBox implements MainLayout.Refreshable {
         form.add(receiptFieldBox(refField, "Optional: bank slip / M-Pesa / cheque reference. Leave blank to auto-generate RCPT-<year>-<receipt no>."), 1, 2);
         form.add(receiptLabel("Date"), 0, 3);
         form.add(receiptFieldBox(datePicker, "Posting date for this receipt."), 1, 3);
+        form.add(receiptLabel("Bank Account"), 0, 4);
+        form.add(receiptFieldBox(bankAccountBox, "School bank account the money landed in. Auto follows the payment mode / vote head."), 1, 4);
         amountField.setPrefWidth(200);
         modeBox.setPrefWidth(200);
         refField.setPrefWidth(200);
@@ -472,11 +481,19 @@ public class ReceiptView extends VBox implements MainLayout.Refreshable {
             }
             return receiptService.receivePaymentManual(
                     selected, amount, modeBox.getValue(), refField.getText(),
-                    datePicker.getValue(), "Manual votehead override", manualAllocs);
+                    datePicker.getValue(), "Manual votehead override", manualAllocs, selectedBankAccount());
         }
         return receiptService.receivePayment(
                 selected, amount, modeBox.getValue(), refField.getText(),
-                datePicker.getValue(), null);
+                datePicker.getValue(), null, selectedBankAccount());
+    }
+
+    private com.schaccs.enums.AccountType selectedBankAccount() {
+        int idx = bankAccountBox.getSelectionModel().getSelectedIndex();
+        if (idx <= 0 || idx - 1 >= ReceiptService.SCHOOL_BANK_ACCOUNTS.size()) {
+            return null;
+        }
+        return ReceiptService.SCHOOL_BANK_ACCOUNTS.get(idx - 1);
     }
 
     private void exportReceiptPdf() {

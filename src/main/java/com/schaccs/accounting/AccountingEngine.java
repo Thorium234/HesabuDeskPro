@@ -38,9 +38,17 @@ public class AccountingEngine {
     public void postFeeReceiptLine(String receiptRef, String description, AccountType accountType,
                                     String voteheadCode, BigDecimal amount, String studentId,
                                     String receiptId, String voucherId, LocalDate date) {
+        postFeeReceiptLine(receiptRef, description, accountType, voteheadCode, amount,
+                studentId, receiptId, voucherId, date, null);
+    }
+
+    public void postFeeReceiptLine(String receiptRef, String description, AccountType accountType,
+                                    String voteheadCode, BigDecimal amount, String studentId,
+                                    String receiptId, String voucherId, LocalDate date,
+                                    AccountType bankAccountOverride) {
         String user = AppConfig.getInstance().getCurrentUser();
         doubleEntryEngine.postFeeReceipt(receiptRef, description, accountType, voteheadCode,
-                CurrencyConfig.money(amount), studentId, receiptId, voucherId, user, date);
+                CurrencyConfig.money(amount), studentId, receiptId, voucherId, user, date, bankAccountOverride);
     }
 
     /**

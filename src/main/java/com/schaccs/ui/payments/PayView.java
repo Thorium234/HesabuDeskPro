@@ -97,6 +97,7 @@ public class PayView extends VBox implements MainLayout.Refreshable {
 
     private final CurrencyField amountField = new CurrencyField();
     private final ComboBox<PaymentMode> modeBox = new ComboBox<>();
+    private final ComboBox<String> bankAccountBox = new ComboBox<>();
     private final TextField refField = new TextField();
     private final DatePicker datePicker = new DatePicker(LocalDate.now());
     private final Label paymentHint = new Label();
@@ -246,6 +247,12 @@ public class PayView extends VBox implements MainLayout.Refreshable {
 
         modeBox.getItems().setAll(PaymentMode.allowedModes());
         modeBox.setValue(PaymentMode.BANK_SLIP);
+        bankAccountBox.getItems().add("Auto (by payment mode / vote head)");
+        for (com.schaccs.enums.AccountType t : ReceiptService.SCHOOL_BANK_ACCOUNTS) {
+            bankAccountBox.getItems().add(t.getDisplayName());
+        }
+        bankAccountBox.setValue(bankAccountBox.getItems().get(0));
+        bankAccountBox.setPrefWidth(150);
         refField.setPromptText("Leave blank to auto-generate");
         amountField.setPrefWidth(150);
         modeBox.setPrefWidth(150);
@@ -449,6 +456,7 @@ public class PayView extends VBox implements MainLayout.Refreshable {
         addDetailRow(grid, 1, "Payment Mode", modeBox);
         addDetailRow(grid, 2, "Reference (optional)", refField);
         addDetailRow(grid, 3, "Date", datePicker);
+        addDetailRow(grid, 4, "Bank Account", bankAccountBox);
         return grid;
     }
 
@@ -468,8 +476,9 @@ public class PayView extends VBox implements MainLayout.Refreshable {
             return;
         }
         LocalDate paymentDate = datePicker.getValue();
+        com.schaccs.enums.AccountType bankAccount = selectedBankAccount();
         ReceiptService.Result result = receiptService.receivePayment(
-                selected, amount, mode, refField.getText(), paymentDate, null);
+                selected, amount, mode, refField.getText(), paymentDate, null, bankAccount);
 
         if (!result.isSuccess() && FiscalYearPrompt.isFiscalYearError(result.getErrors())
                 && FiscalYearPrompt.offerToOpenYear(
@@ -477,7 +486,7 @@ public class PayView extends VBox implements MainLayout.Refreshable {
                         paymentDate, String.join("\n", result.getErrors()))) {
             // The user opened the missing fiscal year inline: retry with the same inputs.
             result = receiptService.receivePayment(
-                    selected, amount, mode, refField.getText(), paymentDate, null);
+                    selected, amount, mode, refField.getText(), paymentDate, null, bankAccount);
         }
 
         if (!result.isSuccess()) {
@@ -505,6 +514,14 @@ public class PayView extends VBox implements MainLayout.Refreshable {
         showPreview(selected);
         applyFilters();
         table.refresh();
+    }
+
+    private com.schaccs.enums.AccountType selectedBankAccount() {
+        int idx = bankAccountBox.getSelectionModel().getSelectedIndex();
+        if (idx <= 0 || idx - 1 >= ReceiptService.SCHOOL_BANK_ACCOUNTS.size()) {
+            return null;
+        }
+        return ReceiptService.SCHOOL_BANK_ACCOUNTS.get(idx - 1);
     }
 
     private void cancelPreview() {

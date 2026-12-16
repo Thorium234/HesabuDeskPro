@@ -88,11 +88,25 @@ public class DoubleEntryEngine {
     public void postFeeReceipt(String reference, String narration, AccountType incomeAccount,
                                 String voteheadCode, BigDecimal amount, String studentId,
                                 String receiptId, String voucherId, String createdBy, java.time.LocalDate date) {
+        postFeeReceipt(reference, narration, incomeAccount, voteheadCode, amount, studentId,
+                receiptId, voucherId, createdBy, date, null);
+    }
+
+    /**
+     * Fee receipt with an explicit school bank account override. When
+     * {@code bankAccountOverride} is null the bank account is derived from the
+     * income vote head's ring-fencing group as before.
+     */
+    public void postFeeReceipt(String reference, String narration, AccountType incomeAccount,
+                                String voteheadCode, BigDecimal amount, String studentId,
+                                String receiptId, String voucherId, String createdBy,
+                                java.time.LocalDate date, AccountType bankAccountOverride) {
         JournalEntry journal = new JournalEntry();
         journal.setDate(date);
         journal.setReference(reference);
         journal.setNarration(narration);
-        AccountType bankAccount = resolveBankForIncome(incomeAccount);
+        AccountType bankAccount = bankAccountOverride != null
+                ? bankAccountOverride : resolveBankForIncome(incomeAccount);
         journal.addLine(bankAccount, "CASH_BANK", amount, CurrencyConfig.zero(),
                 "Cash/Bank â€” " + narration);
         // Credit accounts receivable (settle student's outstanding balance)

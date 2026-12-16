@@ -98,6 +98,18 @@ public class ReceiptService {
 
     public Result receivePayment(Student student, BigDecimal amount, PaymentMode mode,
                                  String bankReference, LocalDate date, String notes) {
+        return receivePayment(student, amount, mode, bankReference, date, notes, null);
+    }
+
+    /**
+     * Receives a fee payment, optionally directing the bank leg to a specific
+     * school bank account (e.g. the account the money actually landed in).
+     * When {@code bankAccountOverride} is null the bank account is derived from
+     * the payment mode / income vote head as before.
+     */
+    public Result receivePayment(Student student, BigDecimal amount, PaymentMode mode,
+                                 String bankReference, LocalDate date, String notes,
+                                 AccountType bankAccountOverride) {
         com.schaccs.util.RoleGuard.requireReceiptCreation();
 
         List<String> errors = validator.validate(student, amount, mode, bankReference);
@@ -127,6 +139,8 @@ public class ReceiptService {
         receipt.setAmount(CurrencyConfig.money(amount));
         receipt.setPaymentMode(mode);
         receipt.setBankReference(resolveReference(bankReference, receiptDate, receipt.getReceiptNumber()));
+        AccountType resolvedBankAccount = resolveReceiptBankAccount(bankAccountOverride, mode, student, ledger);
+        receipt.setBankAccountType(resolvedBankAccount.name());
         receipt.setReceivedBy(AppConfig.getInstance().getCurrentUser());
         receipt.setNotes(notes);
 
@@ -160,7 +174,8 @@ public class ReceiptService {
                         student.getId(),
                         receipt.getId(),
                         null,
-                        receipt.getDate()
+                        receipt.getDate(),
+                        resolvedBankAccount
                 );
                 continue;
             }
@@ -176,7 +191,7 @@ public class ReceiptService {
                     .map(Votehead::getAccountType)
                     .orElse(AccountType.SCHOOL_FUND);
 
-            AccountType bankAccount = DoubleEntryEngine.resolveBankForIncome(accountType);
+            AccountType bankAccount = resolvedBankAccount;
             String ringError = FinancialConstraintService.getInstance()
                     .checkRingFencing(accountType, bankAccount);
             if (ringError != null) {
@@ -193,7 +208,8 @@ public class ReceiptService {
                     student.getId(),
                     receipt.getId(),
                     null,
-                    receipt.getDate()
+                    receipt.getDate(),
+                    resolvedBankAccount
             );
         }
 
@@ -241,6 +257,13 @@ public class ReceiptService {
     public Result receivePaymentManual(Student student, BigDecimal amount, PaymentMode mode,
                                        String bankReference, LocalDate date, String notes,
                                        List<FeeAllocation> manualAllocations) {
+        return receivePaymentManual(student, amount, mode, bankReference, date, notes, manualAllocations, null);
+    }
+
+    public Result receivePaymentManual(Student student, BigDecimal amount, PaymentMode mode,
+                                       String bankReference, LocalDate date, String notes,
+                                       List<FeeAllocation> manualAllocations,
+                                       AccountType bankAccountOverride) {
         com.schaccs.util.RoleGuard.requireReceiptCreation();
 
         List<String> errors = validator.validate(student, amount, mode, bankReference);
@@ -289,6 +312,8 @@ public class ReceiptService {
         receipt.setAmount(CurrencyConfig.money(amount));
         receipt.setPaymentMode(mode);
         receipt.setBankReference(resolveReference(bankReference, receiptDate, receipt.getReceiptNumber()));
+        AccountType resolvedBankAccount = resolveReceiptBankAccount(bankAccountOverride, mode, student, ledger);
+        receipt.setBankAccountType(resolvedBankAccount.name());
         receipt.setReceivedBy(AppConfig.getInstance().getCurrentUser());
         receipt.setNotes(notes);
         receipt.setManualOverride(true);
@@ -313,7 +338,8 @@ public class ReceiptService {
                             "Fee receipt " + receipt.getReceiptNumber() + " â€” Advance / Credit ("
                                     + student.getAdmissionNumber() + ")",
                             AccountType.DEFERRED_REVENUE, StudentFeeLedger.ADVANCE_CODE,
-                            alloc.getAllocated(), student.getId(), receipt.getId(), null, receipt.getDate());
+                            alloc.getAllocated(), student.getId(), receipt.getId(), null, receipt.getDate(),
+                            resolvedBankAccount);
                     continue;
                 }
 
@@ -326,7 +352,7 @@ public class ReceiptService {
                 AccountType accountType = feeStore.findVoteheadByCode(alloc.getVoteheadCode())
                         .map(Votehead::getAccountType)
                         .orElse(AccountType.SCHOOL_FUND);
-                AccountType bankAccount = DoubleEntryEngine.resolveBankForIncome(accountType);
+                AccountType bankAccount = resolvedBankAccount;
                 String ringError = FinancialConstraintService.getInstance()
                         .checkRingFencing(accountType, bankAccount);
                 if (ringError != null) {
@@ -336,7 +362,8 @@ public class ReceiptService {
                         "Fee receipt " + receipt.getReceiptNumber() + " â€” " + alloc.getVoteheadName()
                                 + " (" + student.getAdmissionNumber() + ") [manual]",
                         accountType, alloc.getVoteheadCode(), alloc.getAllocated(),
-                        student.getId(), receipt.getId(), null, receipt.getDate());
+                        student.getId(), receipt.getId(), null, receipt.getDate(),
+                        resolvedBankAccount);
             }
 
             receipt.computeVerificationHash();
@@ -368,6 +395,60 @@ public class ReceiptService {
             receiptStore.getReceipts().remove(receipt);
             return Result.failure(List.of("Failed to post manual receipt: " + e.getMessage()));
         }
+    }
+
+    /** Bank account types that represent school cash/bank accounts. */
+    public static final java.util.List<AccountType> SCHOOL_BANK_ACCOUNTS = java.util.List.of(
+            AccountType.BANK_TUITION, AccountType.BANK_OPERATIONS,
+            AccountType.BANK_INFRASTRUCTURE, AccountType.BANK_BOARDING,
+            AccountType.CASH_AT_BANK, AccountType.MPESA_CLEARING);
+
+    public static boolean isSchoolBankAccount(AccountType type) {
+        return type != null && SCHOOL_BANK_ACCOUNTS.contains(type);
+    }
+
+    /**
+     * Default school bank account for a payment mode when the clerk does not
+     * pick one explicitly: M-Pesa and cash land in CASH_AT_BANK; bank slips and
+     * cheques follow the student's fee vote heads (resolved per allocation).
+     */
+    public static AccountType defaultBankAccountForMode(PaymentMode mode) {
+        if (mode == null) {
+            return null;
+        }
+        return switch (mode) {
+            case MPESA, CASH -> AccountType.CASH_AT_BANK;
+            default -> null;
+        };
+    }
+
+    private AccountType resolveReceiptBankAccount(AccountType override, PaymentMode mode,
+                                                  Student student, StudentFeeLedger ledger) {
+        if (override != null) {
+            if (!isSchoolBankAccount(override)) {
+                throw new IllegalArgumentException("Select a school bank account for the receipt, not "
+                        + override.getDisplayName() + ".");
+            }
+            return override;
+        }
+        AccountType byMode = defaultBankAccountForMode(mode);
+        if (byMode != null) {
+            return byMode;
+        }
+        FeeStructure fs = resolveFeeStructure(student);
+        if (fs != null) {
+            for (String code : ledger.getOutstandingByVotehead().keySet()) {
+                AccountType income = feeStore.findVoteheadByCode(code)
+                        .map(Votehead::getAccountType).orElse(null);
+                if (income != null) {
+                    AccountType resolved = DoubleEntryEngine.resolveBankForIncome(income);
+                    if (resolved != null) {
+                        return resolved;
+                    }
+                }
+            }
+        }
+        return AccountType.CASH_AT_BANK;
     }
 
     /**

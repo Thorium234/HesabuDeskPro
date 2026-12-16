@@ -61,6 +61,7 @@ public final class SystemResetService {
                     st.execute("DELETE FROM school_streams");
 
                     st.execute("DELETE FROM accounts");
+                    st.execute("DELETE FROM capitation_records");
                     st.execute("DELETE FROM fiscal_years");
                     st.execute("DELETE FROM budget_lines");
                     st.execute("DELETE FROM budgets");
@@ -112,6 +113,7 @@ public final class SystemResetService {
             MidTermEnrollmentStore.getInstance().clear();
             RecycleBinStore.getInstance().clear();
             CleanDataStore.getInstance().clear();
+            com.schaccs.store.CapitationStore.getInstance().clear();
 
             psvc.transactional(conn -> {
                 try (Statement st = conn.createStatement()) {

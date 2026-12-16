@@ -26,6 +26,7 @@ public class Receipt {
     private BigDecimal amount = CurrencyConfig.zero();
     private PaymentMode paymentMode = PaymentMode.BANK_SLIP;
     private String bankReference;
+    private String bankAccountType;
     private String receivedBy;
     private String notes;
     private LocalDateTime createdAt;
@@ -129,6 +130,11 @@ public class Receipt {
     public void setBankReference(String bankReference) {
         this.bankReference = bankReference;
     }
+
+    /** Ledger account type of the school bank account the money landed in (e.g. BANK_TUITION). */
+    public String getBankAccountType() { return bankAccountType; }
+
+    public void setBankAccountType(String bankAccountType) { this.bankAccountType = bankAccountType; }
 
     public String getReceivedBy() {
         return receivedBy;

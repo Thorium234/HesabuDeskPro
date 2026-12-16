@@ -33,6 +33,7 @@ import com.schaccs.model.finance.Budget;
 import com.schaccs.model.finance.BudgetLine;
 import com.schaccs.model.finance.DepreciationSchedule;
 import com.schaccs.model.finance.FinancialTransaction;
+import com.schaccs.model.finance.CapitationRecord;
 import com.schaccs.model.finance.FiscalYear;
 import com.schaccs.model.finance.FundSource;
 import com.schaccs.model.finance.LedgerEntry;
@@ -85,6 +86,7 @@ import com.schaccs.store.RecycleBinStore;
 import com.schaccs.store.StudentTermBalanceStore;
 import com.schaccs.store.CleanDataStore;
 import com.schaccs.store.CleanDataCodec;
+import com.schaccs.store.CapitationStore;
 
 import java.math.BigDecimal;
 import java.sql.Connection;
@@ -161,6 +163,7 @@ public final class PersistenceService {
         RecycleBinStore.getInstance().clear();
         StudentTermBalanceStore.getInstance().clear();
         CleanDataStore.getInstance().clear();
+        CapitationStore.getInstance().clear();
     }
 
     public synchronized void saveAll() {
@@ -204,6 +207,7 @@ public final class PersistenceService {
             saveContracts(conn);
             saveContractMilestones(conn);
             saveProcurementApprovals(conn);
+            saveCapitationRecords(conn);
             pruneDeletedRows(conn);
         });
     }
@@ -391,6 +395,7 @@ public final class PersistenceService {
             RecycleBinStore.getInstance().clear();
             StudentTermBalanceStore.getInstance().clear();
             CleanDataStore.getInstance().clear();
+            CapitationStore.getInstance().clear();
             loadSettings(conn);
             loadVoteheads(conn);
             loadStudentCategories(conn);
@@ -415,6 +420,7 @@ public final class PersistenceService {
             loadStudentTermBalances(conn);
             loadCleanData(conn);
             loadAccountStoreEntities(conn);
+            loadCapitationRecords(conn);
             seedFiscalYearIfMissing(conn);
             loadEmployees(conn);
             loadSalaryStructures(conn);
@@ -520,6 +526,7 @@ public final class PersistenceService {
             st.executeUpdate("DELETE FROM asset_categories");
             st.executeUpdate("DELETE FROM budget_lines");
             st.executeUpdate("DELETE FROM budgets");
+            st.executeUpdate("DELETE FROM capitation_records");
             st.executeUpdate("DELETE FROM fiscal_years");
             st.executeUpdate("DELETE FROM accounts");
             st.executeUpdate("DELETE FROM fund_sources");
@@ -1141,14 +1148,16 @@ public final class PersistenceService {
     private void saveReceipts(Connection conn) throws SQLException {
         try (PreparedStatement ps = conn.prepareStatement("""
                 INSERT INTO receipts (id, receipt_number, date, student_id, admission_number, student_name,
-                    class_label, amount, payment_mode, bank_reference, received_by, notes, created_at, reversed, verification_hash)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                    class_label, amount, payment_mode, bank_reference, received_by, notes, created_at, reversed,
+                    verification_hash, bank_account_type)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
                 ON CONFLICT(id) DO UPDATE SET receipt_number=excluded.receipt_number, date=excluded.date,
                     student_id=excluded.student_id, admission_number=excluded.admission_number,
                     student_name=excluded.student_name, class_label=excluded.class_label, amount=excluded.amount,
                     payment_mode=excluded.payment_mode, bank_reference=excluded.bank_reference,
                     received_by=excluded.received_by, notes=excluded.notes, created_at=excluded.created_at,
-                    reversed=excluded.reversed, verification_hash=excluded.verification_hash
+                    reversed=excluded.reversed, verification_hash=excluded.verification_hash,
+                    bank_account_type=excluded.bank_account_type
                 """);
              PreparedStatement linePs = conn.prepareStatement(
                       "INSERT INTO receipt_lines (id, receipt_id, votehead_code, votehead_name, amount, outstanding_before) "
@@ -1171,6 +1180,7 @@ public final class PersistenceService {
                 ps.setString(13, dateTime(r.getCreatedAt()));
                 ps.setInt(14, r.isReversed() ? 1 : 0);
                 ps.setString(15, r.getVerificationHash());
+                ps.setString(16, r.getBankAccountType());
                 ps.addBatch();
                 for (ReceiptLine line : r.getLines()) {
                     linePs.setString(1, line.getId());
@@ -1213,6 +1223,11 @@ public final class PersistenceService {
                 }
                 r.setReversed(rs.getInt("reversed") == 1);
                 r.setVerificationHash(rs.getString("verification_hash"));
+                try {
+                    r.setBankAccountType(rs.getString("bank_account_type"));
+                } catch (SQLException ignored) {
+                    // older schema before V38
+                }
                 loadReceiptLines(conn, r);
                 store.add(r);
             }
@@ -2170,6 +2185,66 @@ public final class PersistenceService {
                 } catch (IllegalArgumentException ignored) {
                     // Unrecognised import type: skip instead of failing the whole load.
                 }
+            }
+        }
+    }
+
+    private void saveCapitationRecords(Connection conn) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement("""
+                INSERT INTO capitation_records (id, academic_year, term, votehead_code, votehead_name,
+                    expected_amount, received_amount, date_received, bank_account_type, reference, notes,
+                    created_at, updated_at)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
+                ON CONFLICT(id) DO UPDATE SET academic_year=excluded.academic_year, term=excluded.term,
+                    votehead_code=excluded.votehead_code, votehead_name=excluded.votehead_name,
+                    expected_amount=excluded.expected_amount, received_amount=excluded.received_amount,
+                    date_received=excluded.date_received, bank_account_type=excluded.bank_account_type,
+                    reference=excluded.reference, notes=excluded.notes, updated_at=excluded.updated_at
+                """)) {
+            for (CapitationRecord rec : CapitationStore.getInstance().getRecords()) {
+                ps.setString(1, rec.getId());
+                ps.setInt(2, rec.getAcademicYear());
+                ps.setString(3, enumName(rec.getTerm()));
+                ps.setString(4, rec.getVoteheadCode());
+                ps.setString(5, rec.getVoteheadName());
+                ps.setString(6, money(rec.getExpectedAmount()));
+                ps.setString(7, money(rec.getReceivedAmount()));
+                ps.setString(8, date(rec.getDateReceived()));
+                ps.setString(9, rec.getBankAccountType());
+                ps.setString(10, rec.getReference());
+                ps.setString(11, rec.getNotes());
+                ps.setString(12, dateTime(LocalDateTime.now()));
+                ps.setString(13, dateTime(LocalDateTime.now()));
+                ps.addBatch();
+            }
+            ps.executeBatch();
+        }
+    }
+
+    private void loadCapitationRecords(Connection conn) throws SQLException {
+        CapitationStore store = CapitationStore.getInstance();
+        try (Statement st = conn.createStatement();
+             ResultSet rs = st.executeQuery("SELECT * FROM capitation_records ORDER BY academic_year DESC, term, votehead_name")) {
+            while (rs.next()) {
+                CapitationRecord rec = CapitationRecord.withId(rs.getString("id"));
+                rec.setAcademicYear(rs.getInt("academic_year"));
+                String term = rs.getString("term");
+                if (term != null && !term.isBlank()) {
+                    try {
+                        rec.setTerm(AcademicTerm.valueOf(term));
+                    } catch (IllegalArgumentException ignored) {
+                        // leave term null
+                    }
+                }
+                rec.setVoteheadCode(rs.getString("votehead_code"));
+                rec.setVoteheadName(rs.getString("votehead_name"));
+                rec.setExpectedAmount(parseMoney(rs.getString("expected_amount")));
+                rec.setReceivedAmount(parseMoney(rs.getString("received_amount")));
+                rec.setDateReceived(parseDate(rs.getString("date_received")));
+                rec.setBankAccountType(rs.getString("bank_account_type"));
+                rec.setReference(rs.getString("reference"));
+                rec.setNotes(rs.getString("notes"));
+                store.getRecords().add(rec);
             }
         }
     }

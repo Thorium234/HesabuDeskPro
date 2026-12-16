@@ -190,6 +190,21 @@ public enum AccountType {
                 || this == BANK_OPERATIONS || this == BANK_BOARDING);
     }
 
+    /** Resolves an account type from its enum name, code or display name; null when unknown. */
+    public static AccountType fromCodeOrName(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        String v = value.trim();
+        for (AccountType type : values()) {
+            if (type.name().equalsIgnoreCase(v) || type.code.equalsIgnoreCase(v)
+                    || type.displayName.equalsIgnoreCase(v)) {
+                return type;
+            }
+        }
+        return null;
+    }
+
     @Override
     public String toString() { return displayName; }
 }

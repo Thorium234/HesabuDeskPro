@@ -24,6 +24,7 @@ import com.schaccs.repository.migration.MigrationV33UserAccounts;
 import com.schaccs.repository.migration.MigrationV34AccountSecurity;
 import com.schaccs.repository.migration.MigrationV35SchoolAccountsAndFundSources;
 import com.schaccs.repository.migration.MigrationV37OpeningBalanceAccount;
+import com.schaccs.repository.migration.MigrationV38SchoolAccountsLive;
 import com.schaccs.repository.migration.SchemaMigration;
 import com.schaccs.util.CredentialCrypto;
 
@@ -445,7 +446,8 @@ public final class Database {
                 new MigrationV34AccountSecurity(),
                 new MigrationV35SchoolAccountsAndFundSources(),
                 new com.schaccs.repository.migration.MigrationV36DeduplicateReceiptLines(),
-                new MigrationV37OpeningBalanceAccount()
+                new MigrationV37OpeningBalanceAccount(),
+                new MigrationV38SchoolAccountsLive()
         );
         int version = fromVersion;
         for (SchemaMigration migration : migrations) {
