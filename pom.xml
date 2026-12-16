@@ -88,7 +88,7 @@
             <version>3.5.1</version>
         </dependency>
 
-        <!-- SLF4J binding â€” routes SLF4J calls to java.util.logging -->
+        <!-- SLF4J binding - routes SLF4J calls to java.util.logging -->
         <!-- Ikonli: FontAwesome5 glyph icons for sidebar navigation -->
         <dependency>
             <groupId>org.kordamp.ikonli</groupId>
@@ -108,7 +108,7 @@
             <scope>runtime</scope>
         </dependency>
 
-        <!-- Log4j-to-SLF4J bridge â€” routes Log4j API calls (from POI) to SLF4J -->
+        <!-- Log4j-to-SLF4J bridge - routes Log4j API calls (from POI) to SLF4J -->
         <dependency>
             <groupId>org.apache.logging.log4j</groupId>
             <artifactId>log4j-to-slf4j</artifactId>

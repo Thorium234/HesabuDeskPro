@@ -43,3 +43,6 @@ exports/
 *.key
 secrets/
 .pdf
+
+# Office temp/lock files (~$...)
+~$*
