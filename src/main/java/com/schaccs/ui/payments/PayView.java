@@ -44,6 +44,7 @@ import javafx.scene.layout.VBox;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -245,7 +246,7 @@ public class PayView extends VBox implements MainLayout.Refreshable {
 
         modeBox.getItems().setAll(PaymentMode.allowedModes());
         modeBox.setValue(PaymentMode.BANK_SLIP);
-        refField.setPromptText("Bank slip / M-Pesa / cheque reference");
+        refField.setPromptText("Leave blank to auto-generate");
         amountField.setPrefWidth(150);
         modeBox.setPrefWidth(150);
         refField.setPrefWidth(150);
@@ -406,14 +407,24 @@ public class PayView extends VBox implements MainLayout.Refreshable {
         advanceValue.setText(CurrencyUtil.format(status.advance()));
 
         boolean hasStructure = payPreview.hasStructure(s);
-        feeHint.setText("No fee structure configured for "
-                + (s.getAcademicYear() != null ? s.getAcademicYear() : "this year")
-                + " \u2014 " + (s.getBoardingStatus() != null ? s.getBoardingStatus().getDisplayName() : "?")
-                + ". Expected fees are unavailable until a structure is set.");
-        feeHint.setVisible(!hasStructure);
-        feeHint.setManaged(!hasStructure);
+        if (!hasStructure) {
+            feeHint.setText("No fee structure configured for "
+                    + (s.getAcademicYear() != null ? s.getAcademicYear() : "this year")
+                    + " \u2014 " + (s.getBoardingStatus() != null ? s.getBoardingStatus().getDisplayName() : "?")
+                    + ". Expected fees are unavailable until a structure is set.");
+        } else if (status.derived()) {
+            feeHint.setText("Amount paid is derived: annual fee structure "
+                    + CurrencyUtil.format(status.annualFee()) + " minus outstanding balance "
+                    + CurrencyUtil.format(status.balance().max(BigDecimal.ZERO))
+                    + " = " + CurrencyUtil.format(status.paid())
+                    + (status.feeExceeded() ? " (balance exceeds the billed fee; paid shown as 0.00)" : "") + ".");
+        } else {
+            feeHint.setText("");
+        }
+        feeHint.setVisible(!feeHint.getText().isBlank());
+        feeHint.setManaged(!feeHint.getText().isBlank());
 
-        voteheadTable.getItems().setAll(voteheadRows(ledger, status.expectedByVotehead()));
+        voteheadTable.getItems().setAll(voteheadRows(ledger, status.expectedByVotehead(), status));
 
         placeholder.setVisible(false);
         placeholder.setManaged(false);
@@ -436,7 +447,7 @@ public class PayView extends VBox implements MainLayout.Refreshable {
         grid.setVgap(6);
         addDetailRow(grid, 0, "Amount (KSh)", amountField);
         addDetailRow(grid, 1, "Payment Mode", modeBox);
-        addDetailRow(grid, 2, "Reference", refField);
+        addDetailRow(grid, 2, "Reference (optional)", refField);
         addDetailRow(grid, 3, "Date", datePicker);
         return grid;
     }
@@ -514,8 +525,31 @@ public class PayView extends VBox implements MainLayout.Refreshable {
         });
     }
 
-    private List<VoteheadRow> voteheadRows(StudentFeeLedger ledger, Map<String, BigDecimal> expected) {
+    private List<VoteheadRow> voteheadRows(StudentFeeLedger ledger, Map<String, BigDecimal> expected,
+                                           PayPreviewService.FeeStatus status) {
         Map<String, String> structureNames = payPreview.structureNames(selected);
+        if (status != null && status.derived() && selected != null) {
+            int year = selected.getAcademicYear() != null
+                    ? selected.getAcademicYear() : com.schaccs.config.AppConfig.getInstance().getAcademicYear();
+            Map<String, BigDecimal> annualByVh = new LinkedHashMap<>();
+            FeeStructureStore.getInstance()
+                    .findStructure(year, selected.getFormClass(), selected.getBoardingStatus())
+                    .ifPresent(fs -> {
+                        for (var item : fs.getItems()) {
+                            annualByVh.merge(item.getVoteheadCode(), item.annualTotal(), BigDecimal::add);
+                        }
+                    });
+            BigDecimal remaining = status.paid();
+            List<VoteheadRow> rows = new ArrayList<>();
+            for (Map.Entry<String, BigDecimal> entry : annualByVh.entrySet()) {
+                BigDecimal billed = entry.getValue();
+                BigDecimal paid = remaining.min(billed).max(BigDecimal.ZERO);
+                remaining = remaining.subtract(paid);
+                rows.add(new VoteheadRow(voteheadDisplayName(entry.getKey(), structureNames),
+                        billed, billed, paid, billed.subtract(paid).max(BigDecimal.ZERO)));
+            }
+            return rows;
+        }
         Set<String> codes = new LinkedHashSet<>();
         codes.addAll(expected.keySet());
         codes.addAll(ledger.getChargedByVotehead().keySet());

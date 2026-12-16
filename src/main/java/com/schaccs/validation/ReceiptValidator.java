@@ -23,11 +23,8 @@ public class ReceiptValidator {
             errors.add(mode.getDisplayName() + " is not accepted. "
                     + "Please use bank pay-in slip only.");
         }
-        if (mode == PaymentMode.BANK_SLIP || mode == PaymentMode.MPESA || mode == PaymentMode.CHEQUE) {
-            if (bankRef == null || bankRef.isBlank()) {
-                errors.add("Bank / payment reference is required for " + mode.getDisplayName() + ".");
-            }
-        }
+        // Payment reference is optional: ReceiptService auto-generates a unique
+        // RCPT-<year>-<receiptNumber> reference when the clerk leaves it blank.
         return errors;
     }
 }

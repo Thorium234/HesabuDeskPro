@@ -173,6 +173,23 @@ public class FeeCalculationService {
                 .orElse(CurrencyConfig.zero());
     }
 
+    /**
+     * Full-year fee-structure total for this student (sibling discount applied),
+     * or zero when no structure matches the student's year/form/boarding status.
+     */
+    public BigDecimal discountedAnnualTotal(Student student) {
+        return structureFor(student)
+                .map(s -> CurrencyConfig.money(s.grandTotal().multiply(siblingDiscountFactor(student))))
+                .orElse(CurrencyConfig.zero());
+    }
+
+    /** Full-year fee-structure total for an explicit academic year (sibling discount applied). */
+    public BigDecimal discountedAnnualTotal(Student student, int year) {
+        return feeStore.findStructure(year, student.getFormClass(), student.getBoardingStatus())
+                .map(s -> CurrencyConfig.money(s.grandTotal().multiply(siblingDiscountFactor(student))))
+                .orElse(CurrencyConfig.zero());
+    }
+
     public BigDecimal expectedAnnualFee(BoardingStatus status) {        return feeStore.findStructure(AppConfig.getInstance().getAcademicYear(), status)
                 .map(FeeStructure::grandTotal)
                 .orElse(CurrencyConfig.zero());

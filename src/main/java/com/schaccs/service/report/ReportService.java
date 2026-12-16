@@ -21,6 +21,8 @@ import com.schaccs.store.FeeStructureStore;
 import com.schaccs.store.LedgerStore;
 import com.schaccs.store.ReceiptStore;
 import com.schaccs.store.StudentStore;
+import com.schaccs.service.fee.FeeCalculationService;
+import com.schaccs.service.fee.FeePositionService;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -38,6 +40,7 @@ public class ReportService {
     private final ReceiptStore receiptStore;
     private final FeeStructureStore feeStore;
     private final LedgerStore ledgerStore;
+    private final FeePositionService positionService;
 
     public ReportService() {
         this(StudentStore.getInstance(), ReceiptStore.getInstance(),
@@ -50,6 +53,8 @@ public class ReportService {
         this.receiptStore = receiptStore;
         this.feeStore = feeStore;
         this.ledgerStore = ledgerStore;
+        this.positionService = new FeePositionService(studentStore,
+                new FeeCalculationService(feeStore, studentStore), ledgerStore);
     }
 
     public List<StudentBalance> feeBalances() {
@@ -58,10 +63,8 @@ public class ReportService {
             if (s.getStatus() != StudentStatus.ACTIVE || s.isDeleted()) {
                 continue;
             }
-            StudentFeeLedger ledger = studentStore.getLedger(s.getId());
-            BigDecimal balance = CurrencyConfig.money(
-                    ledger.getTotalCharged().add(ledger.getArrears()).subtract(ledger.getTotalPaid()).subtract(ledger.getAdvance()));
-            list.add(new StudentBalance(s, ledger.getTotalCharged(), ledger.getTotalPaid(), ledger.getArrears(), balance));
+            FeePositionService.Position pos = positionService.position(s);
+            list.add(new StudentBalance(s, pos.billed(), pos.paid(), pos.arrears(), pos.balance()));
         }
         list.sort(Comparator.comparing(StudentBalance::getBalance).reversed());
         return list;
@@ -87,9 +90,9 @@ public class ReportService {
             if (s.getStatus() != StudentStatus.ACTIVE || s.isDeleted()) {
                 continue;
             }
-            StudentFeeLedger ledger = studentStore.getLedger(s.getId());
+            FeePositionService.Position pos = positionService.position(s);
             BigDecimal expected = expectedTermFee(s, term);
-            BigDecimal paid = ledger.getTotalPaid().min(expected);
+            BigDecimal paid = pos.paid().min(expected);
             BigDecimal balance = CurrencyConfig.money(expected.subtract(paid).max(CurrencyConfig.zero()));
             list.add(new StudentBalance(s, expected, paid, CurrencyConfig.zero(), balance));
         }
@@ -179,8 +182,8 @@ public class ReportService {
 
 
     public StudentBalance studentStatement(Student student) {
-        StudentFeeLedger ledger = studentStore.getLedger(student.getId());
-        return new StudentBalance(student, ledger.getTotalCharged(), ledger.getTotalPaid(), ledger.getArrears());
+        FeePositionService.Position pos = positionService.position(student);
+        return new StudentBalance(student, pos.billed(), pos.paid(), pos.arrears(), pos.balance());
     }
 
     public List<Receipt> studentReceipts(Student student) {

@@ -126,7 +126,7 @@ public class ReceiptService {
         receipt.setClassLabel(student.getClassLabel());
         receipt.setAmount(CurrencyConfig.money(amount));
         receipt.setPaymentMode(mode);
-        receipt.setBankReference(bankReference);
+        receipt.setBankReference(resolveReference(bankReference, receiptDate, receipt.getReceiptNumber()));
         receipt.setReceivedBy(AppConfig.getInstance().getCurrentUser());
         receipt.setNotes(notes);
 
@@ -288,7 +288,7 @@ public class ReceiptService {
         receipt.setClassLabel(student.getClassLabel());
         receipt.setAmount(CurrencyConfig.money(amount));
         receipt.setPaymentMode(mode);
-        receipt.setBankReference(bankReference);
+        receipt.setBankReference(resolveReference(bankReference, receiptDate, receipt.getReceiptNumber()));
         receipt.setReceivedBy(AppConfig.getInstance().getCurrentUser());
         receipt.setNotes(notes);
         receipt.setManualOverride(true);
@@ -368,6 +368,19 @@ public class ReceiptService {
             receiptStore.getReceipts().remove(receipt);
             return Result.failure(List.of("Failed to post manual receipt: " + e.getMessage()));
         }
+    }
+
+    /**
+     * Manual references are kept verbatim (trimmed). When the clerk leaves the
+     * reference blank, generate a unique receipt-based reference so every
+     * receipt has a traceable reference on screen and on the PDF.
+     */
+    public static String resolveReference(String manualReference, LocalDate receiptDate, long receiptNumber) {
+        if (manualReference != null && !manualReference.isBlank()) {
+            return manualReference.trim();
+        }
+        LocalDate date = receiptDate != null ? receiptDate : LocalDate.now();
+        return "RCPT-" + date.getYear() + "-" + receiptNumber;
     }
 
     private String outsideFiscalYearMessage(LocalDate receiptDate) {

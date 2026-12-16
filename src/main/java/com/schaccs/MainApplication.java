@@ -13,6 +13,7 @@ import com.schaccs.util.AlertUtil;
 import com.schaccs.ui.auth.AuthenticationView;
 import com.schaccs.ui.dashboard.DashboardView;
 import com.schaccs.ui.dashboard.FeeReminderView;
+import com.schaccs.ui.clearance.ClearanceFormView;
 import com.schaccs.ui.accounts.SchoolAccountsView;
 import com.schaccs.ui.calendar.CalendarView;
 import com.schaccs.ui.fees.FeeStructureView;
@@ -167,6 +168,7 @@ public class MainApplication extends Application {
         layout.register(Sidebar.USERS, Sidebar.USERS, UserManagementView::new);
         layout.register(Sidebar.REPORTS, Sidebar.REPORTS, ReportsView::new);
         layout.register(Sidebar.FEE_REMINDER, Sidebar.FEE_REMINDER, FeeReminderView::new);
+        layout.register(Sidebar.CLEARANCE_FORM, Sidebar.CLEARANCE_FORM, ClearanceFormView::new);
         layout.register(Sidebar.SMS, Sidebar.SMS, SmsView::new);
         layout.register(Sidebar.AUDIT_LOG, Sidebar.AUDIT_LOG, AuditLogView::new);
         layout.register(Sidebar.SCHOOL_ACCOUNTS, Sidebar.SCHOOL_ACCOUNTS, SchoolAccountsView::new);

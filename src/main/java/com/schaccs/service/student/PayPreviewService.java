@@ -1,9 +1,12 @@
 package com.schaccs.service.student;
 
+import com.schaccs.config.CurrencyConfig;
 import com.schaccs.enums.AcademicTerm;
 import com.schaccs.model.student.Student;
 import com.schaccs.model.student.StudentFeeLedger;
 import com.schaccs.service.fee.FeeCalculationService;
+import com.schaccs.service.fee.FeePositionService;
+import com.schaccs.store.LedgerStore;
 import com.schaccs.store.StudentStore;
 
 import java.math.BigDecimal;
@@ -19,6 +22,7 @@ public class PayPreviewService {
 
     private final FeeCalculationService feeCalc;
     private final StudentStore studentStore;
+    private final FeePositionService positionService;
 
     public PayPreviewService() {
         this(new FeeCalculationService(), StudentStore.getInstance());
@@ -27,6 +31,7 @@ public class PayPreviewService {
     public PayPreviewService(FeeCalculationService feeCalc, StudentStore studentStore) {
         this.feeCalc = feeCalc;
         this.studentStore = studentStore;
+        this.positionService = new FeePositionService(studentStore, feeCalc, LedgerStore.getInstance());
     }
 
     public boolean hasStructure(Student student) {
@@ -68,9 +73,10 @@ public class PayPreviewService {
                 student, student.getBoardingStatus(), ledger.getCurrentTerm());
         BigDecimal expectedTerm = expectedByVotehead.values().stream()
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
+        FeePositionService.Position pos = positionService.position(student);
         return new FeeStatus(expectedTerm, expectedByVotehead,
-                ledger.getTotalCharged(), ledger.getTotalPaid(),
-                ledger.getBalance(), ledger.getArrears(), ledger.getAdvance());
+                pos.billed(), pos.paid(), pos.balance(), pos.arrears(), ledger.getAdvance(),
+                pos.annualFee(), pos.derived(), pos.feeExceeded());
     }
 
     public record FeeStatus(BigDecimal expectedTerm,
@@ -79,6 +85,16 @@ public class PayPreviewService {
                             BigDecimal paid,
                             BigDecimal balance,
                             BigDecimal arrears,
-                            BigDecimal advance) {
+                            BigDecimal advance,
+                            BigDecimal annualFee,
+                            boolean derived,
+                            boolean feeExceeded) {
+        /** Backwards-compatible constructor without the derived-position fields. */
+        public FeeStatus(BigDecimal expectedTerm, Map<String, BigDecimal> expectedByVotehead,
+                         BigDecimal charged, BigDecimal paid, BigDecimal balance,
+                         BigDecimal arrears, BigDecimal advance) {
+            this(expectedTerm, expectedByVotehead, charged, paid, balance, arrears, advance,
+                    CurrencyConfig.zero(), false, false);
+        }
     }
 }

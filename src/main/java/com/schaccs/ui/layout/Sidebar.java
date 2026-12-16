@@ -35,6 +35,7 @@ public class Sidebar extends VBox {
     public static final String BANK_RECONCILIATION = "Bank Reconciliation";
     public static final String SYNC = "Sync";
     public static final String FEE_REMINDER = "Fee Reminder";
+    public static final String CLEARANCE_FORM = "Print Clearance Form";
     public static final String SMS = "SMS";
     public static final String FIXED_ASSETS = "Fixed Assets";
     public static final String EMPLOYEES = "Employees";
@@ -81,6 +82,7 @@ public class Sidebar extends VBox {
         addNav(navContent, USERS, "User Accounts", FontAwesomeSolid.USERS_COG);
         addNav(navContent, REPORTS, "Reports", FontAwesomeSolid.CHART_BAR);
         addNav(navContent, FEE_REMINDER, "Fee Reminder", FontAwesomeSolid.BELL);
+        addNav(navContent, CLEARANCE_FORM, "Print Clearance Form", FontAwesomeSolid.PRINT);
         addNav(navContent, SMS, "SMS", FontAwesomeSolid.SMS);
         if (com.schaccs.util.RoleGuard.isAdmin()) {
             addNav(navContent, AUDIT_LOG, "Audit Log", FontAwesomeSolid.CLIPBOARD_LIST);

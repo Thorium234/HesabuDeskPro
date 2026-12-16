@@ -900,44 +900,55 @@ public class PdfExportService {
 
     /**
      * Per-student, per-year Fee Clearance Form: billed fee structure by
-     * votehead and term, payments received in the year, balance, and a
+     * votehead and term, payments settling the year, balance, and a
      * CLEARED / NOT CLEARED status with receipt references and signature lines.
+     * Uses {@link com.schaccs.service.fee.FeeClearanceService} so imported
+     * opening balances show the derived paid amount (billed minus balance).
      */
     public void exportFeeClearancePdf(Path path, Student student, int year) throws IOException {
         java.util.Objects.requireNonNull(student, "student");
+        try (PDDocument document = new PDDocument()) {
+            drawClearancePage(document, student, year);
+            document.save(path.toFile());
+        }
+    }
+
+    /** One PDF containing a clearance page per student (bulk print of cleared students). */
+    public void exportFeeClearanceBatchPdf(Path path, List<Student> students, int year) throws IOException {
+        try (PDDocument document = new PDDocument()) {
+            if (students == null || students.isEmpty()) {
+                throw new IOException("No students selected for clearance forms.");
+            }
+            for (Student student : students) {
+                if (student != null) {
+                    drawClearancePage(document, student, year);
+                }
+            }
+            document.save(path.toFile());
+        }
+    }
+
+    private void drawClearancePage(PDDocument document, Student student, int year) throws IOException {
         PDType1Font bold = new PDType1Font(Standard14Fonts.FontName.HELVETICA_BOLD);
         PDType1Font regular = new PDType1Font(Standard14Fonts.FontName.HELVETICA);
         SchoolProfile school = AppConfig.getInstance().getSchoolProfile();
 
-        FeeStructure structure = FeeStructureStore.getInstance()
-                .findStructure(year, student.getBoardingStatus()).orElse(null);
-        java.util.Map<String, String> names = new java.util.LinkedHashMap<>();
-        java.util.Map<String, BigDecimal[]> billedByVh = new java.util.LinkedHashMap<>();
-        BigDecimal totalBilled = ZERO;
-        if (structure != null) {
-            for (FeeStructureItem item : structure.getItems()) {
-                String code = item.getVoteheadCode() == null ? "" : item.getVoteheadCode();
-                String name = item.getVoteheadName() != null && !item.getVoteheadName().isBlank()
-                        ? item.getVoteheadName() : code;
-                names.putIfAbsent(code, name);
-                BigDecimal[] sums = billedByVh.computeIfAbsent(code,
-                        k -> new BigDecimal[]{ZERO, ZERO, ZERO});
-                sums[0] = sums[0].add(item.getTerm1Amount());
-                sums[1] = sums[1].add(item.getTerm2Amount());
-                sums[2] = sums[2].add(item.getTerm3Amount());
-                totalBilled = totalBilled.add(item.annualTotal());
-            }
-        }
+        com.schaccs.service.fee.FeeClearanceService.Clearance clearance =
+                new com.schaccs.service.fee.FeeClearanceService().clearanceFor(student, year);
+        BigDecimal totalBilled = clearance.billed();
+        BigDecimal totalPaid = clearance.paid();
+        BigDecimal rawBalance = clearance.balance();
+        boolean cleared = clearance.cleared();
+        BigDecimal outstanding = clearance.outstanding();
+        String statusText = clearance.statusText();
+        java.util.Map<String, String> names = clearance.voteheadNames();
+        java.util.Map<String, BigDecimal[]> billedByVh = clearance.billedByVotehead();
+        List<Receipt> yearReceipts = clearance.receipts();
 
-        List<Receipt> yearReceipts = ReceiptStore.getInstance().forStudent(student.getId()).stream()
-                .filter(r -> !r.isReversed() && r.getDate() != null && r.getDate().getYear() == year)
-                .sorted(Comparator.comparing(Receipt::getDate)
-                        .thenComparingLong(Receipt::getReceiptNumber))
-                .toList();
         java.util.Map<String, BigDecimal> paidByVh = new java.util.LinkedHashMap<>();
-        BigDecimal totalPaid = ZERO;
+        BigDecimal receiptPaid = ZERO;
         for (Receipt r : yearReceipts) {
-            totalPaid = totalPaid.add(r.getAmount());
+            receiptPaid = receiptPaid.add(r.getAmount());
             for (ReceiptLine line : r.getLines()) {
                 String code = line.getVoteheadCode() == null ? "" : line.getVoteheadCode();
                 names.putIfAbsent(code, line.getVoteheadName() != null && !line.getVoteheadName().isBlank()
@@ -945,141 +956,173 @@ public class PdfExportService {
                 paidByVh.merge(code, line.getAmount(), BigDecimal::add);
             }
         }
-        BigDecimal rawBalance = totalBilled.subtract(totalPaid);
-        boolean cleared = rawBalance.compareTo(ZERO) <= 0;
-        BigDecimal outstanding = rawBalance.max(ZERO);
-        String statusText = cleared ? "CLEARED" : "NOT CLEARED";
-
-        try (PDDocument document = new PDDocument()) {
-            PDPage page = new PDPage(PDRectangle.A4);
-            document.addPage(page);
-            PDRectangle box = page.getMediaBox();
-            float width = box.getWidth() - (2 * MARGIN);
-            try (PDPageContentStream content = new PDPageContentStream(document, page)) {
-                float y = box.getHeight() - MARGIN;
-                y = drawSchoolHeader(document, content, school, box, y);
-                y = drawCentered(content, bold, "FEE CLEARANCE FORM", 14f,
-                        box.getWidth() / 2f, y, BRAND);
-                y -= 4f;
-
-                // Student and year details
-                float[] infoWidths = {width * 0.5f, width * 0.5f};
-                y = drawRow(content, regular, List.of(
-                        "Student: " + safe(student.getName()),
-                        "Academic / Fiscal Year: " + year), infoWidths, y);
-                y = drawRow(content, regular, List.of(
-                        "Admission No: " + safe(student.getAdmissionNumber()),
-                        "Class: " + safe(student.getClassLabel())), infoWidths, y);
-                y = drawRow(content, regular, List.of(
-                        "Date Issued: " + DateUtil.format(LocalDate.now()),
-                        "Boarding Status: " + (student.getBoardingStatus() != null
-                                ? student.getBoardingStatus().getDisplayName() : "")), infoWidths, y);
-                y -= 10f;
-
-                // Votehead / term breakdown
-                float[] cols = {width * 0.28f, width * 0.12f, width * 0.12f, width * 0.12f,
-                        width * 0.12f, width * 0.12f, width * 0.12f};
-                y = drawHeader(content, bold, List.of("Votehead", "Term 1", "Term 2", "Term 3",
-                        "Billed", "Paid", "Balance"), cols, y);
-                java.util.LinkedHashSet<String> codes = new java.util.LinkedHashSet<>();
-                codes.addAll(billedByVh.keySet());
-                codes.addAll(paidByVh.keySet());
-                for (String code : codes) {
-                    BigDecimal[] sums = billedByVh.getOrDefault(code,
-                            new BigDecimal[]{ZERO, ZERO, ZERO});
+        if (clearance.derived()) {
+            // The derived paid amount includes any opening paid portion that has
+            // no receipt. Waterfall it over the billed voteheads so the row
+            // totals agree with the TOTAL row.
+            BigDecimal extra = totalPaid.subtract(receiptPaid);
+            if (extra.signum() > 0) {
+                for (String code : billedByVh.keySet()) {
+                    if (extra.signum() <= 0) break;
+                    BigDecimal[] sums = billedByVh.get(code);
                     BigDecimal billed = sums[0].add(sums[1]).add(sums[2]);
-                    BigDecimal paid = paidByVh.getOrDefault(code, ZERO);
-                    if (billed.compareTo(ZERO) == 0 && paid.compareTo(ZERO) == 0) {
-                        continue;
-                    }
-                    y = drawRow(content, regular, List.of(
-                            names.getOrDefault(code, code),
-                            CurrencyUtil.formatPlain(sums[0]),
-                            CurrencyUtil.formatPlain(sums[1]),
-                            CurrencyUtil.formatPlain(sums[2]),
-                            CurrencyUtil.formatPlain(billed),
-                            CurrencyUtil.formatPlain(paid),
-                            CurrencyUtil.formatPlain(billed.subtract(paid))), cols, y);
-                }
-                y = drawRow(content, bold, List.of("TOTAL", "", "", "",
-                        CurrencyUtil.formatPlain(totalBilled),
-                        CurrencyUtil.formatPlain(totalPaid),
-                        CurrencyUtil.formatPlain(rawBalance)), cols, y);
-                y -= 12f;
-
-                // Status banner
-                content.setNonStrokingColor(cleared ? BRAND_LIGHT : TOTAL_FILL);
-                content.addRect(MARGIN, y - 34f, width, 34f);
-                content.fill();
-                content.setStrokingColor(BORDER);
-                content.addRect(MARGIN, y - 34f, width, 34f);
-                content.stroke();
-                content.beginText();
-                content.setNonStrokingColor(cleared ? BRAND : new Color(176, 0, 32));
-                content.setFont(bold, 13f);
-                content.newLineAtOffset(MARGIN + 10, y - 16f);
-                content.showText("STATUS: " + statusText);
-                content.endText();
-                content.beginText();
-                content.setNonStrokingColor(Color.BLACK);
-                content.setFont(regular, 10f);
-                content.newLineAtOffset(MARGIN + 10, y - 30f);
-                content.showText(sanitize(cleared
-                        ? "All fees billed for " + year + " have been paid in full."
-                        : "Amount outstanding: " + CurrencyUtil.formatPlain(outstanding)
-                                + ". Please clear the balance to obtain clearance."));
-                content.endText();
-                content.setNonStrokingColor(Color.BLACK);
-                y -= 48f;
-
-                // Receipt / reference list
-                y = drawSectionHeader(content, bold, "PAYMENTS RECEIVED IN " + year,
-                        new float[]{width}, y);
-                float[] rCols = {width * 0.22f, width * 0.22f, width * 0.30f, width * 0.26f};
-                y = drawHeader(content, bold, List.of("Receipt No", "Date", "Payment Mode / Reference",
-                        "Amount (KSh)"), rCols, y);
-                if (yearReceipts.isEmpty()) {
-                    y = drawRow(content, regular, List.of("-", "-", "No payments recorded", "0.00"),
-                            rCols, y);
-                } else {
-                    for (Receipt r : yearReceipts) {
-                        String mode = r.getPaymentMode() != null ? r.getPaymentMode().getDisplayName() : "";
-                        String ref = safe(r.getBankReference());
-                        y = drawRow(content, regular, List.of(
-                                r.getReceiptNumberDisplay(),
-                                DateUtil.format(r.getDate()),
-                                ref.isBlank() ? mode : mode + " / " + ref,
-                                CurrencyUtil.formatPlain(r.getAmount())), rCols, y);
+                    BigDecimal already = paidByVh.getOrDefault(code, ZERO);
+                    BigDecimal take = extra.min(billed.subtract(already).max(ZERO));
+                    if (take.signum() > 0) {
+                        paidByVh.merge(code, take, BigDecimal::add);
+                        extra = extra.subtract(take);
                     }
                 }
-                y -= 24f;
+            }
+        }
 
-                // Signature lines
-                float sigY = Math.max(y, MARGIN + 60f);
-                content.setStrokingColor(Color.BLACK);
-                content.moveTo(MARGIN, sigY);
-                content.lineTo(MARGIN + width * 0.38f, sigY);
-                content.stroke();
-                content.moveTo(MARGIN + width * 0.62f, sigY);
-                content.lineTo(MARGIN + width, sigY);
-                content.stroke();
-                content.beginText();
-                content.setFont(bold, 9f);
-                content.newLineAtOffset(MARGIN, sigY - 12f);
-                content.showText("Bursar");
-                content.endText();
-                content.beginText();
-                content.setFont(bold, 9f);
-                content.newLineAtOffset(MARGIN + width * 0.62f, sigY - 12f);
-                content.showText("Principal");
-                content.endText();
+        PDPage page = new PDPage(PDRectangle.A4);
+        document.addPage(page);
+        PDRectangle box = page.getMediaBox();
+        float width = box.getWidth() - (2 * MARGIN);
+        try (PDPageContentStream content = new PDPageContentStream(document, page)) {
+            float y = box.getHeight() - MARGIN;
+            y = drawSchoolHeader(document, content, school, box, y);
+            y = drawCentered(content, bold, "FEE CLEARANCE FORM", 14f,
+                    box.getWidth() / 2f, y, BRAND);
+            y -= 4f;
+
+            // Student and year details
+            float[] infoWidths = {width * 0.5f, width * 0.5f};
+            y = drawRow(content, regular, List.of(
+                    "Student: " + safe(student.getName()),
+                    "Academic / Fiscal Year: " + year), infoWidths, y);
+            y = drawRow(content, regular, List.of(
+                    "Admission No: " + safe(student.getAdmissionNumber()),
+                    "Class: " + safe(student.getClassLabel())), infoWidths, y);
+            y = drawRow(content, regular, List.of(
+                    "Date Issued: " + DateUtil.format(LocalDate.now()),
+                    "Boarding Status: " + (student.getBoardingStatus() != null
+                            ? student.getBoardingStatus().getDisplayName() : "")), infoWidths, y);
+            y -= 10f;
+
+            // Votehead / term breakdown
+            float[] cols = {width * 0.28f, width * 0.12f, width * 0.12f, width * 0.12f,
+                    width * 0.12f, width * 0.12f, width * 0.12f};
+            y = drawHeader(content, bold, List.of("Votehead", "Term 1", "Term 2", "Term 3",
+                    "Billed", "Paid", "Balance"), cols, y);
+            java.util.LinkedHashSet<String> codes = new java.util.LinkedHashSet<>();
+            codes.addAll(billedByVh.keySet());
+            codes.addAll(paidByVh.keySet());
+            for (String code : codes) {
+                BigDecimal[] sums = billedByVh.getOrDefault(code,
+                        new BigDecimal[]{ZERO, ZERO, ZERO});
+                BigDecimal billed = sums[0].add(sums[1]).add(sums[2]);
+                BigDecimal paid = paidByVh.getOrDefault(code, ZERO);
+                if (billed.compareTo(ZERO) == 0 && paid.compareTo(ZERO) == 0) {
+                    continue;
+                }
+                y = drawRow(content, regular, List.of(
+                        names.getOrDefault(code, code),
+                        CurrencyUtil.formatPlain(sums[0]),
+                        CurrencyUtil.formatPlain(sums[1]),
+                        CurrencyUtil.formatPlain(sums[2]),
+                        CurrencyUtil.formatPlain(billed),
+                        CurrencyUtil.formatPlain(paid),
+                        CurrencyUtil.formatPlain(billed.subtract(paid))), cols, y);
+            }
+            y = drawRow(content, bold, List.of("TOTAL", "", "", "",
+                    CurrencyUtil.formatPlain(totalBilled),
+                    CurrencyUtil.formatPlain(totalPaid),
+                    CurrencyUtil.formatPlain(rawBalance)), cols, y);
+            y -= 8f;
+            if (clearance.derived()) {
                 content.beginText();
                 content.setFont(regular, 8f);
-                content.newLineAtOffset(MARGIN, sigY - 24f);
-                content.showText(sanitize(safe(school.getSchoolName())));
+                content.newLineAtOffset(MARGIN, y - 8f);
+                content.showText(sanitize("Paid is derived from the annual fee structure minus the imported outstanding balance."));
                 content.endText();
+                y -= 14f;
             }
-            document.save(path.toFile());
+            if (clearance.feeExceeded()) {
+                content.beginText();
+                content.setFont(regular, 8f);
+                content.newLineAtOffset(MARGIN, y - 8f);
+                content.showText(sanitize("Outstanding balance exceeds the billed fee structure by "
+                        + CurrencyUtil.formatPlain(outstanding.subtract(totalBilled))
+                        + " (arrears carried forward); paid is shown as 0.00."));
+                content.endText();
+                y -= 14f;
+            }
+            y -= 6f;
+
+            // Status banner
+            content.setNonStrokingColor(cleared ? BRAND_LIGHT : TOTAL_FILL);
+            content.addRect(MARGIN, y - 34f, width, 34f);
+            content.fill();
+            content.setStrokingColor(BORDER);
+            content.addRect(MARGIN, y - 34f, width, 34f);
+            content.stroke();
+            content.beginText();
+            content.setNonStrokingColor(cleared ? BRAND : new Color(176, 0, 32));
+            content.setFont(bold, 13f);
+            content.newLineAtOffset(MARGIN + 10, y - 16f);
+            content.showText("STATUS: " + statusText);
+            content.endText();
+            content.beginText();
+            content.setNonStrokingColor(Color.BLACK);
+            content.setFont(regular, 10f);
+            content.newLineAtOffset(MARGIN + 10, y - 30f);
+            content.showText(sanitize(cleared
+                    ? "All fees billed for " + year + " have been paid in full."
+                    : "Amount outstanding: " + CurrencyUtil.formatPlain(outstanding)
+                            + ". Please clear the balance to obtain clearance."));
+            content.endText();
+            content.setNonStrokingColor(Color.BLACK);
+            y -= 48f;
+
+            // Receipt / reference list
+            y = drawSectionHeader(content, bold, "PAYMENTS RECEIVED IN " + year,
+                    new float[]{width}, y);
+            float[] rCols = {width * 0.22f, width * 0.22f, width * 0.30f, width * 0.26f};
+            y = drawHeader(content, bold, List.of("Receipt No", "Date", "Payment Mode / Reference",
+                    "Amount (KSh)"), rCols, y);
+            if (yearReceipts.isEmpty()) {
+                y = drawRow(content, regular, List.of("-", "-",
+                        clearance.derived() ? "Imported opening balance (no receipts)" : "No payments recorded",
+                        "0.00"), rCols, y);
+            } else {
+                for (Receipt r : yearReceipts) {
+                    String mode = r.getPaymentMode() != null ? r.getPaymentMode().getDisplayName() : "";
+                    String ref = safe(r.getBankReference());
+                    y = drawRow(content, regular, List.of(
+                            r.getReceiptNumberDisplay(),
+                            DateUtil.format(r.getDate()),
+                            ref.isBlank() ? mode : mode + " / " + ref,
+                            CurrencyUtil.formatPlain(r.getAmount())), rCols, y);
+                }
+            }
+            y -= 24f;
+
+            // Signature lines
+            float sigY = Math.max(y, MARGIN + 60f);
+            content.setStrokingColor(Color.BLACK);
+            content.moveTo(MARGIN, sigY);
+            content.lineTo(MARGIN + width * 0.38f, sigY);
+            content.stroke();
+            content.moveTo(MARGIN + width * 0.62f, sigY);
+            content.lineTo(MARGIN + width, sigY);
+            content.stroke();
+            content.beginText();
+            content.setFont(bold, 9f);
+            content.newLineAtOffset(MARGIN, sigY - 12f);
+            content.showText("Bursar");
+            content.endText();
+            content.beginText();
+            content.setFont(bold, 9f);
+            content.newLineAtOffset(MARGIN + width * 0.62f, sigY - 12f);
+            content.showText("Principal");
+            content.endText();
+            content.beginText();
+            content.setFont(regular, 8f);
+            content.newLineAtOffset(MARGIN, sigY - 24f);
+            content.showText(sanitize(safe(school.getSchoolName())));
+            content.endText();
         }
     }
 

@@ -126,7 +126,7 @@ public class ReceiptView extends VBox implements MainLayout.Refreshable {
 
         modeBox.getItems().setAll(PaymentMode.allowedModes());
         modeBox.setValue(PaymentMode.BANK_SLIP);
-        refField.setPromptText("Bank slip / M-Pesa / cheque reference");
+        refField.setPromptText("Leave blank to auto-generate");
 
         amountField.textProperty().addListener((obs, o, n) -> previewAllocation());
 
@@ -160,7 +160,7 @@ public class ReceiptView extends VBox implements MainLayout.Refreshable {
         form.add(receiptLabel("Payment Mode"), 0, 1);
         form.add(receiptFieldBox(modeBox, "Use approved non-cash collection channels."), 1, 1);
         form.add(receiptLabel("Reference"), 0, 2);
-        form.add(receiptFieldBox(refField, "Bank slip, cheque, EFT, or M-Pesa transaction reference."), 1, 2);
+        form.add(receiptFieldBox(refField, "Optional: bank slip / M-Pesa / cheque reference. Leave blank to auto-generate RCPT-<year>-<receipt no>."), 1, 2);
         form.add(receiptLabel("Date"), 0, 3);
         form.add(receiptFieldBox(datePicker, "Posting date for this receipt."), 1, 3);
         amountField.setPrefWidth(200);
@@ -359,11 +359,14 @@ public class ReceiptView extends VBox implements MainLayout.Refreshable {
         }
         StudentFeeLedger ledger = studentStore.getLedger(s.getId());
         studentSummary.setText(s.getAdmissionNumber() + " - " + s.getName() + " (" + s.getClassLabel() + ")");
-        balanceLabel.setText("Outstanding balance: " + CurrencyUtil.format(ledger.getBalance())
-                + "  |  Charged: " + CurrencyUtil.format(ledger.getTotalCharged())
-                + "  |  Paid: " + CurrencyUtil.format(ledger.getTotalPaid())
-                + (ledger.getArrears().compareTo(BigDecimal.ZERO) > 0
-                ? "  |  Arrears: " + CurrencyUtil.format(ledger.getArrears()) : ""));
+        com.schaccs.service.fee.FeePositionService.Position pos =
+                new com.schaccs.service.fee.FeePositionService().position(s);
+        balanceLabel.setText("Outstanding balance: " + CurrencyUtil.format(pos.balance())
+                + "  |  Billed: " + CurrencyUtil.format(pos.billed())
+                + "  |  Paid: " + CurrencyUtil.format(pos.paid())
+                + (pos.arrears().compareTo(BigDecimal.ZERO) > 0
+                ? "  |  Arrears: " + CurrencyUtil.format(pos.arrears()) : "")
+                + (pos.derived() ? "  |  Paid derived from fee structure minus imported balance" : ""));
         updateReceiptMode();
         previewAllocation();
         studentTable.refresh();

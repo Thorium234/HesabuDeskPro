@@ -24,6 +24,7 @@ import com.schaccs.ui.component.SearchBar;
 import com.schaccs.ui.component.TypeToConfirmDialog;
 import com.schaccs.ui.layout.MainLayout;
 import com.schaccs.util.AlertUtil;
+import com.schaccs.util.CurrencyUtil;
 import com.schaccs.util.FileDialogMemory;
 import com.schaccs.util.FileNamingUtil;
 import javafx.beans.property.SimpleStringProperty;
@@ -311,6 +312,24 @@ public class StudentView extends VBox implements MainLayout.Refreshable {
         cls.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getClassLabel()));
         cls.setPrefWidth(120);
 
+        TableColumn<Student, String> billedCol = new TableColumn<>("Billed");
+        billedCol.setCellValueFactory(c -> new SimpleStringProperty(
+                CurrencyUtil.format(new com.schaccs.service.fee.FeePositionService()
+                        .position(c.getValue()).billed())));
+        billedCol.setPrefWidth(100);
+
+        TableColumn<Student, String> paidCol = new TableColumn<>("Paid");
+        paidCol.setCellValueFactory(c -> new SimpleStringProperty(
+                CurrencyUtil.format(new com.schaccs.service.fee.FeePositionService()
+                        .position(c.getValue()).paid())));
+        paidCol.setPrefWidth(100);
+
+        TableColumn<Student, String> balCol = new TableColumn<>("Balance");
+        balCol.setCellValueFactory(c -> new SimpleStringProperty(
+                CurrencyUtil.format(new com.schaccs.service.fee.FeePositionService()
+                        .position(c.getValue()).balance())));
+        balCol.setPrefWidth(100);
+
         TableColumn<Student, String> board = new TableColumn<>("Boarding");
         board.setCellValueFactory(c -> new SimpleStringProperty(
                 c.getValue().getBoardingStatus() != null ? c.getValue().getBoardingStatus().getDisplayName() : ""));
@@ -330,7 +349,7 @@ public class StudentView extends VBox implements MainLayout.Refreshable {
         st.setPrefWidth(90);
 
         @SuppressWarnings("unchecked")
-        var columns1 = new TableColumn[]{adm, name, cls, board, phone, parentCol, st};
+        var columns1 = new TableColumn[]{adm, name, cls, board, billedCol, paidCol, balCol, phone, parentCol, st};
         table.getColumns().addAll(columns1);
 
         st.setCellFactory(col -> new TableCell<>() {
