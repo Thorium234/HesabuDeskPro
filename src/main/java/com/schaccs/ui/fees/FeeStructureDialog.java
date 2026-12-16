@@ -173,6 +173,7 @@ public class FeeStructureDialog extends Stage {
         amountTable.setItems(rows);
         amountTable.setEditable(true);
         amountTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        amountTable.setPlaceholder(new Label("No voteheads available for this structure."));
         VBox.setVgrow(amountTable, Priority.ALWAYS);
     }
 

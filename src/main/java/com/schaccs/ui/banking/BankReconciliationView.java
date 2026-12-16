@@ -4,36 +4,46 @@ import com.schaccs.config.CurrencyConfig;
 import com.schaccs.enums.AccountType;
 import com.schaccs.model.finance.BankReconciliation;
 import com.schaccs.model.finance.BankStatementEntry;
+import com.schaccs.repository.PersistenceService;
 import com.schaccs.service.Services;
 import com.schaccs.service.finance.BankReconciliationService;
 import com.schaccs.service.finance.BankStatementImportService;
 import com.schaccs.store.BankReconciliationStore;
 import com.schaccs.store.BankStatementStore;
+import com.schaccs.ui.component.Chip;
 import com.schaccs.ui.layout.MainLayout;
 import com.schaccs.util.AlertUtil;
 import com.schaccs.util.CurrencyUtil;
 import com.schaccs.util.DateUtil;
+import com.schaccs.util.FileDialogMemory;
 import com.schaccs.util.FileNamingUtil;
 import javafx.beans.property.SimpleStringProperty;
+import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import org.kordamp.ikonli.fontawesome5.FontAwesomeSolid;
+import org.kordamp.ikonli.javafx.FontIcon;
 
 import java.math.BigDecimal;
-import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.function.Function;
 
 public class BankReconciliationView extends VBox implements MainLayout.Refreshable {
 
@@ -61,122 +71,270 @@ public class BankReconciliationView extends VBox implements MainLayout.Refreshab
     private final TextField chargeAmountField = new TextField();
     private final TextField sweepAmountField = new TextField();
 
+    private final Button finalizeBtn = new Button("Finalize Reconciliation");
+    private final Button addItemBtn = new Button("Add Item");
+    private final Button markClearedBtn = new Button("Mark Selected Cleared");
+    private final Button exportCsvBtn = new Button("Export CSV");
+    private final Button exportPdfBtn = new Button("Export PDF Statement");
+
+    private final Label listSummary = new Label();
+    private final Label itemsSummary = new Label();
+    private final Label statementSummary = new Label();
+    private final Label selectedChipBox = new Label();
+
+    private final VBox listEmptyState = buildEmptyState(
+            FontAwesomeSolid.LANDMARK,
+            "No reconciliations yet",
+            "Start by creating a new bank reconciliation to match your book balances with bank statements.",
+            "New Reconciliation", this::createReconciliation);
+    private final VBox itemsEmptyState = buildEmptyState(
+            FontAwesomeSolid.LIST_ALT,
+            "No reconciliation items yet",
+            "Select a reconciliation or create a new one to load uncleared cashbook items. "
+                    + "You can also add an item manually below.",
+            null, null);
+    private final VBox statementEmptyState = buildEmptyState(
+            FontAwesomeSolid.FILE_INVOICE,
+            "No statement entries yet",
+            "Import a bank statement (PDF, Excel or CSV) to match statement lines against your cashbook.",
+            null, null);
+
     public BankReconciliationView() {
-        setSpacing(12);
+        setSpacing(14);
         setPadding(new Insets(4));
 
         Label heading = new Label("Bank Reconciliation");
         heading.getStyleClass().add("section-title");
-        Label sub = new Label("Compare book balances against bank statements and identify uncleared items.");
+        Label sub = new Label("Compare book balances against bank statements, match cashbook items and finalize the period.");
         sub.getStyleClass().add("muted");
-
-        TableColumn<BankReconciliation, String> dateCol = new TableColumn<>("Statement Date");
-        dateCol.setCellValueFactory(c -> new SimpleStringProperty(DateUtil.format(c.getValue().getStatementDate())));
-        TableColumn<BankReconciliation, String> bookCol = new TableColumn<>("Book Balance");
-        bookCol.setCellValueFactory(c -> new SimpleStringProperty(CurrencyUtil.format(c.getValue().getBookBalance())));
-        TableColumn<BankReconciliation, String> stmtCol = new TableColumn<>("Statement Balance");
-        stmtCol.setCellValueFactory(c -> new SimpleStringProperty(CurrencyUtil.format(c.getValue().getStatementBalance())));
-        TableColumn<BankReconciliation, String> diffCol = new TableColumn<>("Difference");
-        diffCol.setCellValueFactory(c -> new SimpleStringProperty(CurrencyUtil.format(c.getValue().getDifference())));
-        TableColumn<BankReconciliation, String> statusCol = new TableColumn<>("Status");
-        statusCol.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getStatus()));
-        @SuppressWarnings("unchecked")
-        var columns1 = new TableColumn[]{dateCol, bookCol, stmtCol, diffCol, statusCol};
-        listTable.getColumns().addAll(columns1);
-        listTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
-
-        TableColumn<BankReconciliation.ReconciliationItem, String> itType = new TableColumn<>("Type");
-        itType.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getType()));
-        TableColumn<BankReconciliation.ReconciliationItem, String> itRef = new TableColumn<>("Reference");
-        itRef.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getReference()));
-        TableColumn<BankReconciliation.ReconciliationItem, String> itDesc = new TableColumn<>("Description");
-        itDesc.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getDescription()));
-        TableColumn<BankReconciliation.ReconciliationItem, String> itAmt = new TableColumn<>("Amount");
-        itAmt.setCellValueFactory(c -> new SimpleStringProperty(CurrencyUtil.format(c.getValue().getAmount())));
-        TableColumn<BankReconciliation.ReconciliationItem, String> itCleared = new TableColumn<>("Cleared");
-        itCleared.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().isCleared() ? "Yes" : "No"));
-        @SuppressWarnings("unchecked")
-        var columns2 = new TableColumn[]{itType, itRef, itDesc, itAmt, itCleared};
-        itemsTable.getColumns().addAll(columns2);
-        itemsTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
-        VBox.setVgrow(itemsTable, Priority.ALWAYS);
+        sub.setWrapText(true);
 
         bankSelector.getItems().setAll(BANK_ACCOUNTS);
         bankSelector.setValue(AccountType.BANK_BOARDING);
+        bankSelector.setOnAction(e -> updateBookBalance());
 
-        TableColumn<BankStatementEntry, String> sd = new TableColumn<>("Date");
-        sd.setCellValueFactory(c -> new SimpleStringProperty(DateUtil.format(c.getValue().getStatementDate())));
-        TableColumn<BankStatementEntry, String> sdesc = new TableColumn<>("Description");
-        sdesc.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getDescription()));
-        TableColumn<BankStatementEntry, String> sref = new TableColumn<>("Reference");
-        sref.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getReference()));
-        TableColumn<BankStatementEntry, String> sout = new TableColumn<>("Withdrawal");
-        sout.setCellValueFactory(c -> new SimpleStringProperty(CurrencyUtil.format(c.getValue().getDebit())));
-        TableColumn<BankStatementEntry, String> sin = new TableColumn<>("Deposit");
-        sin.setCellValueFactory(c -> new SimpleStringProperty(CurrencyUtil.format(c.getValue().getCredit())));
-        TableColumn<BankStatementEntry, String> srec = new TableColumn<>("Matched");
-        srec.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().isReconciled() ? "Yes" : "No"));
-        @SuppressWarnings("unchecked")
-        var stmtCols = new TableColumn[]{sd, sdesc, sref, sout, sin, srec};
-        statementTable.getColumns().addAll(stmtCols);
-        statementTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
-        VBox.setVgrow(statementTable, Priority.ALWAYS);
+        buildListTable();
+        buildItemsTable();
+        buildStatementTable();
 
         listTable.getSelectionModel().selectedItemProperty().addListener((obs, o, rec) -> {
             if (rec != null) {
                 itemsTable.getItems().setAll(rec.getItems());
                 statementBalanceField.setText(CurrencyUtil.formatPlain(rec.getStatementBalance()));
                 bookBalanceField.setText(CurrencyUtil.formatPlain(rec.getBookBalance()));
-                statementDate.setValue(rec.getStatementDate());
-                notesArea.setText(rec.getNotes());
+                if (rec.getStatementDate() != null) {
+                    statementDate.setValue(rec.getStatementDate());
+                }
+                notesArea.setText(rec.getNotes() == null ? "" : rec.getNotes());
+                if (rec.getBankAccountType() != null) {
+                    try {
+                        AccountType at = AccountType.valueOf(rec.getBankAccountType());
+                        if (bankSelector.getItems().contains(at)) {
+                            bankSelector.setValue(at);
+                        }
+                    } catch (IllegalArgumentException ignored) {
+                        // keep current selection
+                    }
+                }
+            } else {
+                itemsTable.getItems().clear();
             }
+            updateActionState();
         });
 
-        GridPane form = new GridPane();
-        form.setHgap(10);
-        form.setVgap(8);
-        int row = 0;
-        form.add(new Label("Bank Account"), 0, row);
-        form.add(bankSelector, 1, row++);
-        form.add(new Label("Statement Date"), 0, row);
-        form.add(statementDate, 1, row++);
-        form.add(new Label("Statement Balance"), 0, row);
-        form.add(statementBalanceField, 1, row++);
-        form.add(new Label("Book Balance"), 0, row);
-        bookBalanceField.setEditable(false);
-        form.add(bookBalanceField, 1, row++);
-        form.add(new Label("Notes"), 0, row);
-        notesArea.setPrefRowCount(3);
-        form.add(notesArea, 1, row++);
+        // ---- Header / toolbar card ----
+        VBox headerCard = new VBox(12, heading, sub, buildToolbar());
+        headerCard.getStyleClass().addAll("card", "recon-header-card");
 
+        // ---- New Reconciliation card ----
+        VBox newCard = buildNewReconciliationCard();
+
+        // ---- Reconciliations list card ----
+        listSummary.getStyleClass().add("muted");
+        VBox listCard = new VBox(10,
+                cardHeader("Reconciliations", listSummary, null),
+                listTable);
+        listCard.getStyleClass().addAll("card", "recon-card");
+        listCard.setMinHeight(260);
+        VBox.setVgrow(listTable, Priority.ALWAYS);
+
+        // ---- Reconciliation Items card ----
+        itemsSummary.getStyleClass().add("muted");
+        itemsSummary.setWrapText(true);
+        VBox itemsCard = new VBox(10,
+                cardHeader("Reconciliation Items", itemsSummary, null),
+                itemsTable,
+                buildItemForm());
+        itemsCard.getStyleClass().addAll("card", "recon-card");
+        itemsCard.setMinHeight(320);
+        VBox.setVgrow(itemsTable, Priority.ALWAYS);
+
+        // ---- Statement entries card ----
+        statementSummary.getStyleClass().add("muted");
+        statementSummary.setWrapText(true);
+        VBox statementCard = new VBox(10,
+                cardHeader("Imported Bank Statement", statementSummary, null),
+                statementTable);
+        statementCard.getStyleClass().addAll("card", "recon-card");
+        statementCard.setMinHeight(300);
+        VBox.setVgrow(statementTable, Priority.ALWAYS);
+
+        // ---- Quick actions card (receipt / sweep / charges) ----
+        VBox actionsCard = buildQuickActionsCard();
+
+        VBox content = new VBox(14, headerCard, newCard, listCard, itemsCard, statementCard, actionsCard);
+        content.setPadding(new Insets(0, 0, 24, 0));
+        ScrollPane scrollPane = new ScrollPane(content);
+        scrollPane.setFitToWidth(true);
+        scrollPane.setPannable(true);
+        scrollPane.getStyleClass().add("content-scroll");
+        VBox.setVgrow(scrollPane, Priority.ALWAYS);
+        getChildren().add(scrollPane);
+
+        refresh();
+    }
+
+    // ------------------------------------------------------------------
+    // Layout builders
+    // ------------------------------------------------------------------
+
+    private FlowPane buildToolbar() {
         Button createBtn = new Button("New Reconciliation");
         createBtn.getStyleClass().add("primary-button");
+        createBtn.setGraphic(new FontIcon(FontAwesomeSolid.PLUS));
         createBtn.setOnAction(e -> createReconciliation());
-        Button addItemBtn = new Button("Add Item");
-        addItemBtn.getStyleClass().add("secondary-button");
-        addItemBtn.setOnAction(e -> addItem());
-        Button finalizeBtn = new Button("Finalize Reconciliation");
+
         finalizeBtn.getStyleClass().add("success-button");
+        finalizeBtn.setGraphic(new FontIcon(FontAwesomeSolid.CHECK_CIRCLE));
         finalizeBtn.setOnAction(e -> finalizeReconciliation());
-        Button exportBtn = new Button("Export CSV");
-        exportBtn.getStyleClass().add("secondary-button");
-        exportBtn.setOnAction(e -> exportReconciliation());
-        Button pdfBtn = new Button("Export PDF Statement");
-        pdfBtn.getStyleClass().add("secondary-button");
-        pdfBtn.setOnAction(e -> exportPdfStatement());
+
+        exportCsvBtn.getStyleClass().add("secondary-button");
+        exportCsvBtn.setOnAction(e -> exportReconciliation());
+
+        exportPdfBtn.getStyleClass().add("secondary-button");
+        exportPdfBtn.setOnAction(e -> exportPdfStatement());
 
         Button importBtn = new Button("Import Statement");
         importBtn.getStyleClass().add("secondary-button");
+        importBtn.setGraphic(new FontIcon(FontAwesomeSolid.FILE_IMPORT));
         importBtn.setOnAction(e -> importStatement());
+
+        Button autoMatchBtn = new Button("Auto-Match");
+        autoMatchBtn.getStyleClass().add("secondary-button");
+        autoMatchBtn.setGraphic(new FontIcon(FontAwesomeSolid.MAGIC));
+        autoMatchBtn.setOnAction(e -> autoMatch());
+
         Button matchStudentsBtn = new Button("Match Statement to Students");
         matchStudentsBtn.getStyleClass().add("secondary-button");
         matchStudentsBtn.setOnAction(e -> matchStatementToStudents());
-        Button autoMatchBtn = new Button("Auto-Match");
-        autoMatchBtn.getStyleClass().add("secondary-button");
-        autoMatchBtn.setOnAction(e -> autoMatch());
-        Button markClearedBtn = new Button("Mark Selected Cleared");
+
         markClearedBtn.getStyleClass().add("secondary-button");
         markClearedBtn.setOnAction(e -> markSelectedCleared());
+
+        FlowPane bar = new FlowPane(8, 8);
+        bar.setAlignment(Pos.CENTER_LEFT);
+        bar.getChildren().addAll(
+                toolbarGroup("Reconciliation", createBtn, finalizeBtn),
+                separator(),
+                toolbarGroup("Bank Statement", importBtn, autoMatchBtn, matchStudentsBtn),
+                separator(),
+                toolbarGroup("Matching & Export", markClearedBtn, exportCsvBtn, exportPdfBtn));
+        return bar;
+    }
+
+    private HBox toolbarGroup(String title, javafx.scene.Node... nodes) {
+        Label label = new Label(title.toUpperCase());
+        label.getStyleClass().add("toolbar-group-label");
+        HBox group = new HBox(8);
+        group.setAlignment(Pos.CENTER_LEFT);
+        group.getChildren().add(label);
+        group.getChildren().addAll(nodes);
+        return group;
+    }
+
+    private Region separator() {
+        Region r = new Region();
+        r.getStyleClass().add("toolbar-separator");
+        r.setMinWidth(1);
+        r.setPrefWidth(1);
+        r.setMinHeight(28);
+        return r;
+    }
+
+    private VBox buildNewReconciliationCard() {
+        Label title = new Label("New Reconciliation");
+        title.getStyleClass().add("card-title");
+
+        bankSelector.setPrefWidth(220);
+        statementDate.setPrefWidth(180);
+        statementBalanceField.setPromptText("e.g. 1250000.00");
+        statementBalanceField.setPrefWidth(220);
+        bookBalanceField.setEditable(false);
+        bookBalanceField.setPrefWidth(220);
+        notesArea.setPrefRowCount(2);
+        notesArea.setPrefWidth(420);
+        notesArea.setPromptText("Optional note, e.g. month-end bank statement reference");
+
+        GridPane form = new GridPane();
+        form.setHgap(12);
+        form.setVgap(10);
+        int row = 0;
+        form.add(formLabel("Bank Account"), 0, row);
+        form.add(bankSelector, 1, row);
+        form.add(formLabel("Statement Date"), 2, row);
+        form.add(statementDate, 3, row++);
+        form.add(formLabel("Statement Balance"), 0, row);
+        form.add(statementBalanceField, 1, row);
+        form.add(formLabel("Book Balance"), 2, row);
+        form.add(bookBalanceField, 3, row++);
+        form.add(formLabel("Notes"), 0, row);
+        form.add(notesArea, 1, row, 3, 1);
+
+        VBox card = new VBox(10, title, form);
+        card.getStyleClass().addAll("card", "recon-card");
+        return card;
+    }
+
+    private VBox buildItemForm() {
+        itemTypeField.setPromptText("DEPOSIT / CHEQUE");
+        itemRefField.setPromptText("Reference");
+        itemDescField.setPromptText("Description");
+        itemAmountField.setPromptText("Amount");
+        itemTypeField.setPrefWidth(140);
+        itemRefField.setPrefWidth(130);
+        itemDescField.setPrefWidth(220);
+        itemAmountField.setPrefWidth(120);
+
+        addItemBtn.getStyleClass().add("secondary-button");
+        addItemBtn.setOnAction(e -> addItem());
+
+        FlowPane form = new FlowPane(8, 8,
+                formLabel("Type"), itemTypeField,
+                formLabel("Ref"), itemRefField,
+                formLabel("Description"), itemDescField,
+                formLabel("Amount"), itemAmountField,
+                addItemBtn);
+        form.setAlignment(Pos.CENTER_LEFT);
+        form.getStyleClass().add("inline-form-bar");
+        return new VBox(form);
+    }
+
+    private VBox buildQuickActionsCard() {
+        Label title = new Label("Direct Bank Adjustments");
+        title.getStyleClass().add("card-title");
+        Label hint = new Label("Raise a receipt from a bank credit, sweep M-Pesa in-transit funds, or post bank charges. "
+                + "These post to the ledger using the bank account selected above.");
+        hint.getStyleClass().add("muted");
+        hint.setWrapText(true);
+
+        receiptAdmField.setPromptText("Admission No");
+        receiptAmountField.setPromptText("Amount");
+        sweepAmountField.setPromptText("Amount");
+        chargeAmountField.setPromptText("Amount");
+        receiptAdmField.setPrefWidth(130);
+        receiptAmountField.setPrefWidth(110);
+        sweepAmountField.setPrefWidth(110);
+        chargeAmountField.setPrefWidth(110);
 
         Button receiptBtn = new Button("Generate Receipt from Statement");
         receiptBtn.getStyleClass().add("secondary-button");
@@ -185,59 +343,314 @@ public class BankReconciliationView extends VBox implements MainLayout.Refreshab
         Button sweepBtn = new Button("M-Pesa In-Transit Sweep");
         sweepBtn.getStyleClass().add("secondary-button");
         sweepBtn.setOnAction(e -> mpesaSweep());
-        HBox sweepBar = new HBox(8, new Label("Sweep Amt:"), sweepAmountField, sweepBtn);
 
         Button chargeBtn = new Button("Post Bank Charges");
         chargeBtn.getStyleClass().add("secondary-button");
         chargeBtn.setOnAction(e -> postBankCharges());
-        HBox chargesBar = new HBox(8, new Label("Charge Amt:"), chargeAmountField, chargeBtn);
 
-        HBox receiptBar = new HBox(8,
-                new Label("Adm No:"), receiptAdmField,
-                new Label("Amt:"), receiptAmountField,
-                receiptBtn);
+        FlowPane bars = new FlowPane(16, 8,
+                new HBox(6, formLabel("Adm No"), receiptAdmField, formLabel("Amt"), receiptAmountField, receiptBtn),
+                new HBox(6, formLabel("Sweep Amt"), sweepAmountField, sweepBtn),
+                new HBox(6, formLabel("Charge Amt"), chargeAmountField, chargeBtn));
+        bars.setAlignment(Pos.CENTER_LEFT);
+        for (var n : bars.getChildren()) {
+            if (n instanceof HBox hb) {
+                hb.setAlignment(Pos.CENTER_LEFT);
+            }
+        }
 
-        HBox itemForm = new HBox(8,
-                new Label("Type:"), itemTypeField,
-                new Label("Ref:"), itemRefField,
-                new Label("Desc:"), itemDescField,
-                new Label("Amount:"), itemAmountField,
-                addItemBtn);
-        itemTypeField.setPrefWidth(100);
-        itemRefField.setPrefWidth(100);
-        itemDescField.setPrefWidth(150);
-        itemAmountField.setPrefWidth(100);
-        sweepAmountField.setPrefWidth(90);
-        chargeAmountField.setPrefWidth(90);
-        receiptAdmField.setPrefWidth(120);
-        receiptAmountField.setPrefWidth(90);
-
-        VBox content = new VBox(10, heading, sub,
-                new HBox(10, createBtn, finalizeBtn, exportBtn, pdfBtn),
-                listTable,
-                new Label("Reconciliation Items"),
-                itemsTable,
-                new HBox(10, markClearedBtn),
-                itemForm,
-                new Label("Bank Statement (imported)"),
-                statementTable,
-                new HBox(10, importBtn, autoMatchBtn, matchStudentsBtn),
-                receiptBar,
-                sweepBar,
-                chargesBar,
-                form,
-                notesArea);
-        content.getStyleClass().add("card");
-        VBox.setVgrow(itemsTable, Priority.ALWAYS);
-        VBox.setVgrow(listTable, Priority.SOMETIMES);
-        ScrollPane scrollPane = new ScrollPane(content);
-        scrollPane.setFitToWidth(true);
-        scrollPane.setPannable(true);
-        scrollPane.getStyleClass().add("content-scroll");
-        VBox.setVgrow(scrollPane, Priority.ALWAYS);
-        getChildren().add(scrollPane);
-        refresh();
+        VBox card = new VBox(8, title, hint, bars);
+        card.getStyleClass().addAll("card", "recon-card");
+        return card;
     }
+
+    private HBox cardHeader(String titleText, Label summary, javafx.scene.Node trailing) {
+        Label title = new Label(titleText);
+        title.getStyleClass().add("card-title");
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+        HBox box = new HBox(10, title, summary, spacer);
+        box.setAlignment(Pos.CENTER_LEFT);
+        if (trailing != null) {
+            box.getChildren().add(trailing);
+        }
+        return box;
+    }
+
+    private Label formLabel(String text) {
+        Label l = new Label(text);
+        l.getStyleClass().add("pay-label");
+        return l;
+    }
+
+    private static VBox buildEmptyState(FontAwesomeSolid icon, String title, String message,
+                                        String buttonText, Runnable action) {
+        VBox box = new VBox(8);
+        box.setAlignment(Pos.CENTER);
+        box.setPadding(new Insets(24));
+        box.getStyleClass().add("empty-state");
+        Label iconLabel = new Label();
+        iconLabel.setGraphic(new FontIcon(icon));
+        iconLabel.getStyleClass().add("empty-state-icon");
+        Label titleLabel = new Label(title);
+        titleLabel.getStyleClass().add("empty-state-title");
+        Label msg = new Label(message);
+        msg.getStyleClass().add("empty-state-text");
+        msg.setWrapText(true);
+        msg.setMaxWidth(420);
+        msg.setTextAlignment(javafx.scene.text.TextAlignment.CENTER);
+        box.getChildren().addAll(iconLabel, titleLabel, msg);
+        if (buttonText != null && action != null) {
+            Button btn = new Button(buttonText);
+            btn.getStyleClass().add("primary-button");
+            btn.setOnAction(e -> action.run());
+            box.getChildren().add(btn);
+        }
+        return box;
+    }
+
+    // ------------------------------------------------------------------
+    // Tables
+    // ------------------------------------------------------------------
+
+    private void buildListTable() {
+        TableColumn<BankReconciliation, String> dateCol = new TableColumn<>("Statement Date");
+        dateCol.setCellValueFactory(c -> new SimpleStringProperty(DateUtil.format(c.getValue().getStatementDate())));
+        dateCol.setPrefWidth(120);
+        dateCol.setMinWidth(100);
+
+        TableColumn<BankReconciliation, String> accountCol = new TableColumn<>("Bank Account");
+        accountCol.setCellValueFactory(c -> new SimpleStringProperty(accountLabel(c.getValue())));
+        accountCol.setPrefWidth(160);
+
+        TableColumn<BankReconciliation, String> bookCol = new TableColumn<>("Book Balance");
+        bookCol.setCellValueFactory(c -> new SimpleStringProperty(money(c.getValue().getBookBalance())));
+        bookCol.setPrefWidth(150);
+        rightAlign(bookCol);
+
+        TableColumn<BankReconciliation, String> stmtCol = new TableColumn<>("Statement Balance");
+        stmtCol.setCellValueFactory(c -> new SimpleStringProperty(money(c.getValue().getStatementBalance())));
+        stmtCol.setPrefWidth(160);
+        rightAlign(stmtCol);
+
+        TableColumn<BankReconciliation, String> diffCol = new TableColumn<>("Difference");
+        diffCol.setCellValueFactory(c -> new SimpleStringProperty(money(c.getValue().getDifference())));
+        diffCol.setPrefWidth(140);
+        rightAlign(diffCol);
+
+        TableColumn<BankReconciliation, String> statusCol = new TableColumn<>("Status");
+        statusCol.setCellValueFactory(c -> new SimpleStringProperty(""));
+        statusCol.setCellFactory(col -> new TableCell<>() {
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || getTableRow() == null || getTableRow().getItem() == null) {
+                    setGraphic(null);
+                    setText(null);
+                    return;
+                }
+                var chip = ReconciliationUiLogic.reconciliationChip(getTableRow().getItem());
+                setGraphic(Chip.of(chip.label(), ReconciliationUiLogic.cssClass(chip.tone())));
+                setText(null);
+            }
+        });
+        statusCol.setPrefWidth(130);
+
+        @SuppressWarnings("unchecked")
+        var columns1 = new TableColumn[]{dateCol, accountCol, bookCol, stmtCol, diffCol, statusCol};
+        listTable.getColumns().addAll(columns1);
+        listTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        listTable.setPrefHeight(220);
+        listTable.setMinHeight(180);
+        listTable.setPlaceholder(listEmptyState);
+    }
+
+    private void buildItemsTable() {
+        TableColumn<BankReconciliation.ReconciliationItem, String> itType = new TableColumn<>("Type");
+        itType.setCellValueFactory(c -> new SimpleStringProperty(safe(c.getValue().getType())));
+        itType.setPrefWidth(95);
+        itType.setMinWidth(80);
+
+        TableColumn<BankReconciliation.ReconciliationItem, String> itRef = new TableColumn<>("Reference");
+        itRef.setCellValueFactory(c -> new SimpleStringProperty(safe(c.getValue().getReference())));
+        itRef.setPrefWidth(130);
+
+        TableColumn<BankReconciliation.ReconciliationItem, String> itDesc = new TableColumn<>("Description");
+        itDesc.setCellValueFactory(c -> new SimpleStringProperty(safe(c.getValue().getDescription())));
+        itDesc.setPrefWidth(260);
+
+        TableColumn<BankReconciliation.ReconciliationItem, String> itDate = new TableColumn<>("Posted");
+        itDate.setCellValueFactory(c -> new SimpleStringProperty(DateUtil.format(c.getValue().getPostedDate())));
+        itDate.setPrefWidth(95);
+
+        TableColumn<BankReconciliation.ReconciliationItem, String> itAmt = new TableColumn<>("Amount");
+        itAmt.setCellValueFactory(c -> new SimpleStringProperty(money(c.getValue().getAmount())));
+        itAmt.setPrefWidth(140);
+        rightAlign(itAmt);
+
+        TableColumn<BankReconciliation.ReconciliationItem, String> itStatus = new TableColumn<>("Status");
+        itStatus.setCellValueFactory(c -> new SimpleStringProperty(""));
+        itStatus.setCellFactory(col -> new TableCell<>() {
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || getTableRow() == null || getTableRow().getItem() == null) {
+                    setGraphic(null);
+                    setText(null);
+                    return;
+                }
+                var chip = ReconciliationUiLogic.itemChip(getTableRow().getItem());
+                setGraphic(Chip.of(chip.label(), ReconciliationUiLogic.cssClass(chip.tone())));
+                setText(null);
+            }
+        });
+        itStatus.setPrefWidth(120);
+
+        @SuppressWarnings("unchecked")
+        var columns2 = new TableColumn[]{itType, itRef, itDesc, itDate, itAmt, itStatus};
+        itemsTable.getColumns().addAll(columns2);
+        itemsTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        itemsTable.setPrefHeight(240);
+        itemsTable.setMinHeight(180);
+        itemsTable.setPlaceholder(itemsEmptyState);
+        itemsTable.getSelectionModel().selectedItemProperty().addListener((obs, o, n) -> updateActionState());
+    }
+
+    private void buildStatementTable() {
+        TableColumn<BankStatementEntry, String> sd = new TableColumn<>("Date");
+        sd.setCellValueFactory(c -> new SimpleStringProperty(DateUtil.format(c.getValue().getStatementDate())));
+        sd.setPrefWidth(95);
+
+        TableColumn<BankStatementEntry, String> sdesc = new TableColumn<>("Description");
+        sdesc.setCellValueFactory(c -> new SimpleStringProperty(safe(c.getValue().getDescription())));
+        sdesc.setPrefWidth(280);
+
+        TableColumn<BankStatementEntry, String> sref = new TableColumn<>("Reference");
+        sref.setCellValueFactory(c -> new SimpleStringProperty(safe(c.getValue().getReference())));
+        sref.setPrefWidth(120);
+
+        TableColumn<BankStatementEntry, String> sout = new TableColumn<>("Withdrawal");
+        sout.setCellValueFactory(c -> new SimpleStringProperty(money(c.getValue().getDebit())));
+        sout.setPrefWidth(130);
+        rightAlign(sout);
+
+        TableColumn<BankStatementEntry, String> sin = new TableColumn<>("Deposit");
+        sin.setCellValueFactory(c -> new SimpleStringProperty(money(c.getValue().getCredit())));
+        sin.setPrefWidth(130);
+        rightAlign(sin);
+
+        TableColumn<BankStatementEntry, String> sstatus = new TableColumn<>("Status");
+        sstatus.setCellValueFactory(c -> new SimpleStringProperty(""));
+        sstatus.setCellFactory(col -> new TableCell<>() {
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || getTableRow() == null || getTableRow().getItem() == null) {
+                    setGraphic(null);
+                    setText(null);
+                    return;
+                }
+                var chip = ReconciliationUiLogic.statementChip(getTableRow().getItem());
+                setGraphic(Chip.of(chip.label(), ReconciliationUiLogic.cssClass(chip.tone())));
+                setText(null);
+            }
+        });
+        sstatus.setPrefWidth(120);
+
+        @SuppressWarnings("unchecked")
+        var stmtCols = new TableColumn[]{sd, sdesc, sref, sout, sin, sstatus};
+        statementTable.getColumns().addAll(stmtCols);
+        statementTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        statementTable.setPrefHeight(220);
+        statementTable.setMinHeight(160);
+        statementTable.setPlaceholder(statementEmptyState);
+        statementTable.getSelectionModel().selectedItemProperty().addListener((obs, o, n) -> updateActionState());
+    }
+
+    private static <T> void rightAlign(TableColumn<T, String> column) {
+        column.getStyleClass().add("numeric-column");
+        column.setStyle("-fx-alignment: CENTER-RIGHT;");
+    }
+
+    private static String money(BigDecimal amount) {
+        return "KES " + CurrencyUtil.formatPlain(amount == null ? CurrencyConfig.zero() : amount);
+    }
+
+    private static String safe(String v) {
+        return v == null ? "" : v;
+    }
+
+    private String accountLabel(BankReconciliation rec) {
+        if (rec != null && rec.getBankAccountType() != null) {
+            try {
+                return AccountType.valueOf(rec.getBankAccountType()).getDisplayName();
+            } catch (IllegalArgumentException ignored) {
+                return rec.getBankAccountType();
+            }
+        }
+        return "";
+    }
+
+    // ------------------------------------------------------------------
+    // State
+    // ------------------------------------------------------------------
+
+    private BankReconciliation selectedRec() {
+        return listTable.getSelectionModel().getSelectedItem();
+    }
+
+    private void updateBookBalance() {
+        AccountType bank = bankSelector.getValue();
+        if (bank == null) {
+            bank = AccountType.BANK_BOARDING;
+        }
+        BigDecimal bookBalance = com.schaccs.store.LedgerStore.getInstance().getAccountBalance(bank);
+        bookBalanceField.setText(CurrencyUtil.formatPlain(bookBalance));
+    }
+
+    private void updateActionState() {
+        BankReconciliation rec = selectedRec();
+        boolean locked = rec != null && service.isLocked(rec);
+        finalizeBtn.setDisable(!service.canFinalize(rec));
+        exportCsvBtn.setDisable(rec == null);
+        exportPdfBtn.setDisable(rec == null);
+        addItemBtn.setDisable(locked);
+        itemTypeField.setDisable(locked);
+        itemRefField.setDisable(locked);
+        itemDescField.setDisable(locked);
+        itemAmountField.setDisable(locked);
+        markClearedBtn.setDisable(rec == null || locked
+                || itemsTable.getSelectionModel().getSelectedItem() == null);
+
+        if (rec != null) {
+            var chip = ReconciliationUiLogic.reconciliationChip(rec);
+            itemsSummary.setText("Selected: " + DateUtil.format(rec.getStatementDate())
+                    + " \u00b7 Book " + money(rec.getBookBalance())
+                    + " \u00B7 Statement " + money(rec.getStatementBalance())
+                    + " \u00B7 Adjusted " + money(rec.getAdjustedBalance())
+                    + " \u00B7 Difference " + money(rec.getDifference())
+                    + (locked ? " \u00B7 Locked after finalization (read-only)" : ""));
+        } else {
+            itemsSummary.setText("Select a reconciliation above to view its items.");
+        }
+    }
+
+    private void refreshSummaries() {
+        long open = store.getReconciliations().stream()
+                .filter(r -> !service.isLocked(r)).count();
+        long finalized = store.getReconciliations().size() - open;
+        listSummary.setText(store.getReconciliations().size() + " reconciliation(s) \u00B7 "
+                + open + " open \u00B7 " + finalized + " finalized");
+
+        List<BankStatementEntry> entries = BankStatementStore.getInstance().getEntries();
+        long matched = entries.stream().filter(BankStatementEntry::isReconciled).count();
+        statementSummary.setText(entries.size() + " statement row(s) \u00B7 " + matched
+                + " matched \u00B7 " + (entries.size() - matched) + " pending");
+    }
+
+    // ------------------------------------------------------------------
+    // Actions
+    // ------------------------------------------------------------------
 
     private void createReconciliation() {
         LocalDate date = statementDate.getValue();
@@ -247,7 +660,11 @@ public class BankReconciliationView extends VBox implements MainLayout.Refreshab
         }
         BigDecimal stmtBal;
         try {
-            stmtBal = CurrencyConfig.money(statementBalanceField.getText().trim());
+            String text = statementBalanceField.getText() == null ? "" : statementBalanceField.getText().trim();
+            if (text.isEmpty()) {
+                throw new NumberFormatException("empty");
+            }
+            stmtBal = CurrencyConfig.money(text.replace(",", ""));
         } catch (Exception e) {
             AlertUtil.warn("Invalid balance", "Enter a valid statement balance.");
             return;
@@ -257,59 +674,83 @@ public class BankReconciliationView extends VBox implements MainLayout.Refreshab
             AlertUtil.warn("Select account", "Choose a bank account to reconcile.");
             return;
         }
-        BankReconciliation rec = service.createReconciliation(
-                account, date, stmtBal, notesArea.getText().trim());
-        rec.getItems().clear();
-        rec.getItems().addAll(service.calculateUnclearedItems(rec, account));
-        itemsTable.getItems().setAll(rec.getItems());
-        bookBalanceField.setText(CurrencyUtil.formatPlain(rec.getBookBalance()));
-        listTable.getItems().setAll(store.getReconciliations());
-        listTable.getSelectionModel().select(rec);
-        AlertUtil.info("Created", "Reconciliation created with " + rec.getItems().size() + " uncleared items.");
+        try {
+            BankReconciliation rec = service.createReconciliation(
+                    account, date, stmtBal, notesArea.getText() == null ? "" : notesArea.getText().trim());
+            rec.getItems().clear();
+            rec.getItems().addAll(service.calculateUnclearedItems(rec, account));
+            rec.calculate();
+            PersistenceService.getInstance().saveAll();
+            itemsTable.getItems().setAll(rec.getItems());
+            bookBalanceField.setText(CurrencyUtil.formatPlain(rec.getBookBalance()));
+            listTable.getItems().setAll(store.getReconciliations());
+            listTable.getSelectionModel().select(rec);
+            refreshSummaries();
+            updateActionState();
+            AlertUtil.info("Created", "Reconciliation created with " + rec.getItems().size() + " uncleared items.");
+        } catch (Exception e) {
+            AlertUtil.error("Cannot create reconciliation", e.getMessage());
+        }
     }
 
     private void addItem() {
-        BankReconciliation rec = listTable.getSelectionModel().getSelectedItem();
+        BankReconciliation rec = selectedRec();
+        if (rec == null) {
+            AlertUtil.warn("Select reconciliation", "Select a reconciliation first.");
+            return;
+        }
+        if (service.isLocked(rec)) {
+            AlertUtil.warn("Reconciliation locked", "Finalized reconciliations are read-only.");
+            return;
+        }
+        try {
+            BankReconciliation.ReconciliationItem item = new BankReconciliation.ReconciliationItem();
+            item.setType(itemTypeField.getText().trim().toUpperCase());
+            item.setReference(itemRefField.getText().trim());
+            item.setDescription(itemDescField.getText().trim());
+            item.setAmount(CurrencyConfig.money(itemAmountField.getText().trim().replace(",", "")));
+            item.setPostedDate(LocalDate.now());
+            item.setSource("MANUAL");
+            service.addItem(rec, item);
+            itemsTable.getItems().setAll(rec.getItems());
+            listTable.refresh();
+            itemTypeField.clear();
+            itemRefField.clear();
+            itemDescField.clear();
+            itemAmountField.clear();
+            updateActionState();
+        } catch (Exception e) {
+            AlertUtil.warn("Invalid item", "Check item fields. " + (e.getMessage() == null ? "" : e.getMessage()));
+        }
+    }
+
+    private void finalizeReconciliation() {
+        BankReconciliation rec = selectedRec();
         if (rec == null) {
             AlertUtil.warn("Select reconciliation", "Select a reconciliation first.");
             return;
         }
         try {
-            BankReconciliation.ReconciliationItem item = new BankReconciliation.ReconciliationItem();
-            item.setType(itemTypeField.getText().trim());
-            item.setReference(itemRefField.getText().trim());
-            item.setDescription(itemDescField.getText().trim());
-            item.setAmount(CurrencyConfig.money(itemAmountField.getText().trim()));
-            service.addItem(rec, item);
+            service.finalizeReconciliation(rec);
             itemsTable.getItems().setAll(rec.getItems());
-            itemTypeField.clear();
-            itemRefField.clear();
-            itemDescField.clear();
-            itemAmountField.clear();
+            listTable.refresh();
+            refreshSummaries();
+            updateActionState();
+            AlertUtil.info("Finalized", "Reconciliation finalized with difference "
+                    + money(rec.getDifference()) + ". The period is now locked.");
         } catch (Exception e) {
-            AlertUtil.warn("Invalid item", "Check item fields.");
+            AlertUtil.error("Cannot finalize", e.getMessage());
         }
-    }
-
-    private void finalizeReconciliation() {
-        BankReconciliation rec = listTable.getSelectionModel().getSelectedItem();
-        if (rec == null) {
-            AlertUtil.warn("Select reconciliation", "Select a reconciliation first.");
-            return;
-        }
-        service.finalizeReconciliation(rec);
-        itemsTable.getItems().setAll(rec.getItems());
-        listTable.refresh();
-        AlertUtil.info("Finalized", "Reconciliation " + rec.getId() + " finalized with difference " + CurrencyUtil.format(rec.getDifference()));
     }
 
     private void exportReconciliation() {
-        BankReconciliation rec = listTable.getSelectionModel().getSelectedItem();
+        BankReconciliation rec = selectedRec();
         if (rec == null) {
             AlertUtil.warn("Select reconciliation", "Select a reconciliation first.");
             return;
         }
         javafx.stage.FileChooser chooser = new javafx.stage.FileChooser();
+        FileDialogMemory.applyTo(chooser);
         chooser.setTitle("Export Reconciliation");
         chooser.getExtensionFilters().addAll(
                 new javafx.stage.FileChooser.ExtensionFilter("CSV files", "*.csv"),
@@ -317,22 +758,24 @@ public class BankReconciliationView extends VBox implements MainLayout.Refreshab
         chooser.setInitialFileName(FileNamingUtil.suggest("reconciliation-" + rec.getId() + ".csv"));
         java.io.File file = chooser.showSaveDialog(getScene() != null ? getScene().getWindow() : null);
         if (file == null) return;
+        FileDialogMemory.remember(file);
         try {
             com.schaccs.service.export.SpreadsheetExportService exportService = new com.schaccs.service.export.SpreadsheetExportService();
-            java.util.List<String> headers = java.util.List.of("Type", "Reference", "Description", "Amount", "Cleared");
+            java.util.List<String> headers = java.util.List.of("Type", "Reference", "Description", "Amount", "Status");
             java.util.List<java.util.List<String>> rows = rec.getItems().stream().map(item -> java.util.List.of(
-                    item.getType(), item.getReference(), item.getDescription(),
+                    safe(item.getType()), safe(item.getReference()), safe(item.getDescription()),
                     CurrencyUtil.formatPlain(item.getAmount()),
-                    item.isCleared() ? "Yes" : "No")).toList();
+                    ReconciliationUiLogic.itemChip(item).label())).toList();
             exportService.export(file.toPath(), "Reconciliation", headers, rows);
             AlertUtil.info("Export complete", "Reconciliation exported to:\n" + file.getAbsolutePath());
-        } catch (java.io.IOException e) {
+        } catch (Exception e) {
             AlertUtil.error("Export failed", e.getMessage());
         }
     }
 
     private void importStatement() {
         javafx.stage.FileChooser chooser = new javafx.stage.FileChooser();
+        FileDialogMemory.applyTo(chooser);
         chooser.setTitle("Import Bank Statement");
         chooser.getExtensionFilters().addAll(
                 new javafx.stage.FileChooser.ExtensionFilter("Bank statements (PDF, Excel, CSV)", "*.pdf", "*.xlsx", "*.csv"),
@@ -341,6 +784,7 @@ public class BankReconciliationView extends VBox implements MainLayout.Refreshab
                 new javafx.stage.FileChooser.ExtensionFilter("CSV files", "*.csv"));
         java.io.File file = chooser.showOpenDialog(getScene() != null ? getScene().getWindow() : null);
         if (file == null) return;
+        FileDialogMemory.remember(file);
         if (getScene() != null) {
             getScene().setCursor(javafx.scene.Cursor.WAIT);
         }
@@ -357,6 +801,8 @@ public class BankReconciliationView extends VBox implements MainLayout.Refreshab
             List<BankStatementEntry> entries = task.getValue();
             BankStatementStore.getInstance().replaceAll(entries);
             statementTable.getItems().setAll(entries);
+            refreshSummaries();
+            updateActionState();
             AlertUtil.info("Imported", "Imported " + entries.size() + " statement rows from:\n" + file.getAbsolutePath());
         });
         task.setOnFailed(ev -> {
@@ -382,7 +828,7 @@ public class BankReconciliationView extends VBox implements MainLayout.Refreshab
     }
 
     private void autoMatch() {
-        BankReconciliation rec = listTable.getSelectionModel().getSelectedItem();
+        BankReconciliation rec = selectedRec();
         if (rec == null) {
             AlertUtil.warn("Select reconciliation", "Select a reconciliation first.");
             return;
@@ -395,6 +841,8 @@ public class BankReconciliationView extends VBox implements MainLayout.Refreshab
             itemsTable.getItems().setAll(rec.getItems());
             statementTable.getItems().setAll(entries);
             listTable.refresh();
+            refreshSummaries();
+            updateActionState();
             AlertUtil.info("Auto-match complete", "Matched " + matched + " items against the statement.");
         } catch (Exception e) {
             AlertUtil.error("Auto-match failed", e.getMessage());
@@ -402,9 +850,13 @@ public class BankReconciliationView extends VBox implements MainLayout.Refreshab
     }
 
     private void markSelectedCleared() {
-        BankReconciliation rec = listTable.getSelectionModel().getSelectedItem();
+        BankReconciliation rec = selectedRec();
         if (rec == null) {
             AlertUtil.warn("Select reconciliation", "Select a reconciliation first.");
+            return;
+        }
+        if (service.isLocked(rec)) {
+            AlertUtil.warn("Reconciliation locked", "Finalized reconciliations are read-only.");
             return;
         }
         BankReconciliation.ReconciliationItem item = itemsTable.getSelectionModel().getSelectedItem();
@@ -416,21 +868,28 @@ public class BankReconciliationView extends VBox implements MainLayout.Refreshab
         try {
             String user = com.schaccs.config.AppConfig.getInstance().getCurrentUser();
             if (stmt != null) {
+                if (stmt.isReconciled()) {
+                    AlertUtil.warn("Already matched", "That statement entry is already matched to another item.");
+                    return;
+                }
                 service.pairItemToStatement(rec, item.getId(), stmt,
                         LocalDate.now().toString());
             } else {
                 service.markItemCleared(rec, item, LocalDate.now(), "MANUAL", null, user);
+                PersistenceService.getInstance().saveAll();
             }
             itemsTable.getItems().setAll(rec.getItems());
             if (stmt != null) statementTable.getItems().setAll(BankStatementStore.getInstance().getEntries());
             listTable.refresh();
+            refreshSummaries();
+            updateActionState();
         } catch (Exception e) {
             AlertUtil.error("Could not clear item", e.getMessage());
         }
     }
 
     private void generateReceiptFromStatement() {
-        String adm = receiptAdmField.getText().trim();
+        String adm = receiptAdmField.getText() == null ? "" : receiptAdmField.getText().trim();
         if (adm.isEmpty()) {
             AlertUtil.warn("Missing admission", "Enter the student admission number.");
             return;
@@ -441,11 +900,19 @@ public class BankReconciliationView extends VBox implements MainLayout.Refreshab
             return;
         }
         try {
-            BigDecimal amt = CurrencyConfig.money(receiptAmountField.getText().trim());
+            String text = receiptAmountField.getText() == null ? "" : receiptAmountField.getText().trim();
+            if (text.isEmpty()) {
+                AlertUtil.warn("Missing amount", "Enter the amount received from the bank statement.");
+                return;
+            }
+            BigDecimal amt = CurrencyConfig.money(text.replace(",", ""));
             var result = service.generateReceiptFromStatement(maybe.get(), amt, LocalDate.now(),
                     "STMT-" + System.currentTimeMillis(), "Direct bank credit from statement");
             if (result.isSuccess()) {
-                AlertUtil.info("Receipt posted", "Receipt raised for " + adm + " of " + CurrencyUtil.format(amt));
+                receiptAdmField.clear();
+                receiptAmountField.clear();
+                refresh();
+                AlertUtil.info("Receipt posted", "Receipt raised for " + adm + " of " + money(amt));
             } else {
                 AlertUtil.error("Could not post receipt", String.join("\n", result.getErrors()));
             }
@@ -458,11 +925,17 @@ public class BankReconciliationView extends VBox implements MainLayout.Refreshab
         AccountType bank = bankSelector.getValue();
         if (bank == null) bank = AccountType.BANK_BOARDING;
         try {
-            BigDecimal amt = CurrencyConfig.money(sweepAmountField.getText().trim());
+            String text = sweepAmountField.getText() == null ? "" : sweepAmountField.getText().trim();
+            if (text.isEmpty()) {
+                AlertUtil.warn("Missing amount", "Enter the M-Pesa sweep amount.");
+                return;
+            }
+            BigDecimal amt = CurrencyConfig.money(text.replace(",", ""));
             service.sweepMpesaClearing(bank, LocalDate.now(), "SWEEP-" + System.currentTimeMillis(),
                     amt, "M-Pesa Pay Bill bulk transfer");
-            AlertUtil.info("Sweep posted", "M-Pesa in-transit cleared into " + bank.getDisplayName());
+            sweepAmountField.clear();
             refresh();
+            AlertUtil.info("Sweep posted", "M-Pesa in-transit cleared into " + bank.getDisplayName());
         } catch (Exception e) {
             AlertUtil.error("Sweep failed", e.getMessage());
         }
@@ -472,28 +945,36 @@ public class BankReconciliationView extends VBox implements MainLayout.Refreshab
         AccountType bank = bankSelector.getValue();
         if (bank == null) bank = AccountType.BANK_BOARDING;
         try {
-            BigDecimal amt = CurrencyConfig.money(chargeAmountField.getText().trim());
+            String text = chargeAmountField.getText() == null ? "" : chargeAmountField.getText().trim();
+            if (text.isEmpty()) {
+                AlertUtil.warn("Missing amount", "Enter the bank charge amount.");
+                return;
+            }
+            BigDecimal amt = CurrencyConfig.money(text.replace(",", ""));
             service.postBankCharges(bank, LocalDate.now(), "BCH-" + System.currentTimeMillis(),
                     "Ledger fees (direct debit)", amt);
-            AlertUtil.info("Charge posted", "Bank charges of " + CurrencyUtil.format(amt) + " posted.");
+            chargeAmountField.clear();
             refresh();
+            AlertUtil.info("Charge posted", "Bank charges of " + money(amt) + " posted.");
         } catch (Exception e) {
             AlertUtil.error("Charge failed", e.getMessage());
         }
     }
 
     private void exportPdfStatement() {
-        BankReconciliation rec = listTable.getSelectionModel().getSelectedItem();
+        BankReconciliation rec = selectedRec();
         if (rec == null) {
             AlertUtil.warn("Select reconciliation", "Select a reconciliation first.");
             return;
         }
         javafx.stage.FileChooser chooser = new javafx.stage.FileChooser();
+        FileDialogMemory.applyTo(chooser);
         chooser.setTitle("Export Bank Reconciliation Statement (PDF)");
         chooser.getExtensionFilters().add(new javafx.stage.FileChooser.ExtensionFilter("PDF files", "*.pdf"));
         chooser.setInitialFileName(FileNamingUtil.suggest("bank-reconciliation-statement.pdf"));
         java.io.File file = chooser.showSaveDialog(getScene() != null ? getScene().getWindow() : null);
         if (file == null) return;
+        FileDialogMemory.remember(file);
         try {
             BigDecimal deposits = service.getDepositsInTransit(rec);
             BigDecimal cheques = service.getUnpresentedCheques(rec);
@@ -518,11 +999,16 @@ public class BankReconciliationView extends VBox implements MainLayout.Refreshab
 
     @Override
     public void refresh() {
-        listTable.getItems().setAll(store.getReconciliations());
-        AccountType bank = bankSelector.getValue();
-        if (bank == null) bank = AccountType.BANK_BOARDING;
-        BigDecimal bookBalance = com.schaccs.store.LedgerStore.getInstance().getAccountBalance(bank);
-        bookBalanceField.setText(CurrencyUtil.formatPlain(bookBalance));
+        List<BankReconciliation> recs = FXCollections.observableArrayList(store.getReconciliations());
+        BankReconciliation selected = selectedRec();
+        listTable.getItems().setAll(recs);
+        if (selected != null && recs.contains(selected)) {
+            listTable.getSelectionModel().select(selected);
+            itemsTable.getItems().setAll(selected.getItems());
+        }
+        updateBookBalance();
         statementTable.getItems().setAll(BankStatementStore.getInstance().getEntries());
+        refreshSummaries();
+        updateActionState();
     }
 }

@@ -8,6 +8,7 @@ import com.schaccs.model.receipt.Receipt;
 import com.schaccs.model.student.StudentBalance;
 import com.schaccs.service.Services;
 import com.schaccs.service.finance.AccountingService;
+import com.schaccs.service.report.DashboardStatsService;
 import com.schaccs.service.report.ReportService;
 import com.schaccs.service.student.StudentService;
 import com.schaccs.store.AccountStore;
@@ -56,12 +57,16 @@ public class DashboardView extends VBox implements MainLayout.Refreshable {
     private final ReportService reportService = Services.getInstance().report();
     private final StudentService studentService = Services.getInstance().student();
     private final AccountingService accountingService = Services.getInstance().accounting();
+    private final DashboardStatsService statsService = new DashboardStatsService();
 
     private final DashboardCard studentsCard;
     private final DashboardCard collectionCard;
     private final DashboardCard todayCard;
     private final DashboardCard outstandingCard;
     private final DashboardCard schoolFundCard;
+    private final DashboardCard billedCard;
+    private final DashboardCard rateCard;
+    private final DashboardCard defaultersCard;
     private final LineChart<String, Number> trendChart = createTrendChart();
     private final TableView<Receipt> recentReceipts = new TableView<>();
     private final TableView<StudentBalance> topDefaulters = new TableView<>();
@@ -94,15 +99,19 @@ public class DashboardView extends VBox implements MainLayout.Refreshable {
         headerRow.setAlignment(Pos.CENTER_LEFT);
 
         studentsCard = new DashboardCard("Active Students", "0", ThemeConfig.PRIMARY);
-        collectionCard = new DashboardCard("Total Collection", "KSh 0", ThemeConfig.SUCCESS);
-        todayCard = new DashboardCard("Today's Collection", "KSh 0", ThemeConfig.ACCENT);
-        outstandingCard = new DashboardCard("Outstanding Fees", "KSh 0", ThemeConfig.DANGER);
-        schoolFundCard = new DashboardCard("Total Cash & Bank", "KSh 0", ThemeConfig.PRIMARY_DARK);
+        billedCard = new DashboardCard("Fees Billed (Year)", "KES 0", ThemeConfig.PRIMARY);
+        collectionCard = new DashboardCard("Fees Collected", "KES 0", ThemeConfig.SUCCESS);
+        outstandingCard = new DashboardCard("Outstanding Balance", "KES 0", ThemeConfig.DANGER);
+        rateCard = new DashboardCard("Collection Rate", "0.0%", ThemeConfig.ACCENT);
+        todayCard = new DashboardCard("Today's Receipts", "KES 0", ThemeConfig.ACCENT);
+        defaultersCard = new DashboardCard("Defaulters", "0", ThemeConfig.DANGER);
+        schoolFundCard = new DashboardCard("Total Cash & Bank", "KES 0", ThemeConfig.PRIMARY_DARK);
 
         configureNavigation();
 
         FlowPane cards = new FlowPane(12, 12);
-        cards.getChildren().addAll(studentsCard, collectionCard, todayCard, outstandingCard, schoolFundCard);
+        cards.getChildren().addAll(studentsCard, billedCard, collectionCard, outstandingCard,
+                rateCard, todayCard, defaultersCard, schoolFundCard);
 
         trendChart.setPrefHeight(240);
         trendChart.setMaxWidth(800);
@@ -254,12 +263,18 @@ public class DashboardView extends VBox implements MainLayout.Refreshable {
     private void configureNavigation() {
         studentsCard.setHint("Click to open Students");
         studentsCard.setOnNavigate(() -> navigateTo(Sidebar.STUDENTS));
+        billedCard.setHint("Click to open Reports");
+        billedCard.setOnNavigate(() -> navigateTo(Sidebar.REPORTS));
         collectionCard.setHint("Click to open Reports");
         collectionCard.setOnNavigate(() -> navigateTo(Sidebar.REPORTS));
         todayCard.setHint("Click to open Receipting");
         todayCard.setOnNavigate(() -> navigateTo(Sidebar.RECEIPTS));
         outstandingCard.setHint("Click to open Reports");
         outstandingCard.setOnNavigate(() -> navigateTo(Sidebar.REPORTS));
+        rateCard.setHint("Collected / billed for the current academic year");
+        rateCard.setOnNavigate(() -> navigateTo(Sidebar.REPORTS));
+        defaultersCard.setHint("Click to open Fee Reminder");
+        defaultersCard.setOnNavigate(() -> navigateTo(Sidebar.FEE_REMINDER));
         schoolFundCard.setHint("Click to open Payment Vouchers");
         schoolFundCard.setOnNavigate(() -> navigateTo(Sidebar.VOUCHERS));
 
@@ -352,15 +367,17 @@ public class DashboardView extends VBox implements MainLayout.Refreshable {
 
     @Override
     public void refresh() {
-        studentsCard.setValue(String.valueOf(studentService.activeCount()));
-        collectionCard.setValue(CurrencyUtil.format(reportService.totalCollectionAll()));
-        todayCard.setValue(CurrencyUtil.format(reportService.totalCollectionOn(LocalDate.now())));
-        outstandingCard.setValue(CurrencyUtil.format(reportService.totalOutstanding()));
-        schoolFundCard.setValue(CurrencyUtil.format(
-                accountingService.balance(AccountType.CASH_AT_BANK)
-                .add(accountingService.balance(AccountType.BANK_TUITION))
-                .add(accountingService.balance(AccountType.BANK_INFRASTRUCTURE))
-                .add(accountingService.balance(AccountType.BANK_BOARDING))));
+        DashboardStatsService.DashboardStats stats = statsService.compute(LocalDate.now());
+        studentsCard.setValue(String.valueOf(stats.activeStudents()));
+        billedCard.setValue("KES " + CurrencyUtil.formatPlain(stats.feesBilled()));
+        collectionCard.setValue("KES " + CurrencyUtil.formatPlain(stats.feesCollected()));
+        outstandingCard.setValue("KES " + CurrencyUtil.formatPlain(stats.outstandingBalance()));
+        rateCard.setValue(stats.collectionRatePercent().stripTrailingZeros().toPlainString() + "%");
+        todayCard.setValue("KES " + CurrencyUtil.formatPlain(stats.todayReceiptsAmount()));
+        todayCard.setHint(stats.todayReceiptsCount() + " receipt(s) today · "
+                + stats.recentReceiptsCount() + " in the last 30 days");
+        defaultersCard.setValue(String.valueOf(stats.defaultersCount()));
+        schoolFundCard.setValue("KES " + CurrencyUtil.formatPlain(stats.cashAndBank()));
 
         if (reportService.isLedgerBalanced()) {
             integrityBanner.setText("");

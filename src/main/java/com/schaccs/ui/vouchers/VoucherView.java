@@ -289,6 +289,7 @@ public class VoucherView extends VBox implements MainLayout.Refreshable {
         var columns1 = new TableColumn[]{date, cred, vh, amt, out, st};
         commitmentTable.getColumns().addAll(columns1);
         commitmentTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        commitmentTable.setPlaceholder(new Label("No commitments yet."));
         commitmentTable.setPrefHeight(220);
         commitmentTable.getSelectionModel().selectedItemProperty().addListener((obs, o, c) -> {
             if (c != null) {
@@ -349,6 +350,7 @@ public class VoucherView extends VBox implements MainLayout.Refreshable {
         voucherTable.getColumns().addAll(columns2);
         voucherTable.setItems(store.getVouchers());
         voucherTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        voucherTable.setPlaceholder(new Label("No payment vouchers yet."));
         voucherTable.setPrefHeight(220);
     }
 
@@ -559,6 +561,7 @@ public class VoucherView extends VBox implements MainLayout.Refreshable {
         var columns3 = new TableColumn[]{num, date, creditor, amount, status};
         lpoTable.getColumns().addAll(columns3);
         lpoTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        lpoTable.setPlaceholder(new Label("No LPOs yet."));
         lpoTable.getSelectionModel().selectedItemProperty().addListener((obs, oldValue, value) -> {
             selectedLpo = value;
             if (value != null) {
@@ -582,6 +585,7 @@ public class VoucherView extends VBox implements MainLayout.Refreshable {
         var columns4 = new TableColumn[]{num, date, creditor, amount, status};
         invoiceTable.getColumns().addAll(columns4);
         invoiceTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        invoiceTable.setPlaceholder(new Label("No invoices yet."));
         invoiceTable.getSelectionModel().selectedItemProperty().addListener((obs, oldValue, value) -> {
             selectedInvoice = value;
             if (value != null) {
@@ -605,6 +609,7 @@ public class VoucherView extends VBox implements MainLayout.Refreshable {
         var columns5 = new TableColumn[]{staff, date, amount, surrendered, status};
         imprestTable.getColumns().addAll(columns5);
         imprestTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        imprestTable.setPlaceholder(new Label("No imprests yet."));
         imprestTable.getSelectionModel().selectedItemProperty().addListener((obs, oldValue, value) -> {
             selectedImprest = value;
             if (value != null) {

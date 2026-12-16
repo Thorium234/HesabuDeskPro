@@ -447,6 +447,7 @@ public class FeesBalanceImportReviewDialog extends Dialog<ButtonType> {
                 cfees, arrears, penalty, balance, status, notes};
         table.getColumns().addAll(columns);
         table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        table.setPlaceholder(new Label("No rows to review."));
         table.setItems(cleanData);
     }
 

@@ -193,6 +193,7 @@ public class ContractView extends VBox implements MainLayout.Refreshable {
         var columns = new TableColumn[]{numCol, supplierCol, valueCol, startCol, endCol, statusCol, daysCol};
         contractTable.getColumns().addAll(columns);
         contractTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        contractTable.setPlaceholder(new Label("No contracts yet."));
         contractTable.setItems(filteredContracts);
         contractTable.getSelectionModel().selectedItemProperty().addListener((obs, o, c) -> selectContract(c));
     }
@@ -425,6 +426,7 @@ public class ContractView extends VBox implements MainLayout.Refreshable {
         var columns = new TableColumn[]{titleCol, dueCol, amountCol, completedCol, overdueCol};
         milestoneTable.getColumns().addAll(columns);
         milestoneTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        milestoneTable.setPlaceholder(new Label("No milestones for this contract."));
     }
 
     private void addMilestone() {

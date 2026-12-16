@@ -87,6 +87,22 @@ Do not create a second budget for the same year to work around an exhausted vote
 
 A closed year cannot be reopened from the application. Contact the developer before attempting a correction that would require re-opening a closed period.
 
+### Reconcile a bank statement
+
+1. Sign in as a Bursar, Principal, or Administrator and open **Bank Reconciliation** in the sidebar.
+2. In the **New Reconciliation** card, choose the bank account, statement date, and statement
+   balance (the book balance is filled from the ledger). Select **New Reconciliation**.
+3. Select **Import Statement** to load the bank statement (PDF, Excel, or CSV). PDFs with a text
+   layer are read automatically; scanned PDFs require Tesseract OCR (see Troubleshooting).
+4. Use **Auto-Match** to match statement lines to cashbook items by amount and reference, or
+   select an item and a statement row and use **Mark Selected Cleared** to pair them manually.
+   Items and statement rows show a status chip: **Matched**, **Pending**, or **Discrepancy**.
+5. Use **Match Statement to Students** to raise receipts for direct bank credits, or the
+   **Direct Bank Adjustments** card for **Generate Receipt from Statement**, **M-Pesa In-Transit
+   Sweep**, and **Post Bank Charges**.
+6. When the difference is zero, select **Finalize Reconciliation**. Finalized periods are locked
+   and become read-only. Export the reconciliation with **Export CSV** or **Export PDF Statement**.
+
 ### Run a report
 
 Open **Reports**, select the report tab, set the date/year and any bank or funding filters, then refresh. Check the displayed period and filters before exporting or printing. The trial balance should balance; if it does not, stop and ask the Administrator to investigate before relying on the statements.
@@ -111,6 +127,7 @@ Open **User Accounts** in the sidebar. Enter the staff member's name and usernam
 | The update check reports a network/release error | Check internet access and try again later. | Ask the appointed support person if the problem continues. Do not install an executable from an unverified source. |
 | The update downloads but the new version does not open | Check whether Windows is waiting for a permission prompt. Look for the installer progress window or a UAC prompt on the taskbar. | Approve the Windows permission prompt. If nothing happens, open the app again and retry; then ask support to check `%USERPROFILE%\.hesabudeskpro\logs\update.log`. Installing a current release manually from the official release page makes later in-app updates restart automatically. |
 | The browser manual does not open | Check that a default browser is installed and can open local files. The manual itself works offline. | Copy the address shown in the message into a browser, or use the Help page inside the application. |
+| Scanned PDF says Tesseract is not installed | Bank statement PDF is image-only and the optional OCR program is missing. | Install Tesseract once (Windows: `winget install UB-Mannheim.TesseractOCR`), then retry the import. A portable copy can go in `tools\tesseract` or be pointed to with `TESSERACT_CMD`. |
 
 When requesting support, provide the page name, date/time, what you clicked, what you expected, and the exact message. Do not send passwords, bank credentials, student personal information, or database files through public channels.
 

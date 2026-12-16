@@ -10,7 +10,23 @@ Download the latest Windows installer from the official [HesabuDeskPro Releases 
 4. The Administrator creates a separate account for each staff member in **User Accounts** and assigns their role.
 5. On later launches, sign in with your own account.
 
-The installer includes the Java runtime. End users do not need to install Java or use a command prompt.
+The installer includes the Java runtime (JVM). End users do not need to install Java or use a command prompt.
+
+### Optional: OCR for scanned bank statements
+
+Importing a bank statement PDF with a text layer works out of the box. A **scanned (image-only)**
+PDF needs the free Tesseract OCR program, which is not bundled with the installer. Install it
+once on the computer that imports statements:
+
+```powershell
+winget install UB-Mannheim.TesseractOCR
+```
+
+Alternatively, download the UB Mannheim Tesseract installer (make sure English language data,
+`eng.traineddata`, is included) or copy a portable Tesseract folder to `tools\tesseract` next to
+the application folder (`tools\tesseract\tesseract.exe`). To point at a custom location, set the
+`TESSERACT_CMD` environment variable to the full path of `tesseract.exe`. After installing,
+retry the bank statement import.
 
 The app's built-in updater checks the latest stable release on GitHub. Downloaded installers are checked against the release's SHA-256 digest before installation. If an update check cannot reach GitHub, continue using the current app and try again later.
 

@@ -137,6 +137,7 @@ public class SyncStatusView extends VBox implements MainLayout.Refreshable {
         var columns1 = new TableColumn[]{tableCol, totalCol, syncedCol, pendingCol, pctCol};
         breakdownTable.getColumns().addAll(columns1);
         breakdownTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        breakdownTable.setPlaceholder(new Label("Run a sync to see the table breakdown."));
         breakdownTable.setPrefHeight(300);
         VBox.setVgrow(breakdownTable, Priority.ALWAYS);
 

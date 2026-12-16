@@ -211,6 +211,7 @@ public class TenderView extends VBox implements MainLayout.Refreshable {
         var columns = new TableColumn[]{numCol, titleCol, typeCol, catCol, budgetCol, statusCol, closeCol};
         tenderTable.getColumns().addAll(columns);
         tenderTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        tenderTable.setPlaceholder(new Label("No tenders yet."));
         tenderTable.setItems(filteredTenders);
         tenderTable.getSelectionModel().selectedItemProperty().addListener((obs, o, s) -> selectTender(s));
     }
@@ -446,6 +447,7 @@ public class TenderView extends VBox implements MainLayout.Refreshable {
         var columns = new TableColumn[]{supplierCol, amountCol, techCol, finCol, weightedCol, rankCol, statusCol};
         bidTable.getColumns().addAll(columns);
         bidTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        bidTable.setPlaceholder(new Label("No bids for this tender."));
     }
 
     private void submitBid() {
@@ -633,6 +635,7 @@ public class TenderView extends VBox implements MainLayout.Refreshable {
         var columns = new TableColumn[]{evaluatorCol, typeCol, scoreCol, maxCol, pctCol, commentsCol, dateCol};
         evalTable.getColumns().addAll(columns);
         evalTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        evalTable.setPlaceholder(new Label("No evaluations yet."));
     }
 
     private void recordEvaluation() {

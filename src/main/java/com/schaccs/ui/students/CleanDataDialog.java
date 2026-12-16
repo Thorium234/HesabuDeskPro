@@ -339,6 +339,7 @@ public class CleanDataDialog extends Dialog<ButtonType> {
                 academicYear, yearOfAdmission, errorsCol};
         studentTable.getColumns().addAll(columns);
         studentTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        studentTable.setPlaceholder(new Label("No student rows need attention."));
         studentTable.setItems(stagedStudents);
     }
 
@@ -593,6 +594,7 @@ public class CleanDataDialog extends Dialog<ButtonType> {
         feesTable.getColumns().add(details);
         feesTable.getColumns().add(held);
         feesTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        feesTable.setPlaceholder(new Label("No fees-balance rows need attention."));
     }
 
     private void loadFeesRows() {

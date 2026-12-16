@@ -139,6 +139,7 @@ public class SchoolCustomView extends VBox implements MainLayout.Refreshable {
         formTable.getColumns().add(nameCol);
         formTable.setItems(service.getFormClasses());
         formTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        formTable.setPlaceholder(new Label("No form classes yet."));
         formTable.setRowFactory(tv -> {
             TableRow<SchoolFormClass> row = new TableRow<>();
             row.setOnMouseClicked(e -> {
@@ -158,6 +159,7 @@ public class SchoolCustomView extends VBox implements MainLayout.Refreshable {
         streamTable.getColumns().add(nameCol);
         streamTable.setItems(service.getStreams());
         streamTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        streamTable.setPlaceholder(new Label("No streams yet."));
         streamTable.setRowFactory(tv -> {
             TableRow<SchoolStream> row = new TableRow<>();
             row.setOnMouseClicked(e -> {

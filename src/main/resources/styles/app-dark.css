@@ -443,3 +443,128 @@
 .dark .scroll-pane .corner {
     -fx-background-color: transparent;
 }
+
+/* ==========================================================================
+   UI Refactor — dark theme overrides for shared design-system classes
+   ========================================================================== */
+.dark {
+    -fx-background-color: #121212;
+    -fx-text-fill: #E5E7EB;
+}
+.dark .card,
+.dark .kpi-card {
+    -fx-background-color: #1E1E1E;
+    -fx-border-color: #333333;
+}
+.dark .kpi-card:hover {
+    -fx-border-color: #5DADE2;
+}
+.dark .card-title {
+    -fx-text-fill: #E5E7EB;
+}
+.dark .card-subtitle {
+    -fx-text-fill: #9CA3AF;
+}
+.dark .toolbar,
+.dark .inline-form-bar {
+    -fx-background-color: #252525;
+    -fx-border-color: #333333;
+}
+.dark .toolbar-group-label {
+    -fx-text-fill: #9CA3AF;
+}
+.dark .toolbar-separator {
+    -fx-background-color: #444444;
+}
+.dark .chip {
+    -fx-background-color: #333333;
+    -fx-text-fill: #E5E7EB;
+}
+.dark .chip-success {
+    -fx-background-color: #14532D;
+    -fx-text-fill: #86EFAC;
+}
+.dark .chip-warning {
+    -fx-background-color: #4A3410;
+    -fx-text-fill: #FCD34D;
+}
+.dark .chip-danger {
+    -fx-background-color: #4C1D1D;
+    -fx-text-fill: #FCA5A5;
+}
+.dark .chip-info {
+    -fx-background-color: #1E3A5F;
+    -fx-text-fill: #93C5FD;
+}
+.dark .chip-neutral {
+    -fx-background-color: #2A2A2A;
+    -fx-text-fill: #D1D5DB;
+}
+.dark .empty-state-icon {
+    -fx-background-color: #2A2A2A;
+}
+.dark .empty-state-icon .ikonli-font-icon {
+    -fx-icon-color: #9CA3AF;
+}
+.dark .empty-state-title {
+    -fx-text-fill: #E5E7EB;
+}
+.dark .empty-state-text {
+    -fx-text-fill: #9CA3AF;
+}
+.dark .secondary-button {
+    -fx-background-color: #2A2A2A;
+    -fx-text-fill: #E5E7EB;
+    -fx-border-color: #444444;
+}
+.dark .secondary-button:hover {
+    -fx-background-color: #333333;
+    -fx-border-color: #666666;
+}
+.dark .table-view {
+    -fx-background-color: #1E1E1E;
+    -fx-border-color: #333333;
+}
+.dark .table-view .column-header-background {
+    -fx-background-color: #252525;
+    -fx-border-color: transparent transparent #333333 transparent;
+}
+.dark .table-view .column-header .label {
+    -fx-text-fill: #D1D5DB;
+}
+.dark .table-view .table-row-cell {
+    -fx-background-color: #1E1E1E;
+    -fx-border-color: transparent transparent #2A2A2A transparent;
+}
+.dark .table-view .table-row-cell:odd {
+    -fx-background-color: #232323;
+}
+.dark .table-view .table-row-cell:hover {
+    -fx-background-color: #263445;
+}
+.dark .table-view .table-row-cell:selected {
+    -fx-background-color: #1E3A5F;
+}
+.dark .table-view .table-row-cell:selected .text {
+    -fx-fill: #E5E7EB;
+}
+.dark .text-field,
+.dark .text-area {
+    -fx-background-color: #2A2A2A;
+    -fx-border-color: #444444;
+    -fx-text-fill: #E5E7EB;
+}
+.dark .warning-banner {
+    -fx-background-color: #3E2C0A;
+    -fx-text-fill: #FCD34D;
+    -fx-border-color: #5C4415;
+}
+.dark .danger-banner {
+    -fx-background-color: #3E1A1A;
+    -fx-text-fill: #FCA5A5;
+    -fx-border-color: #5C2626;
+}
+.dark .recon-summary-chip {
+    -fx-background-color: #1A2A3A;
+    -fx-text-fill: #93C5FD;
+}

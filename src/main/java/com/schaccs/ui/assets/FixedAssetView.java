@@ -125,6 +125,7 @@ public class FixedAssetView extends VBox implements MainLayout.Refreshable {
         var assetColumns = new TableColumn[]{codeCol, nameCol, catCol, costCol, valueCol, statusCol, locCol};
         assetTable.getColumns().addAll(assetColumns);
         assetTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        assetTable.setPlaceholder(new Label("No fixed assets recorded yet."));
         VBox.setVgrow(assetTable, Priority.SOMETIMES);
 
         assetTable.getSelectionModel().selectedItemProperty().addListener((obs, o, asset) -> {
@@ -207,6 +208,7 @@ public class FixedAssetView extends VBox implements MainLayout.Refreshable {
         var catColumns = new TableColumn[]{nameCol, methodCol, lifeCol, salvageCol};
         categoryTable.getColumns().addAll(catColumns);
         categoryTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        categoryTable.setPlaceholder(new Label("No asset categories yet."));
         VBox.setVgrow(categoryTable, Priority.SOMETIMES);
 
         categoryTable.getSelectionModel().selectedItemProperty().addListener((obs, o, cat) -> {
@@ -262,6 +264,7 @@ public class FixedAssetView extends VBox implements MainLayout.Refreshable {
         var schedColumns = new TableColumn[]{periodCol, depAmtCol, accDepCol, nbvCol};
         scheduleTable.getColumns().addAll(schedColumns);
         scheduleTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        scheduleTable.setPlaceholder(new Label("Select an asset to view its depreciation schedule."));
         VBox.setVgrow(scheduleTable, Priority.ALWAYS);
 
         VBox card = new VBox(10, schedHeading, scheduleTable);

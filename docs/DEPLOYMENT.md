@@ -8,6 +8,13 @@ The supported desktop target is 64-bit Windows. The GitHub Actions workflow is t
 - Maven 3.9+
 - Inno Setup 6
 - Windows 10/11 x64
+- Tesseract OCR — **optional runtime dependency**, not bundled by the installer. Needed only for
+  scanned/image-only bank statement PDFs. Include it in the deployment checklist: install once per
+  machine (`winget install UB-Mannheim.TesseractOCR`) or ship a portable copy in
+  `tools/tesseract` next to the app. For offline sites, carry the Tesseract installer/portable
+  folder with the release media and use the `TESSERACT_CMD` environment variable (or
+  `-Dtesseract.cmd=...`) when Tesseract lives in a non-standard path. Ensure `eng.traineddata` is
+  present.
 
 Set `JAVA_HOME` to the JDK 25 installation and add `%JAVA_HOME%\bin` to `PATH`.
 
@@ -37,5 +44,6 @@ After pushing, check the repository's **Actions** page for `Run Tests`, `Build I
 - Update not offered: verify that a newer stable release exists and contains a Windows `.exe` asset with a GitHub SHA-256 digest.
 - Update downloads but never starts the new version: check `%USERPROFILE%\.hesabudeskpro\logs\update.log`, confirm Windows permission (UAC) was approved, and confirm the installer was built from an `installer.iss` whose `[Run]` section does **not** contain `skipifsilent`. Older installers install silently without relaunching.
 - Before database recovery, stop the app and preserve an unchanged copy of the complete database directory. Do not repair finance records by editing SQLite tables manually.
+- Scanned bank statement PDF fails with "Tesseract is not installed": install Tesseract OCR on the workstation (or place it in `tools/tesseract` / set `TESSERACT_CMD`) and retry the import. Text-layer PDFs work without Tesseract.
 
 See the [Developer Handover](docs/web/index.html#developer-guide) for recovery precautions and detailed diagnostic steps.

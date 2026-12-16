@@ -389,13 +389,16 @@
           <details class="topic" open>
             <summary>7.1 Reconcile a bank statement</summary>
             <ol>
-              <li>Open <b>Bank Reconciliation</b> and select the correct bank account and statement period.</li>
-              <li>Enter or import the statement opening balance and closing balance.</li>
-              <li>Match each statement line to the corresponding receipt, voucher or bank transfer.</li>
-              <li>Investigate unmatched items: bank charges, timing differences, wrong references or missing entries.</li>
-              <li>Do not force a match by editing the statement. Record the correct transaction through the proper workflow.</li>
-              <li>Save the reconciliation and print or export the report for approval.</li>
+              <li>Open <b>Bank Reconciliation</b> in the sidebar and select the correct bank account.</li>
+              <li>In the <b>New Reconciliation</b> card, enter the statement date and statement balance (the book balance is filled from the ledger) and select <b>New Reconciliation</b>.</li>
+              <li>Select <b>Import Statement</b> to load the bank statement (PDF, Excel or CSV). PDFs with a text layer are read directly; scanned/image-only PDFs need Tesseract OCR (see Troubleshooting).</li>
+              <li>Use <b>Auto-Match</b> to match statement lines to cashbook items, or select an item and a statement row and use <b>Mark Selected Cleared</b> to pair them manually. Status chips show Matched, Pending or Discrepancy.</li>
+              <li>Use <b>Match Statement to Students</b> to raise receipts for direct bank credits. The <b>Direct Bank Adjustments</b> card handles Generate Receipt from Statement, M-Pesa In-Transit Sweep and Post Bank Charges.</li>
+              <li>Investigate unmatched items: bank charges, timing differences, wrong references or missing entries. Do not force a match by editing the statement.</li>
+              <li>When the difference is zero, select <b>Finalize Reconciliation</b>. Finalized periods are locked and read-only.</li>
+              <li>Export the reconciliation with <b>Export CSV</b> or <b>Export PDF Statement</b> for approval.</li>
             </ol>
+            <div class="callout callout-info"><strong>Optional prerequisite: Tesseract OCR</strong><p>Scanned bank statement PDFs require the free external Tesseract OCR program (not bundled). Windows: <code>winget install UB-Mannheim.TesseractOCR</code>; Linux: <code>sudo apt install tesseract-ocr</code>; macOS: <code>brew install tesseract</code>. The app looks for <code>TESSERACT_CMD</code>, the <code>tesseract.cmd</code> system property, a <code>tools/tesseract</code> folder next to the app, the default Windows install folders, then <code>PATH</code>. End users do not need Java: the Windows installer bundles the JVM. Developers need JDK 25 and Maven 3.9+.</p></div>
           </details>
 
           <details class="topic">
@@ -703,6 +706,7 @@
                 <tr><td>Voucher cannot be paid</td><td>Commitment status, amount, budget, fiscal year, ring-fencing.</td><td><a href="#ts-voucher">14.16</a></td></tr>
                 <tr><td>Trial balance does not balance</td><td>Dashboard warning, latest postings, backup.</td><td><a href="#ts-ledger">14.17</a></td></tr>
                 <tr><td>Print, PDF or export fails</td><td>Printer, PDF driver, folder permissions, file open.</td><td><a href="#ts-print">14.18</a></td></tr>
+                <tr><td>Scanned PDF says Tesseract is not installed</td><td>Optional OCR binary missing; PDF has no text layer.</td><td><a href="#ts-ocr">14.19</a></td></tr>
                 <tr><td>Help Centre or manual will not open</td><td>Default browser and local manual copy.</td><td><a href="#ts-manual">14.19</a></td></tr>
                 <tr><td>Update check fails</td><td>Internet, proxy, stable release, checksum.</td><td><a href="#ts-update">14.20</a></td></tr>
                 <tr><td>Backup, export or restore problem</td><td>Folder, disk space, sidecar files, integrity check.</td><td><a href="#ts-backup">14.21</a></td></tr>
@@ -741,6 +745,19 @@
             </ul>
             <h4>Escalate with</h4>
             <p>The exact message, the last 50 lines of the startup log, app version, Windows version, and the database path shown in Settings (never the password).</p>
+          </details>
+
+          <h3 id="ts-ocr">14.2.1 Scanned bank statement PDF — Tesseract OCR not installed</h3>
+          <details class="topic">
+            <summary>OCR playbook</summary>
+            <p>Bank statement PDFs that contain only scanned images must be read with Tesseract OCR. Tesseract is a free external program and is <b>not</b> bundled with the installer.</p>
+            <ol>
+              <li>Windows: run <code>winget install UB-Mannheim.TesseractOCR</code> (or install from the UB Mannheim project and include the English language data <code>eng.traineddata</code>).</li>
+              <li>Linux: <code>sudo apt install tesseract-ocr</code>. macOS: <code>brew install tesseract</code>.</li>
+              <li>Portable option: copy Tesseract into a <code>tools/tesseract</code> folder next to the application (<code>tools\tesseract\tesseract.exe</code>), or set the <code>TESSERACT_CMD</code> environment variable to the executable path.</li>
+              <li>Retry the bank statement import, or download the text version of the statement from the bank.</li>
+            </ol>
+            <p>Text-layer PDFs, Excel and CSV statements do not need Tesseract.</p>
           </details>
 
           <h3>14.3 “JavaFX runtime components are missing”</h3>

@@ -463,6 +463,7 @@ public class StudentImportReviewDialog extends Dialog<ButtonType> {
                 academicYear, yearOfAdmission, errorsCol};
         table.getColumns().addAll(columns);
         table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        table.setPlaceholder(new Label("No rows to review."));
         table.setItems(staged);
     }
 

@@ -422,6 +422,7 @@ public class FeeStructureView extends VBox implements MainLayout.Refreshable {
         itemTable.getColumns().add(total);
         itemTable.setEditable(true);
         itemTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        itemTable.setPlaceholder(new Label("No fee structure items yet."));
     }
 
     private void persist() {
@@ -448,6 +449,7 @@ public class FeeStructureView extends VBox implements MainLayout.Refreshable {
         voteheadTable.getColumns().addAll(columns2);
         voteheadTable.setItems(store.getVoteheads());
         voteheadTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        voteheadTable.setPlaceholder(new Label("No voteheads yet."));
     }
 
     private void loadItems() {

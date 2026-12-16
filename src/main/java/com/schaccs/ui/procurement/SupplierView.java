@@ -158,6 +158,7 @@ public class SupplierView extends VBox implements MainLayout.Refreshable {
         var columns = new TableColumn[]{numCol, nameCol, contactCol, phoneCol, catCol, activeCol, blCol};
         table.getColumns().addAll(columns);
         table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        table.setPlaceholder(new Label("No suppliers yet."));
         table.getSelectionModel().selectedItemProperty().addListener((obs, o, s) -> selectSupplier(s));
     }
 

@@ -240,7 +240,7 @@ public class PayrollView extends VBox implements MainLayout.Refreshable {
                     + ") exceeds PE votehead balance (" + CurrencyConfig.format(run.getPeAvailableBalance())
                     + ") by " + CurrencyConfig.format(run.getOverrunVariance())
                     + ". Click 'Authorize Budget Overrun' before generating bank remittance.");
-            overrunBanner.setStyle("-fx-background-color: #fef3c7; -fx-text-fill: #92400e; -fx-padding: 8 12; -fx-background-radius: 6;");
+            overrunBanner.getStyleClass().add("warning-banner");
             overrunBanner.setManaged(true);
             overrunBanner.setVisible(true);
         } else {
@@ -437,6 +437,8 @@ public class PayrollView extends VBox implements MainLayout.Refreshable {
                 grossCol, deductionsCol, netCol, preparedCol, postedCol);
         runsTable.setItems(service.getStore().getPayrollRuns());
         runsTable.setPlaceholder(new Label("No payroll runs yet. Pick a month/year above and press Generate."));
+        runsTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        runsTable.setPrefHeight(220);
         runsTable.setRowFactory(tv -> {
             TableRow<PayrollRun> row = new TableRow<>();
             row.setOnMouseClicked(e -> {
@@ -501,6 +503,8 @@ public class PayrollView extends VBox implements MainLayout.Refreshable {
         itemsTable.getColumns().addAll(empNoCol, nameCol, deptCol, basicCol, allowancesCol,
                 grossCol, payeCol, nssfCol, shifCol, ahlCol, totalDedCol, netCol);
         itemsTable.setPlaceholder(new Label("Select a payroll run and press \"View Items\" to see line items."));
+        itemsTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        itemsTable.setPrefHeight(260);
     }
 
     private PayrollRun selectedRun() {

@@ -135,6 +135,7 @@ public final class BankStatementReceiptDialog {
         TableColumn<Row, ?>[] cols = new TableColumn[]{pick, date, narration, ref, amount, adm, name, status, rcpt};
         table.getColumns().addAll(cols);
         table.setPlaceholder(new Label("No money-in lines found in the imported statement."));
+        table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
         VBox.setVgrow(table, Priority.ALWAYS);
 
         Button selectReady = new Button("Select All Ready");

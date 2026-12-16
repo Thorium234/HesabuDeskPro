@@ -4,13 +4,38 @@ Accounting-first finance and school administration for secondary schools. Featur
 
 ## Requirements
 
-- JDK 25+
-- Maven 3.9+
-- JavaFX (resolved via Maven)
+### Prerequisites
+
+| Component | Needed by | Notes |
+|-----------|-----------|-------|
+| **JDK 25** (Temurin recommended) | Developers and source builds | The Windows installer bundles its own Java runtime, so end users do **not** install Java. |
+| **Maven 3.9+** | Developers and source builds | Resolves JavaFX 21 and all other dependencies. |
+| **Tesseract OCR** (optional) | Scanned/image-only bank statement PDFs | External binary, **not bundled**. Only needed when importing a bank statement PDF that has no text layer. |
 
 Windows is the supported release target: the signed installer and portable ZIP are built for
 Windows only. Maven profiles select the correct JavaFX classifier automatically, so
 `mvn clean test` and `mvn javafx:run` also work on Linux and macOS for development.
+
+### Optional: Tesseract OCR for scanned bank statements
+
+Bank statement PDFs with a text layer are read directly with PDFBox. Scanned (image-only) PDFs
+are rendered and passed to the external Tesseract OCR program, which must be installed once:
+
+- **Windows:** `winget install UB-Mannheim.TesseractOCR` (or download the installer from the
+  UB Mannheim Tesseract project). Ensure the English language data `eng.traineddata` is installed.
+- **Linux:** `sudo apt install tesseract-ocr`
+- **macOS:** `brew install tesseract`
+
+How the app locates Tesseract (first match wins):
+
+1. `TESSERACT_CMD` environment variable pointing to the executable.
+2. `tesseract.cmd` Java system property (`-Dtesseract.cmd=...`).
+3. A portable `tools/tesseract` folder next to the project/app (`tools/tesseract/tesseract.exe`).
+4. Default Windows install folders (`C:\Program Files\Tesseract-OCR`, `C:\Program Files (x86)\Tesseract-OCR`).
+5. `tesseract` on the system `PATH`.
+
+If Tesseract is missing the import fails with an actionable message; install it once and retry
+the import, or download the text version of the statement from the bank.
 
 ## Run from source
 

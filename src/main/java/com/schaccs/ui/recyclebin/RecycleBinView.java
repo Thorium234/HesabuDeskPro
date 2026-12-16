@@ -97,6 +97,7 @@ public class RecycleBinView extends VBox implements MainLayout.Refreshable {
         table.getColumns().add(cls);
         table.getColumns().add(deleted);
         table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        table.setPlaceholder(new Label("Recycle Bin is empty."));
     }
 
     @Override

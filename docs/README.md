@@ -36,6 +36,8 @@ The only supported release source is <https://github.com/Thorium234/HesabuDeskPr
 
 ## 4. Current schema and feature notes
 
+- Runtime prerequisites: the Windows installer bundles the JVM (end users need no Java). Developers need JDK 25 and Maven 3.9+. Tesseract OCR is an optional external dependency, needed only for scanned/image-only bank statement PDFs; install it with `winget install UB-Mannheim.TesseractOCR` (Windows), `apt install tesseract-ocr` (Linux) or `brew install tesseract` (macOS), or place a portable copy in `tools/tesseract` / set `TESSERACT_CMD`. See [README](../README.md), [Installation](../INSTALLATION.md) and the [User Guide](USER_GUIDE.md).
+
 - The latest schema migration is **V35** (`MigrationV35SchoolAccountsAndFundSources`). It adds the `fund_sources` register, `accounts.fund_source_id`, and `accounts.account_type`, and seeds Government Capitation, Fund Raising, and Donors and Grants.
 - School accounts are managed from the **School Accounts** sidebar item. The screen has two tabs: **Bank & Income Accounts** and **Sources of Funds**.
 - The student registry form no longer shows a course-code field. The legacy `course_code` database column is retained only so older databases upgrade without data loss.

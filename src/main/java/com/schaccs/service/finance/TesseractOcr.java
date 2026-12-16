@@ -31,8 +31,11 @@ final class TesseractOcr {
         String exe = locate();
         if (exe == null) {
             throw new IOException("This PDF is a scanned image, so it must be read with OCR, but Tesseract "
-                    + "is not installed.\nInstall it once (Windows: winget install UB-Mannheim.TesseractOCR) "
-                    + "and import the PDF again, or download the text version of the statement from the bank.");
+                    + "is not installed.\nInstall it once (Windows: winget install UB-Mannheim.TesseractOCR; "
+                    + "Linux: sudo apt install tesseract-ocr; macOS: brew install tesseract), or copy a portable "
+                    + "Tesseract into the tools/tesseract folder next to the app / set TESSERACT_CMD to the "
+                    + "tesseract executable, then import the PDF again. Alternatively download the text version "
+                    + "of the statement from the bank.");
         }
         PDFRenderer renderer = new PDFRenderer(doc);
         StringBuilder all = new StringBuilder();

@@ -172,6 +172,7 @@ public class ProcurementRequestView extends VBox implements MainLayout.Refreshab
         var columns = new TableColumn[]{numCol, dateCol, deptCol, byCol, descCol, costCol, statusCol};
         table.getColumns().addAll(columns);
         table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        table.setPlaceholder(new Label("No procurement requests yet."));
         table.getSelectionModel().selectedItemProperty().addListener((obs, o, s) -> selectRequest(s));
     }
 

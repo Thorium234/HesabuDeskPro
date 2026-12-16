@@ -105,6 +105,7 @@ public class BankReconciliationService {
         ensureNotLocked(rec);
         rec.addItem(item);
         rec.calculate();
+        PersistenceService.getInstance().saveAll();
     }
 
     public List<BankReconciliation.ReconciliationItem> calculateUnclearedItems(BankReconciliation rec, AccountType accountType) {
@@ -371,6 +372,22 @@ public class BankReconciliationService {
                         + existing.getDifference());
             }
         }
+    }
+
+    /**
+     * True when a reconciliation may be finalized from the UI: not already
+     * locked, has at least one cashbook item, and the calculated difference is
+     * zero. Mirrors the guard enforced by {@link #finalizeReconciliation}.
+     */
+    public boolean canFinalize(BankReconciliation rec) {
+        if (rec == null || isLocked(rec)) {
+            return false;
+        }
+        if (rec.getItems() == null || rec.getItems().isEmpty()) {
+            return false;
+        }
+        rec.calculate();
+        return rec.getDifference() != null && rec.getDifference().compareTo(BigDecimal.ZERO) == 0;
     }
 
     public void finalizeReconciliation(BankReconciliation rec) {
