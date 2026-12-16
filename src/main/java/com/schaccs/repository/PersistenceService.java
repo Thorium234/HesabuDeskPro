@@ -515,6 +515,7 @@ public final class PersistenceService {
             st.executeUpdate("DELETE FROM audit_log");
             st.executeUpdate("DELETE FROM bank_reconciliation_items");
             st.executeUpdate("DELETE FROM bank_reconciliation");
+            st.executeUpdate("DELETE FROM bank_statement_entry");
             st.executeUpdate("DELETE FROM school_form_classes");
             st.executeUpdate("DELETE FROM school_streams");
             st.executeUpdate("DELETE FROM academic_calendar");
@@ -1856,11 +1857,14 @@ public final class PersistenceService {
     private void saveBankStatementEntries(Connection conn) throws SQLException {
         try (PreparedStatement ps = conn.prepareStatement(
                 "INSERT INTO bank_statement_entry (id, statement_date, description, reference, debit, credit, "
-                        + "balance, reconciled, bank_account_type) VALUES (?,?,?,?,?,?,?,?,?) "
+                        + "balance, reconciled, bank_account_type, adm_no, holder_name, matching_status, "
+                        + "matched_student_id, resolution_note) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?) "
                         + "ON CONFLICT(id) DO UPDATE SET statement_date=excluded.statement_date, "
                         + "description=excluded.description, reference=excluded.reference, debit=excluded.debit, "
                         + "credit=excluded.credit, balance=excluded.balance, reconciled=excluded.reconciled, "
-                        + "bank_account_type=excluded.bank_account_type")) {
+                        + "bank_account_type=excluded.bank_account_type, adm_no=excluded.adm_no, "
+                        + "holder_name=excluded.holder_name, matching_status=excluded.matching_status, "
+                        + "matched_student_id=excluded.matched_student_id, resolution_note=excluded.resolution_note")) {
             for (var e : BankStatementStore.getInstance().getEntries()) {
                 ps.setString(1, e.getId());
                 ps.setString(2, date(e.getStatementDate()));
@@ -1871,6 +1875,11 @@ public final class PersistenceService {
                 ps.setString(7, money(e.getBalance()));
                 ps.setInt(8, e.isReconciled() ? 1 : 0);
                 ps.setString(9, e.getBankAccountType());
+                ps.setString(10, e.getAdmNo());
+                ps.setString(11, e.getHolderName());
+                ps.setString(12, e.getMatchingStatus());
+                ps.setString(13, e.getMatchedStudentId());
+                ps.setString(14, e.getResolutionNote());
                 ps.addBatch();
             }
             ps.executeBatch();
@@ -1882,7 +1891,7 @@ public final class PersistenceService {
         try (Statement st = conn.createStatement();
              ResultSet rs = st.executeQuery("SELECT * FROM bank_statement_entry ORDER BY statement_date")) {
             while (rs.next()) {
-                var e = new com.schaccs.model.finance.BankStatementEntry();
+                var e = com.schaccs.model.finance.BankStatementEntry.withId(rs.getString("id"));
                 e.setStatementDate(parseDate(rs.getString("statement_date")));
                 e.setDescription(rs.getString("description"));
                 e.setReference(rs.getString("reference"));
@@ -1894,6 +1903,18 @@ public final class PersistenceService {
                     e.setBankAccountType(rs.getString("bank_account_type"));
                 } catch (SQLException ignored) {
                     // schema before V39
+                }
+                try {
+                    e.setAdmNo(rs.getString("adm_no"));
+                    e.setHolderName(rs.getString("holder_name"));
+                    String matchStatus = rs.getString("matching_status");
+                    if (matchStatus != null && !matchStatus.isBlank()) {
+                        e.setMatchingStatus(matchStatus);
+                    }
+                    e.setMatchedStudentId(rs.getString("matched_student_id"));
+                    e.setResolutionNote(rs.getString("resolution_note"));
+                } catch (SQLException ignored) {
+                    // schema before V40
                 }
                 store.add(e);
             }

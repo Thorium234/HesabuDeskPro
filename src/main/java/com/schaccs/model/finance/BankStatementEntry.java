@@ -25,10 +25,44 @@ public class BankStatementEntry {
     private boolean reconciled;
     private String matchedItemId;
     private String bankAccountType;
+    private String admNo;
+    private String holderName;
+    private String matchingStatus = UNMATCHED;
+    private String matchedStudentId;
+    private String resolutionNote;
 
     public BankStatementEntry() { this.id = UUID.randomUUID().toString(); }
 
+    private BankStatementEntry(String id) { this.id = id != null ? id : UUID.randomUUID().toString(); }
+
+    public static BankStatementEntry withId(String id) { return new BankStatementEntry(id); }
+
+    public static final String UNMATCHED = "UNMATCHED";
+    public static final String ALLOCATED = "ALLOCATED";
+    public static final String IGNORED = "IGNORED";
+
     public String getId() { return id; }
+
+    /** Admission number printed on the statement line (tabular statements), may be blank. */
+    public String getAdmNo() { return admNo; }
+    public void setAdmNo(String admNo) { this.admNo = admNo; }
+
+    /** Student / payer name printed on the statement line. */
+    public String getHolderName() { return holderName; }
+    public void setHolderName(String holderName) { this.holderName = holderName; }
+
+    /** Allocation workflow status: UNMATCHED, ALLOCATED or IGNORED. */
+    public String getMatchingStatus() { return matchingStatus == null || matchingStatus.isBlank() ? UNMATCHED : matchingStatus; }
+    public void setMatchingStatus(String matchingStatus) { this.matchingStatus = matchingStatus; }
+
+    public String getMatchedStudentId() { return matchedStudentId; }
+    public void setMatchedStudentId(String matchedStudentId) { this.matchedStudentId = matchedStudentId; }
+
+    public String getResolutionNote() { return resolutionNote; }
+    public void setResolutionNote(String resolutionNote) { this.resolutionNote = resolutionNote; }
+
+    public boolean isIgnored() { return IGNORED.equalsIgnoreCase(getMatchingStatus()); }
+    public boolean isAllocated() { return ALLOCATED.equalsIgnoreCase(getMatchingStatus()); }
     public LocalDate getStatementDate() { return statementDate; }
     public void setStatementDate(LocalDate statementDate) { this.statementDate = statementDate; }
     public String getDescription() { return description; }

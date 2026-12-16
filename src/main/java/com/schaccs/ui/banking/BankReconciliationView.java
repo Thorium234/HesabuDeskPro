@@ -8,6 +8,10 @@ import com.schaccs.repository.PersistenceService;
 import com.schaccs.service.Services;
 import com.schaccs.service.finance.BankReconciliationService;
 import com.schaccs.service.finance.BankStatementImportService;
+import com.schaccs.service.finance.BankStatementAllocationService;
+import com.schaccs.service.finance.BankStatementMatcher;
+import com.schaccs.model.student.Student;
+import com.schaccs.store.StudentStore;
 import com.schaccs.store.BankReconciliationStore;
 import com.schaccs.store.BankStatementStore;
 import com.schaccs.ui.component.Chip;
@@ -22,6 +26,8 @@ import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
@@ -66,6 +72,12 @@ public class BankReconciliationView extends VBox implements MainLayout.Refreshab
     private final TextField itemAmountField = new TextField();
     private final ComboBox<AccountType> bankSelector = new ComboBox<>();
     private final TableView<BankStatementEntry> statementTable = new TableView<>();
+    private final TableView<BankStatementAllocationService.MismatchRow> mismatchTable = new TableView<>();
+    private final BankStatementAllocationService allocationService = new BankStatementAllocationService();
+    private final Label mismatchSummary = new Label();
+    private final Button assignMismatchBtn = new Button("Assign to Student...");
+    private final Button ignoreMismatchBtn = new Button("Ignore Entry...");
+    private final Button recheckMismatchBtn = new Button("Re-check Now");
     private final TextField receiptAdmField = new TextField();
     private final TextField receiptAmountField = new TextField();
     private final TextField chargeAmountField = new TextField();
@@ -186,10 +198,14 @@ public class BankReconciliationView extends VBox implements MainLayout.Refreshab
         statementCard.setMinHeight(300);
         VBox.setVgrow(statementTable, Priority.ALWAYS);
 
+        // ---- Mismatched / Unallocated card ----
+        VBox mismatchCard = buildMismatchCard();
+
         // ---- Quick actions card (receipt / sweep / charges) ----
         VBox actionsCard = buildQuickActionsCard();
 
-        VBox content = new VBox(14, headerCard, newCard, listCard, itemsCard, statementCard, actionsCard);
+        VBox content = new VBox(14, headerCard, newCard, listCard, itemsCard, statementCard,
+                mismatchCard, actionsCard);
         content.setPadding(new Insets(0, 0, 24, 0));
         ScrollPane scrollPane = new ScrollPane(content);
         scrollPane.setFitToWidth(true);
@@ -324,6 +340,215 @@ public class BankReconciliationView extends VBox implements MainLayout.Refreshab
         form.setAlignment(Pos.CENTER_LEFT);
         form.getStyleClass().add("inline-form-bar");
         return new VBox(form);
+    }
+
+    private VBox buildMismatchCard() {
+        Label title = new Label("Mismatched / Unallocated Statement Entries");
+        title.getStyleClass().add("card-title");
+        Label hint = new Label("Money-in statement rows whose admission number was not found (or could not be "
+                + "matched) are imported but NOT allocated to any student and never receipted automatically. "
+                + "Assign each one to the right student, re-check after importing new students, or ignore it "
+                + "if it is not a fee payment.");
+        hint.getStyleClass().add("muted");
+        hint.setWrapText(true);
+        mismatchSummary.getStyleClass().add("muted");
+        mismatchSummary.setWrapText(true);
+
+        assignMismatchBtn.getStyleClass().add("primary-button");
+        assignMismatchBtn.setOnAction(e -> assignSelectedMismatch());
+        ignoreMismatchBtn.getStyleClass().add("secondary-button");
+        ignoreMismatchBtn.setOnAction(e -> ignoreSelectedMismatch());
+        recheckMismatchBtn.getStyleClass().add("secondary-button");
+        recheckMismatchBtn.setOnAction(e -> recheckMismatches());
+
+        FlowPane bar = new FlowPane(8, 8, assignMismatchBtn, ignoreMismatchBtn, recheckMismatchBtn);
+        bar.setAlignment(Pos.CENTER_LEFT);
+
+        TableColumn<BankStatementAllocationService.MismatchRow, String> mDate = new TableColumn<>("Date");
+        mDate.setCellValueFactory(c -> new SimpleStringProperty(DateUtil.format(c.getValue().entry().getStatementDate())));
+        mDate.setPrefWidth(95);
+        TableColumn<BankStatementAllocationService.MismatchRow, String> mAdm = new TableColumn<>("AdmNo");
+        mAdm.setCellValueFactory(c -> new SimpleStringProperty(safe(c.getValue().entry().getAdmNo())));
+        mAdm.setPrefWidth(80);
+        TableColumn<BankStatementAllocationService.MismatchRow, String> mName = new TableColumn<>("Name on Statement");
+        mName.setCellValueFactory(c -> new SimpleStringProperty(safe(c.getValue().entry().getHolderName())));
+        mName.setPrefWidth(180);
+        TableColumn<BankStatementAllocationService.MismatchRow, String> mRef = new TableColumn<>("RefNo");
+        mRef.setCellValueFactory(c -> new SimpleStringProperty(safe(c.getValue().entry().getReference())));
+        mRef.setPrefWidth(130);
+        TableColumn<BankStatementAllocationService.MismatchRow, String> mDesc = new TableColumn<>("Description");
+        mDesc.setCellValueFactory(c -> new SimpleStringProperty(safe(c.getValue().entry().getDescription())));
+        mDesc.setPrefWidth(260);
+        TableColumn<BankStatementAllocationService.MismatchRow, String> mAmt = new TableColumn<>("Amount");
+        mAmt.setCellValueFactory(c -> new SimpleStringProperty(money(c.getValue().entry().getCredit())));
+        mAmt.setPrefWidth(130);
+        rightAlign(mAmt);
+        TableColumn<BankStatementAllocationService.MismatchRow, String> mBal = new TableColumn<>("Balance");
+        mBal.setCellValueFactory(c -> new SimpleStringProperty(money(c.getValue().entry().getBalance())));
+        mBal.setPrefWidth(130);
+        rightAlign(mBal);
+        TableColumn<BankStatementAllocationService.MismatchRow, String> mReason = new TableColumn<>("Reason / Status");
+        mReason.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().reason()));
+        mReason.setPrefWidth(240);
+
+        @SuppressWarnings("unchecked")
+        var cols = new TableColumn[]{mDate, mAdm, mName, mRef, mDesc, mAmt, mBal, mReason};
+        mismatchTable.getColumns().addAll(cols);
+        mismatchTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        mismatchTable.setPrefHeight(220);
+        mismatchTable.setMinHeight(150);
+        mismatchTable.setPlaceholder(new Label("No mismatched entries. Every imported credit has a matched student."));
+        mismatchTable.getSelectionModel().selectedItemProperty().addListener((obs, o, n) -> {
+            boolean none = n == null;
+            assignMismatchBtn.setDisable(none);
+            ignoreMismatchBtn.setDisable(none);
+        });
+
+        VBox card = new VBox(10, title, hint, mismatchSummary, bar, mismatchTable);
+        card.getStyleClass().addAll("card", "recon-card");
+        return card;
+    }
+
+    private void refreshMismatches() {
+        List<BankStatementAllocationService.MismatchRow> rows = allocationService.mismatchedEntries();
+        mismatchTable.getItems().setAll(rows);
+        mismatchSummary.setText(rows.size() + " unallocated statement entr"
+                + (rows.size() == 1 ? "y" : "ies")
+                + " awaiting manual allocation. Ignored entries are hidden.");
+        assignMismatchBtn.setDisable(true);
+        ignoreMismatchBtn.setDisable(true);
+    }
+
+    private void assignSelectedMismatch() {
+        BankStatementAllocationService.MismatchRow row = mismatchTable.getSelectionModel().getSelectedItem();
+        if (row == null) {
+            AlertUtil.warn("No selection", "Select a mismatched statement entry first.");
+            return;
+        }
+        BankStatementEntry entry = row.entry();
+        javafx.scene.control.Dialog<ButtonType> dialog = new javafx.scene.control.Dialog<>();
+        dialog.setTitle("Assign Statement Entry to Student");
+        dialog.setHeaderText("Allocate " + money(entry.getCredit()) + " (AdmNo "
+                + safe(entry.getAdmNo()) + " / " + safe(entry.getHolderName()) + ") to a student");
+
+        TextField filterField = new TextField();
+        filterField.setPromptText("Filter students by admission number or name");
+        ComboBox<Student> studentBox = new ComboBox<>();
+        List<Student> allStudents = StudentStore.getInstance().getStudents().stream()
+                .filter(s -> !s.isDeleted()).toList();
+        studentBox.getItems().setAll(allStudents);
+        studentBox.setEditable(false);
+        studentBox.setMaxWidth(Double.MAX_VALUE);
+        studentBox.setConverter(new javafx.util.StringConverter<>() {
+            @Override
+            public String toString(Student s) {
+                return s == null ? "" : safe(s.getAdmissionNumber()) + " - " + safe(s.getName())
+                        + " (" + safe(s.getClassLabel()) + ")";
+            }
+
+            @Override
+            public Student fromString(String text) {
+                return null;
+            }
+        });
+        filterField.textProperty().addListener((obs, o, n) -> {
+            String q = n == null ? "" : n.trim().toLowerCase();
+            List<Student> filtered = allStudents.stream()
+                    .filter(s -> q.isEmpty()
+                            || safe(s.getAdmissionNumber()).toLowerCase().contains(q)
+                            || safe(s.getName()).toLowerCase().contains(q))
+                    .toList();
+            studentBox.getItems().setAll(filtered);
+            if (filtered.size() == 1) {
+                studentBox.setValue(filtered.get(0));
+            }
+        });
+        CheckBox generateReceiptBox = new CheckBox("Generate the fee receipt immediately");
+        generateReceiptBox.setSelected(true);
+
+        GridPane grid = new GridPane();
+        grid.setHgap(12);
+        grid.setVgap(10);
+        grid.setPadding(new Insets(10));
+        grid.add(new Label("Reason"), 0, 0);
+        grid.add(new Label(row.reason()), 1, 0);
+        grid.add(new Label("Find student"), 0, 1);
+        grid.add(filterField, 1, 1);
+        grid.add(new Label("Student"), 0, 2);
+        grid.add(studentBox, 1, 2);
+        grid.add(generateReceiptBox, 1, 3);
+
+        dialog.getDialogPane().setContent(grid);
+        dialog.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, ButtonType.OK);
+        dialog.showAndWait().filter(ButtonType.OK::equals).ifPresent(b -> {
+            Student student = studentBox.getValue();
+            if (student == null) {
+                AlertUtil.warn("No student", "Select the student this entry belongs to.");
+                return;
+            }
+            try {
+                allocationService.assignToStudent(entry, student, "Manually assigned from statement screen");
+                if (generateReceiptBox.isSelected()) {
+                    AccountType bank = BankReconciliationService.bankAccountOf(entry, activeReconciliationAccount());
+                    String desc = entry.getDescription() == null ? "" : entry.getDescription();
+                    var result = service.generateReceiptFromStatement(student, entry.getCredit(),
+                            entry.getStatementDate() != null ? entry.getStatementDate() : LocalDate.now(),
+                            BankStatementMatcher.receiptReference(entry),
+                            "Bank statement: " + (desc.length() > 120 ? desc.substring(0, 120) : desc),
+                            bank);
+                    if (!result.isSuccess()) {
+                        AlertUtil.warn("Allocated, but receipt failed",
+                                String.join("\n", result.getErrors()));
+                    } else {
+                        allocationService.markReceipted(entry, student);
+                        AlertUtil.info("Allocated and receipted",
+                                "Receipt " + result.getReceipt().getReceiptNumberDisplay()
+                                        + " posted for " + student.getName() + " into "
+                                        + bank.getDisplayName() + ".");
+                    }
+                } else {
+                    AlertUtil.info("Allocated", "Statement entry assigned to " + student.getName()
+                            + ". Generate the receipt later from Match Statement to Students.");
+                }
+                refresh();
+            } catch (RuntimeException ex) {
+                AlertUtil.error("Could not allocate", ex.getMessage());
+            }
+        });
+    }
+
+    private void ignoreSelectedMismatch() {
+        BankStatementAllocationService.MismatchRow row = mismatchTable.getSelectionModel().getSelectedItem();
+        if (row == null) {
+            AlertUtil.warn("No selection", "Select a mismatched statement entry first.");
+            return;
+        }
+        javafx.scene.control.TextInputDialog dialog = new javafx.scene.control.TextInputDialog(
+                "Not a fee payment");
+        dialog.setTitle("Ignore Statement Entry");
+        dialog.setHeaderText("Ignore " + money(row.entry().getCredit()) + " (AdmNo "
+                + safe(row.entry().getAdmNo()) + ") — it will not be allocated or receipted.");
+        dialog.setContentText("Reason:");
+        dialog.showAndWait().ifPresent(reason -> {
+            try {
+                allocationService.ignore(row.entry(), reason);
+                refresh();
+            } catch (RuntimeException ex) {
+                AlertUtil.error("Cannot ignore entry", ex.getMessage());
+            }
+        });
+    }
+
+    private void recheckMismatches() {
+        try {
+            List<BankStatementEntry> resolved = allocationService.recheckUnmatched();
+            refresh();
+            AlertUtil.info("Re-check complete", resolved.size()
+                    + " statement entr" + (resolved.size() == 1 ? "y" : "ies")
+                    + " matched to students and allocated.");
+        } catch (RuntimeException ex) {
+            AlertUtil.error("Re-check failed", ex.getMessage());
+        }
     }
 
     private VBox buildQuickActionsCard() {
@@ -528,6 +753,23 @@ public class BankReconciliationView extends VBox implements MainLayout.Refreshab
         sd.setCellValueFactory(c -> new SimpleStringProperty(DateUtil.format(c.getValue().getStatementDate())));
         sd.setPrefWidth(95);
 
+        TableColumn<BankStatementEntry, String> sadm = new TableColumn<>("AdmNo");
+        sadm.setCellValueFactory(c -> new SimpleStringProperty(safe(c.getValue().getAdmNo())));
+        sadm.setPrefWidth(80);
+
+        TableColumn<BankStatementEntry, String> sname = new TableColumn<>("Student / Name");
+        sname.setCellValueFactory(c -> {
+            BankStatementEntry e = c.getValue();
+            if (e.getMatchedStudentId() != null) {
+                Student s = StudentStore.getInstance().findById(e.getMatchedStudentId()).orElse(null);
+                if (s != null) {
+                    return new SimpleStringProperty(s.getName() + " (" + safe(s.getAdmissionNumber()) + ")");
+                }
+            }
+            return new SimpleStringProperty(safe(e.getHolderName()));
+        });
+        sname.setPrefWidth(160);
+
         TableColumn<BankStatementEntry, String> sdesc = new TableColumn<>("Description");
         sdesc.setCellValueFactory(c -> new SimpleStringProperty(safe(c.getValue().getDescription())));
         sdesc.setPrefWidth(280);
@@ -557,8 +799,35 @@ public class BankReconciliationView extends VBox implements MainLayout.Refreshab
                     setText(null);
                     return;
                 }
-                var chip = ReconciliationUiLogic.statementChip(getTableRow().getItem());
-                setGraphic(Chip.of(chip.label(), ReconciliationUiLogic.cssClass(chip.tone())));
+                BankStatementEntry e = getTableRow().getItem();
+                if (e.isIgnored()) {
+                    setGraphic(Chip.of("Ignored", "chip-neutral"));
+                } else if (e.isAllocated()) {
+                    setGraphic(Chip.of("Allocated", "chip-success"));
+                } else {
+                    BankStatementMatcher.Match m = new BankStatementMatcher().match(e);
+                    String label;
+                    String css;
+                    if (m.status == BankStatementMatcher.Status.ADMISSION_NOT_FOUND
+                            || m.status == BankStatementMatcher.Status.NO_MATCH) {
+                        label = "Not found";
+                        css = "chip-danger";
+                    } else if (m.status == BankStatementMatcher.Status.AMBIGUOUS) {
+                        label = "Discrepancy";
+                        css = "chip-warning";
+                    } else if (m.status == BankStatementMatcher.Status.READY
+                            || m.status == BankStatementMatcher.Status.NAME_MATCH
+                            || m.status == BankStatementMatcher.Status.ALREADY_RECEIPTED
+                            || m.status == BankStatementMatcher.Status.POSSIBLE_DUPLICATE) {
+                        label = "Matched";
+                        css = "chip-success";
+                    } else {
+                        var chip = ReconciliationUiLogic.statementChip(e);
+                        label = chip.label();
+                        css = ReconciliationUiLogic.cssClass(chip.tone());
+                    }
+                    setGraphic(Chip.of(label, css));
+                }
                 setText(null);
             }
         });
@@ -570,7 +839,7 @@ public class BankReconciliationView extends VBox implements MainLayout.Refreshab
         sbank.setPrefWidth(170);
 
         @SuppressWarnings("unchecked")
-        var stmtCols = new TableColumn[]{sd, sdesc, sref, sbank, sout, sin, sstatus};
+        var stmtCols = new TableColumn[]{sd, sadm, sname, sdesc, sref, sbank, sout, sin, sstatus};
         statementTable.getColumns().addAll(stmtCols);
         statementTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
         statementTable.setPrefHeight(220);
@@ -859,6 +1128,7 @@ public class BankReconciliationView extends VBox implements MainLayout.Refreshab
             statementTable.getItems().setAll(entries);
             refreshSummaries();
             updateActionState();
+            refreshMismatches();
             AlertUtil.info("Imported", "Imported " + entries.size() + " statement rows for "
                     + account.getDisplayName() + " from:\n" + file.getAbsolutePath());
         });
@@ -1077,5 +1347,6 @@ public class BankReconciliationView extends VBox implements MainLayout.Refreshab
         refreshSummaries();
         updateActionState();
         updateReconciledAccountLabel();
+        refreshMismatches();
     }
 }

@@ -4,6 +4,7 @@ import com.schaccs.enums.AccountType;
 import com.schaccs.model.finance.BankStatementEntry;
 import com.schaccs.service.Services;
 import com.schaccs.service.finance.BankReconciliationService;
+import com.schaccs.service.finance.BankStatementAllocationService;
 import com.schaccs.service.finance.BankStatementMatcher;
 import com.schaccs.service.finance.BankStatementMatcher.Match;
 import com.schaccs.service.finance.BankStatementMatcher.Status;
@@ -55,8 +56,13 @@ public final class BankStatementReceiptDialog {
 
         void apply(Match m) {
             this.match = m;
-            adm.set(m.student == null ? "" : m.student.getAdmissionNumber());
-            studentName.set(m.student == null ? "" : m.student.getName());
+            String statementAdm = m.entry.getAdmNo() == null ? "" : m.entry.getAdmNo().trim();
+            adm.set(statementAdm.isEmpty()
+                    ? (m.student == null ? "" : m.student.getAdmissionNumber())
+                    : statementAdm);
+            studentName.set(m.student == null
+                    ? (m.entry.getHolderName() == null ? "" : m.entry.getHolderName())
+                    : m.student.getName());
             status.set(m.status.label() + (m.note.isEmpty() ? "" : " - " + m.note));
             receipt.set(m.receiptNumber);
             selected.set(m.status == Status.READY);
@@ -79,6 +85,7 @@ public final class BankStatementReceiptDialog {
     public static void show(Window owner, List<BankStatementEntry> entries, AccountType defaultAccount) {
         BankStatementMatcher matcher = new BankStatementMatcher();
         BankReconciliationService service = Services.getInstance().bankReconciliation();
+        BankStatementAllocationService allocation = new BankStatementAllocationService();
 
         ObservableList<Row> rows = FXCollections.observableArrayList();
         for (Match m : matcher.matchAll(entries)) {
@@ -181,10 +188,23 @@ public final class BankStatementReceiptDialog {
         generate.getStyleClass().add("success-button");
         generate.setOnAction(e -> {
             List<Row> chosen = new ArrayList<>();
+            List<String> blocked = new ArrayList<>();
             for (Row r : rows) {
-                if (r.selected.get() && r.match.canReceipt()) {
-                    chosen.add(r);
+                if (!r.selected.get()) {
+                    continue;
                 }
+                if (r.match.canReceipt() && allocation.canGenerateReceipt(r.match.entry)) {
+                    chosen.add(r);
+                } else {
+                    blocked.add((r.match.entry.getAdmNo() == null || r.match.entry.getAdmNo().isBlank()
+                            ? "Row " + r.match.entry.getReference() : "AdmNo " + r.match.entry.getAdmNo())
+                            + ": " + (r.match.note.isEmpty() ? r.match.status.label() : r.match.note));
+                }
+            }
+            if (!blocked.isEmpty()) {
+                AlertUtil.warn("Mismatched rows not receipted",
+                        "These rows have no matched student and were skipped (allocate them in "
+                                + "Mismatched / Unallocated first):\n" + String.join("\n", blocked));
             }
             if (chosen.isEmpty()) {
                 AlertUtil.warn("Nothing selected", "Tick at least one row that has a matched student.");
@@ -210,6 +230,7 @@ public final class BankStatementReceiptDialog {
                             entryBank);
                     if (res.isSuccess()) {
                         ok++;
+                        allocation.markReceipted(en, r.match.student);
                         r.match.status = Status.RECEIPTED;
                         r.match.note = "";
                         r.match.receiptNumber = res.getReceipt().getReceiptNumberDisplay();

@@ -30,6 +30,7 @@ public final class BankStatementMatcher {
         ALREADY_RECEIPTED("Already receipted"),
         POSSIBLE_DUPLICATE("Possible duplicate"),
         RECEIPTED("Receipt generated"),
+        ADMISSION_NOT_FOUND("Admission number not found"),
         FAILED("Failed");
 
         private final String label;
@@ -122,6 +123,48 @@ public final class BankStatementMatcher {
             return m;
         }
 
+        // Admission number column first: match the statement's own AdmNo against the registry.
+        String admNo = entry.getAdmNo() == null ? "" : entry.getAdmNo().trim();
+        if (!admNo.isEmpty()) {
+            Student byAdm = findStudentByAdmission(admNo);
+            if (byAdm == null) {
+                m.status = Status.ADMISSION_NOT_FOUND;
+                m.note = "Admission number " + admNo + " not found in the system";
+                return m;
+            }
+            m.student = byAdm;
+            applyDuplicateCheck(m);
+            if (m.status == Status.READY) {
+                String upper = text.toUpperCase(Locale.ROOT);
+                String holder = entry.getHolderName() == null ? "" : entry.getHolderName();
+                int overlap = nameOverlap(byAdm.getName(), upper);
+                boolean holderPresent = !holder.isBlank();
+                if (overlap < 1 || (holderPresent && nameOverlap(holder, upper) >= 1
+                        && nameOverlap(byAdm.getName(), holder.toUpperCase(Locale.ROOT)) < 1)) {
+                    m.status = Status.NAME_MATCH;
+                    m.note = "AdmNo matches " + byAdm.getName()
+                            + (holder.isBlank() ? "" : " but statement names " + holder)
+                            + "; verify";
+                }
+            }
+            return m;
+        }
+
+        if (entry.isIgnored()) {
+            m.status = Status.NO_MATCH;
+            m.note = "Ignored" + (entry.getResolutionNote() == null || entry.getResolutionNote().isBlank()
+                    ? "" : ": " + entry.getResolutionNote());
+            return m;
+        }
+        if (entry.isAllocated() && entry.getMatchedStudentId() != null) {
+            Optional<Student> allocated = StudentStore.getInstance().findById(entry.getMatchedStudentId());
+            if (allocated.isPresent() && !allocated.get().isDeleted()) {
+                m.student = allocated.get();
+                applyDuplicateCheck(m);
+                return m;
+            }
+        }
+
         List<Student> hits = new ArrayList<>();
         for (int i = 0; i < students.size(); i++) {
             if (admissionPatterns.get(i).matcher(text).find()) {
@@ -201,18 +244,56 @@ public final class BankStatementMatcher {
         return m;
     }
 
+    /**
+     * Looks up a student by admission number, trimming and tolerating leading
+     * zeros / spaces (e.g. statement "004617" or "4617" vs registry "4617").
+     */
+    public static Student findStudentByAdmission(String admission) {
+        String adm = admission == null ? "" : admission.trim();
+        if (adm.isEmpty()) {
+            return null;
+        }
+        Optional<Student> direct = StudentStore.getInstance().findByAdmissionNumber(adm);
+        if (direct.isPresent() && !direct.get().isDeleted()) {
+            return direct.get();
+        }
+        String key = normalizeAdmission(adm);
+        if (key.isEmpty()) {
+            return null;
+        }
+        for (Student s : StudentStore.getInstance().getStudents()) {
+            if (s.isDeleted() || s.getAdmissionNumber() == null) {
+                continue;
+            }
+            if (s.getAdmissionNumber().trim().equalsIgnoreCase(adm)
+                    || normalizeAdmission(s.getAdmissionNumber()).equals(key)) {
+                return s;
+            }
+        }
+        return null;
+    }
+
+    /** Admission key ignoring case, spaces and leading zeros on numeric parts. */
+    static String normalizeAdmission(String value) {
+        String v = value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
+        if (v.matches("\\d+")) {
+            String stripped = v.replaceFirst("^0+(?=\\d)", "");
+            return stripped;
+        }
+        return v.replaceAll("\\s+", "");
+    }
+
     /** Re-matches a row after the bursar typed an admission number. */
     public Match matchWithAdmission(BankStatementEntry entry, String admission) {
         Match m = new Match(entry);
         String adm = admission == null ? "" : admission.trim();
-        Optional<Student> found = adm.isEmpty() ? Optional.empty()
-                : StudentStore.getInstance().findByAdmissionNumber(adm);
-        if (found.isEmpty() || found.get().isDeleted()) {
-            m.status = Status.NO_MATCH;
+        Student found = adm.isEmpty() ? null : findStudentByAdmission(adm);
+        if (found == null) {
+            m.status = Status.ADMISSION_NOT_FOUND;
             m.note = "No student with admission number " + adm;
             return m;
         }
-        m.student = found.get();
+        m.student = found;
         applyDuplicateCheck(m);
         return m;
     }
