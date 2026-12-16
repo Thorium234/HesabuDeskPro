@@ -17,6 +17,10 @@ import com.schaccs.util.CurrencyUtil;
 import com.schaccs.util.FileDialogMemory;
 import com.schaccs.util.FileNamingUtil;
 import com.schaccs.util.MailMergeEngine;
+import com.schaccs.service.sms.SmsReminderService;
+import com.schaccs.ui.layout.NavigationUtil;
+import com.schaccs.ui.layout.Sidebar;
+import com.schaccs.ui.sms.SmsView;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.geometry.Insets;
@@ -75,7 +79,11 @@ public class FeeReminderView extends VBox implements MainLayout.Refreshable {
         copySms.getStyleClass().add("secondary-button");
         copySms.setOnAction(e -> copySmsTemplate());
 
-        FlowPane bar = new FlowPane(10, 10, refreshBtn, exportPdf, copySms);
+        Button sendSms = new Button("Send SMS to this group");
+        sendSms.getStyleClass().add("secondary-button");
+        sendSms.setOnAction(e -> sendSmsToGroup());
+
+        FlowPane bar = new FlowPane(10, 10, refreshBtn, exportPdf, copySms, sendSms);
         bar.setPadding(new Insets(0, 0, 8, 0));
 
         VBox.setVgrow(reminderTable, Priority.ALWAYS);
@@ -175,42 +183,28 @@ public class FeeReminderView extends VBox implements MainLayout.Refreshable {
         };
     }
 
+    private SmsReminderService.Selection currentSelection() {
+        return SmsReminderService.Selection.of(selectedTerm(), scopeBox.getValue(),
+                targetFormBox.getValue(), targetStreamBox.getValue(), individualSearch.getText());
+    }
+
     private void loadDefaulters() {
         List<StudentBalance> all = reportService.defaulters(selectedTerm(), null);
-        String scope = scopeBox.getValue();
+        reminderTable.getItems().setAll(SmsReminderService.filterBalances(all, currentSelection()));
+    }
 
-        if ("Individual Student".equals(scope)) {
-            String q = individualSearch.getText();
-            if (q != null && !q.isBlank()) {
-                String query = q.trim().toLowerCase();
-                all = all.stream()
-                        .filter(b -> safe(b.getAdmissionNumber()).toLowerCase().contains(query)
-                                || safe(b.getStudentName()).toLowerCase().contains(query))
-                        .collect(Collectors.toList());
-            }
-        } else if ("By Form/Grade".equals(scope)) {
-            String form = targetFormBox.getValue();
-            if (form != null && !form.isBlank()) {
-                all = all.stream()
-                        .filter(b -> matchesForm(b, form))
-                        .collect(Collectors.toList());
-            }
-        } else if ("By Stream".equals(scope)) {
-            String form = targetFormBox.getValue();
-            String stream = targetStreamBox.getValue();
-            if (form != null && !form.isBlank()) {
-                all = all.stream().filter(b -> matchesForm(b, form)).collect(Collectors.toList());
-            }
-            if (stream != null && !stream.isBlank()) {
-                all = all.stream()
-                        .filter(b -> b.getStream() != null
-                                ? b.getStream().equalsIgnoreCase(stream)
-                                : b.getClassLabel() != null && b.getClassLabel().endsWith(" " + stream))
-                        .collect(Collectors.toList());
-            }
+    private void sendSmsToGroup() {
+        List<StudentBalance> defaulters = getFilteredDefaulters();
+        if (defaulters.isEmpty()) {
+            AlertUtil.warn("No defaulters", "No defaulters match the current filter selection.");
+            return;
         }
-
-        reminderTable.getItems().setAll(all);
+        SmsView.setPendingReminder(currentSelection(), SmsReminderService.DEFAULT_TEMPLATE);
+        boolean navigated = NavigationUtil.navigate(this, Sidebar.SMS);
+        if (!navigated) {
+            SmsView.setPendingReminder(null, null);
+            AlertUtil.warn("Cannot open SMS", "Open the SMS tab from the sidebar and use Send Fee Reminders.");
+        }
     }
 
     private static boolean matchesForm(StudentBalance b, String form) {
@@ -270,9 +264,7 @@ public class FeeReminderView extends VBox implements MainLayout.Refreshable {
                 phone = "NO-PHONE";
             }
             sb.append("To: ").append(phone).append("\n");
-            String sms = MailMergeEngine.merge(
-                    "Dear {Guardian_Name}, this is a reminder that KSh {Total_Due} in school fees for {Student_Name} ({Adm_No} - {Class}) remains unpaid. Kindly clear the balance to avoid disruption. Thank you.",
-                    fields);
+            String sms = MailMergeEngine.merge(SmsReminderService.DEFAULT_TEMPLATE, fields);
             sb.append(sms);
             sb.append("\n\n");
         }
