@@ -31,6 +31,13 @@ public class AccountingEngine {
 
     public void postTransaction(JournalEntry journal, TransactionType type, String studentId,
                                String receiptId, String voucherId) {
+        if (journal == null || journal.getLines().isEmpty()) {
+            throw new IllegalStateException("Cannot post an empty journal entry.");
+        }
+        if (!journal.isBalanced()) {
+            throw new IllegalStateException("Journal is not balanced: debits="
+                    + journal.totalDebits() + " credits=" + journal.totalCredits());
+        }
         String user = AppConfig.getInstance().getCurrentUser();
         doubleEntryEngine.postJournal(journal, user, studentId, receiptId, voucherId, type);
     }

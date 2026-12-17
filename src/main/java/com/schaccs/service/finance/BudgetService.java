@@ -89,6 +89,19 @@ public class BudgetService {
         }
     }
 
+    public void reverseSpend(String voteheadCode, BigDecimal amount) {
+        RoleGuard.requireFinanceAdmin();
+        BudgetLine line = preferredLine(voteheadCode);
+        if (line != null) {
+            BigDecimal current = line.getSpentAmount();
+            BigDecimal next = current.subtract(amount);
+            if (next.compareTo(BigDecimal.ZERO) < 0) {
+                next = CurrencyConfig.zero();
+            }
+            line.setSpentAmount(next);
+        }
+    }
+
     public void recordCommitment(String voteheadCode, BigDecimal amount) {
         RoleGuard.requireFinanceAdmin();
         BudgetLine line = preferredLine(voteheadCode);

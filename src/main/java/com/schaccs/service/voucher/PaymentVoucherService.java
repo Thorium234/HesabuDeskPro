@@ -352,6 +352,75 @@ public class PaymentVoucherService {
         return errors;
     }
 
+    /**
+     * Reverse a posted payment voucher. Posts a contra journal that restores the
+     * ledger, commitment and budget to their pre-payment state. The original
+     * voucher is marked REVERSED and is never edited or deleted.
+     */
+    public List<String> reverseVoucher(PaymentVoucher voucher, String reason) {
+        com.schaccs.util.RoleGuard.requireFinanceAdmin();
+        List<String> errors = new ArrayList<>();
+        if (voucher == null) {
+            errors.add("Select a voucher to reverse.");
+            return errors;
+        }
+        if (voucher.getStatus() != VoucherStatus.PAID) {
+            errors.add("Only paid vouchers can be reversed. Current status: " + voucher.getStatus());
+            return errors;
+        }
+        if (voucher.getStatus() == VoucherStatus.REVERSED) {
+            errors.add("Voucher is already reversed.");
+            return errors;
+        }
+        // Find the linked commitment to restore its paid amount
+        Commitment foundCommitment = null;
+        for (Commitment c : store.getCommitments()) {
+            if (c.getId().equals(voucher.getCommitmentId())) {
+                foundCommitment = c;
+                break;
+            }
+        }
+        final Commitment commitment = foundCommitment;
+        try {
+            PersistenceService.getInstance().transactional(conn -> {
+                JournalEntry journal = new JournalEntry();
+                journal.setDate(voucher.getDate());
+                journal.setReference("RV-" + voucher.getVoucherNumber());
+                journal.setNarration("Reversal of payment voucher " + voucher.getVoucherNumber()
+                        + " — " + voucher.getCreditorName());
+                // Reverse: debit bank leg back, credit expense leg back
+                AccountType bankAccount = DoubleEntryEngine.resolveBankForExpense(voucher.getAccountType());
+                journal.addLine(bankAccount, "CASH",
+                        voucher.getAmount(), CurrencyConfig.zero(),
+                        "Reversal bank credit — " + voucher.getCreditorName());
+                journal.addLine(voucher.getAccountType(), voucher.getVoteheadCode(),
+                        CurrencyConfig.zero(), voucher.getAmount(),
+                        "Reversal expense — " + voucher.getVoteheadName());
+                accountingEngine.postTransaction(journal, TransactionType.PAYMENT_VOUCHER,
+                        null, null, voucher.getId());
+                if (commitment != null) {
+                    BigDecimal current = commitment.getAmountPaid();
+                    BigDecimal next = current.subtract(voucher.getAmount());
+                    if (next.compareTo(BigDecimal.ZERO) < 0) next = CurrencyConfig.zero();
+                    commitment.setAmountPaid(next);
+                }
+            });
+            budgetService.reverseSpend(voucher.getVoteheadCode(), voucher.getAmount());
+            voucher.setStatus(VoucherStatus.REVERSED);
+            voucher.setNotes((voucher.getNotes() == null ? "" : voucher.getNotes() + "\n")
+                    + "Reversed by " + AppConfig.getInstance().getCurrentUser()
+                    + (reason == null || reason.isBlank() ? "" : " — " + reason));
+            auditService.log("VOUCHER_REVERSED", "PaymentVoucher", voucher.getId(),
+                    "{\"voucherNumber\":" + voucher.getVoucherNumber()
+                            + ",\"amount\":" + voucher.getAmount() + "}");
+            PersistenceService.getInstance().saveAll();
+        } catch (Exception e) {
+            LedgerStore.getInstance().removeByVoucherId(voucher.getId());
+            errors.add("Failed to reverse voucher: " + e.getMessage());
+        }
+        return errors;
+    }
+
     public List<String> updateLpo(Lpo lpo, Creditor creditor, Votehead votehead, BigDecimal amount,
                                   String lpoNumber, String description, LocalDate date) {
         com.schaccs.util.RoleGuard.requireDataEntry();

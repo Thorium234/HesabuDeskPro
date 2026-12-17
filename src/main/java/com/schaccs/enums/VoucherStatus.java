@@ -5,7 +5,8 @@ public enum VoucherStatus {
     PENDING("Pending Approval"),
     APPROVED("Approved"),
     PAID("Paid"),
-    CANCELLED("Cancelled");
+    CANCELLED("Cancelled"),
+    REVERSED("Reversed");
 
     private final String displayName;
 
