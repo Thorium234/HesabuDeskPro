@@ -2,6 +2,7 @@ package com.schaccs.service;
 
 import com.schaccs.AuthenticatedTestSession;
 import com.schaccs.accounting.AccountingEngine;
+import com.schaccs.accounting.DoubleEntryEngine;
 import com.schaccs.config.CurrencyConfig;
 import com.schaccs.enums.UserRole;
 import com.schaccs.enums.AccountType;
@@ -121,6 +122,14 @@ class VoucherCoreTest {
         boolean found = LedgerStore.getInstance().getTransactions().stream()
                 .anyMatch(t -> reversalId.equals(t.getVoucherId()));
         assertTrue(found, "A ledger transaction must be posted under the reversal voucher id");
+
+        // The bank leg must use the same bank account as the original payment
+        AccountType expectedBank = DoubleEntryEngine.resolveBankForExpense(votehead.getAccountType());
+        boolean bankLeg = LedgerStore.getInstance().getTransactions().stream()
+                .anyMatch(t -> reversalId.equals(t.getVoucherId())
+                        && expectedBank.equals(t.getAccountType())
+                        && t.getDebit().compareTo(CurrencyConfig.money("500")) == 0);
+        assertTrue(bankLeg, "Reversal must debit the same bank account as the original payment");
     }
 
     @Test

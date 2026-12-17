@@ -397,7 +397,7 @@ public class PaymentVoucherService {
                 journal.addLine(voucher.getAccountType(), voucher.getVoteheadCode(),
                         CurrencyConfig.zero(), voucher.getAmount(),
                         "Reversal expense — " + voucher.getVoteheadName());
-                accountingEngine.postTransaction(journal, TransactionType.PAYMENT_VOUCHER,
+                accountingEngine.postTransaction(journal, TransactionType.REVERSAL,
                         null, null, reversalVoucherId);
                 if (commitment != null) {
                     BigDecimal current = commitment.getAmountPaid();

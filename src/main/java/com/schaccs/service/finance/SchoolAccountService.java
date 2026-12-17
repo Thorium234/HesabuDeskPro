@@ -10,6 +10,7 @@ import com.schaccs.store.AccountStore;
 import com.schaccs.util.RoleGuard;
 
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Manages the school's chart of accounts and funding sources.
@@ -74,14 +75,10 @@ public class SchoolAccountService {
         source.setName(cleanName);
         source.setDescription(trimToNull(description));
         source.setActive(active);
-        auditService.logFieldChange("FundSource", source.getId(), "code",
-                oldCode, cleanCode, actor);
-        auditService.logFieldChange("FundSource", source.getId(), "name",
-                oldName, cleanName, actor);
-        auditService.logFieldChange("FundSource", source.getId(), "description",
-                oldDescription, trimToNull(description), actor);
-        auditService.logFieldChange("FundSource", source.getId(), "active",
-                String.valueOf(oldActive), String.valueOf(active), actor);
+        auditFieldChange("FundSource", source.getId(), "code", oldCode, cleanCode, actor);
+        auditFieldChange("FundSource", source.getId(), "name", oldName, cleanName, actor);
+        auditFieldChange("FundSource", source.getId(), "description", oldDescription, trimToNull(description), actor);
+        auditFieldChange("FundSource", source.getId(), "active", String.valueOf(oldActive), String.valueOf(active), actor);
         auditService.log("FUND_SOURCE_UPDATED", "FundSource", source.getId(),
                 "{\"code\":\"" + escape(source.getCode()) + "\",\"active\":" + active + "}");
     }
@@ -141,18 +138,12 @@ public class SchoolAccountService {
         account.setFundSourceId(fundSourceId);
         account.setActive(active);
         account.setControlAccount(controlAccount);
-        auditService.logFieldChange("Account", account.getId(), "code",
-                oldCode, cleanCode, actor);
-        auditService.logFieldChange("Account", account.getId(), "name",
-                oldName, cleanName, actor);
-        auditService.logFieldChange("Account", account.getId(), "accountType",
-                oldType == null ? null : oldType.name(), accountType.name(), actor);
-        auditService.logFieldChange("Account", account.getId(), "fundSourceId",
-                oldFundSourceId, fundSourceId, actor);
-        auditService.logFieldChange("Account", account.getId(), "active",
-                String.valueOf(oldActive), String.valueOf(active), actor);
-        auditService.logFieldChange("Account", account.getId(), "controlAccount",
-                String.valueOf(oldControl), String.valueOf(controlAccount), actor);
+        auditFieldChange("Account", account.getId(), "code", oldCode, cleanCode, actor);
+        auditFieldChange("Account", account.getId(), "name", oldName, cleanName, actor);
+        auditFieldChange("Account", account.getId(), "accountType", oldType == null ? null : oldType.name(), accountType.name(), actor);
+        auditFieldChange("Account", account.getId(), "fundSourceId", oldFundSourceId, fundSourceId, actor);
+        auditFieldChange("Account", account.getId(), "active", String.valueOf(oldActive), String.valueOf(active), actor);
+        auditFieldChange("Account", account.getId(), "controlAccount", String.valueOf(oldControl), String.valueOf(controlAccount), actor);
         auditService.log("SCHOOL_ACCOUNT_UPDATED", "Account", account.getId(),
                 "{\"code\":\"" + escape(account.getCode()) + "\",\"active\":" + active
                         + ",\"type\":\"" + accountType.name() + "\"}");
@@ -188,6 +179,16 @@ public class SchoolAccountService {
     /** Persists any in-place edits made through the UI. */
     public void save() {
         PersistenceService.getInstance().saveAll();
+    }
+
+    private void auditFieldChange(String entityType, String entityId, String fieldName,
+                                 Object oldValue, Object newValue, String changedBy) {
+        if (!Objects.equals(oldValue, newValue)) {
+            auditService.logFieldChange(entityType, entityId, fieldName,
+                    oldValue == null ? null : String.valueOf(oldValue),
+                    newValue == null ? null : String.valueOf(newValue),
+                    changedBy);
+        }
     }
 
     private FundSource findFundSourceByCode(String code) {
