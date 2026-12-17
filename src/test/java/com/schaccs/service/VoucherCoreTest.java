@@ -12,6 +12,10 @@ import com.schaccs.model.voucher.Imprest;
 import com.schaccs.model.voucher.Invoice;
 import com.schaccs.model.voucher.Lpo;
 import com.schaccs.model.voucher.PaymentVoucher;
+import com.schaccs.model.finance.JournalEntry;
+import com.schaccs.enums.TransactionType;
+import com.schaccs.store.LedgerStore;
+import com.schaccs.model.finance.FinancialTransaction;
 import com.schaccs.service.voucher.PaymentVoucherService;
 import com.schaccs.store.FeeStructureStore;
 import com.schaccs.store.VoucherStore;
@@ -22,6 +26,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -83,6 +88,50 @@ class VoucherCoreTest {
         assertTrue(service.updateImprest(imprest, "Officer", votehead, CurrencyConfig.money("800"), "Trip", LocalDate.now()).contains("Surrendered imprests cannot be edited."));
         assertTrue(service.surrenderImprest(imprest, CurrencyConfig.money("800"), LocalDate.now()).contains("Imprest is already surrendered."));
         assertTrue(service.deleteImprest(imprest).contains("Surrendered imprests cannot be deleted."));
+    }
+
+    @Test
+    @DisplayName("reversing a paid voucher posts a contra journal with a distinct id")
+    void reversingPaidVoucherPostsContraJournal() {
+        Votehead votehead = FeeStructureStore.getInstance().getVoteheads().getFirst();
+        PaymentVoucher voucher = new PaymentVoucher();
+        voucher.setVoucherNumber(42);
+        voucher.setAmount(CurrencyConfig.money("500"));
+        voucher.setAccountType(votehead.getAccountType());
+        voucher.setVoteheadCode(votehead.getCode());
+        voucher.setVoteheadName(votehead.getName());
+        voucher.setCreditorName("Test Creditor");
+        voucher.setStatus(VoucherStatus.PAID);
+        voucher.setDate(LocalDate.now());
+        VoucherStore.getInstance().addVoucher(voucher);
+
+        PaymentVoucherService service =
+                new PaymentVoucherService(VoucherStore.getInstance(), new AccountingEngine());
+
+        List<String> errors = service.reverseVoucher(voucher, "test reversal");
+        assertTrue(errors.isEmpty(), "Reversal must succeed: " + errors);
+        assertEquals(VoucherStatus.REVERSED, voucher.getStatus());
+
+        // A second reversal attempt must fail
+        List<String> second = service.reverseVoucher(voucher, "again");
+        assertTrue(!second.isEmpty(), "Reversing twice must fail");
+
+        // Contra journal posted under a distinct voucher id
+        String reversalId = "REV-" + voucher.getId();
+        boolean found = LedgerStore.getInstance().getTransactions().stream()
+                .anyMatch(t -> reversalId.equals(t.getVoucherId()));
+        assertTrue(found, "A ledger transaction must be posted under the reversal voucher id");
+    }
+
+    @Test
+    @DisplayName("unbalanced journal is rejected")
+    void unbalancedJournalIsRejected() {
+        AccountingEngine engine = new AccountingEngine();
+        JournalEntry journal = new JournalEntry();
+        journal.addLine(AccountType.SCHOOL_FUND, "VH", CurrencyConfig.money("100"), CurrencyConfig.zero(), "debit");
+        journal.addLine(AccountType.CASH_AT_BANK, "VH", CurrencyConfig.zero(), CurrencyConfig.money("50"), "credit");
+        assertThrows(IllegalStateException.class,
+                () -> engine.postTransaction(journal, TransactionType.JOURNAL, null, null, null));
     }
 
     @Test

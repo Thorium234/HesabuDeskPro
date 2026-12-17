@@ -381,6 +381,7 @@ public class PaymentVoucherService {
             }
         }
         final Commitment commitment = foundCommitment;
+        String reversalVoucherId = "REV-" + voucher.getId();
         try {
             PersistenceService.getInstance().transactional(conn -> {
                 JournalEntry journal = new JournalEntry();
@@ -388,7 +389,7 @@ public class PaymentVoucherService {
                 journal.setReference("RV-" + voucher.getVoucherNumber());
                 journal.setNarration("Reversal of payment voucher " + voucher.getVoucherNumber()
                         + " — " + voucher.getCreditorName());
-                // Reverse: debit bank leg back, credit expense leg back
+                // Use the same bank account as the original payment
                 AccountType bankAccount = DoubleEntryEngine.resolveBankForExpense(voucher.getAccountType());
                 journal.addLine(bankAccount, "CASH",
                         voucher.getAmount(), CurrencyConfig.zero(),
@@ -397,7 +398,7 @@ public class PaymentVoucherService {
                         CurrencyConfig.zero(), voucher.getAmount(),
                         "Reversal expense — " + voucher.getVoteheadName());
                 accountingEngine.postTransaction(journal, TransactionType.PAYMENT_VOUCHER,
-                        null, null, voucher.getId());
+                        null, null, reversalVoucherId);
                 if (commitment != null) {
                     BigDecimal current = commitment.getAmountPaid();
                     BigDecimal next = current.subtract(voucher.getAmount());
@@ -415,7 +416,7 @@ public class PaymentVoucherService {
                             + ",\"amount\":" + voucher.getAmount() + "}");
             PersistenceService.getInstance().saveAll();
         } catch (Exception e) {
-            LedgerStore.getInstance().removeByVoucherId(voucher.getId());
+            LedgerStore.getInstance().removeByVoucherId(reversalVoucherId);
             errors.add("Failed to reverse voucher: " + e.getMessage());
         }
         return errors;
