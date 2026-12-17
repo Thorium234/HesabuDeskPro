@@ -5,9 +5,27 @@ import com.schaccs.model.audit.AuditLog;
 import com.schaccs.repository.PersistenceService;
 import com.schaccs.store.AuditStore;
 
+import java.net.InetAddress;
 import java.time.LocalDateTime;
 
 public class AuditService {
+
+    private static final String COMPUTER_NAME = resolveComputerName();
+
+    private static String resolveComputerName() {
+        String name = System.getenv("COMPUTERNAME");
+        if (name == null || name.isBlank()) {
+            name = System.getenv("HOSTNAME");
+        }
+        if (name == null || name.isBlank()) {
+            try {
+                name = InetAddress.getLocalHost().getHostName();
+            } catch (Exception ignored) {
+                name = "unknown";
+            }
+        }
+        return name == null || name.isBlank() ? "unknown" : name.trim();
+    }
 
     private final AuditStore store;
 
@@ -39,6 +57,7 @@ public class AuditService {
         entry.setPerformedBy(performedBy != null && !performedBy.isBlank()
                 ? performedBy
                 : AppConfig.getInstance().getCurrentUser());
+        entry.setComputerName(COMPUTER_NAME);
         store.add(entry);
         PersistenceService.getInstance().saveAll();
     }
@@ -56,6 +75,7 @@ public class AuditService {
         entry.setEntityId(username);
         entry.setDetailsJson(detailsJson);
         entry.setPerformedBy(username != null ? username : "");
+        entry.setComputerName(COMPUTER_NAME);
         store.add(entry);
         PersistenceService.getInstance().saveAuditOnly();
     }
@@ -70,6 +90,7 @@ public class AuditService {
         log.setOldValue(oldValue);
         log.setNewValue(newValue);
         log.setPerformedBy(changedBy);
+        log.setComputerName(COMPUTER_NAME);
         log.setTimestamp(LocalDateTime.now());
         store.add(log);
         PersistenceService.getInstance().saveAll();

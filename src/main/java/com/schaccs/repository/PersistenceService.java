@@ -1736,12 +1736,13 @@ public final class PersistenceService {
 
     private void saveAuditLog(Connection conn) throws SQLException {
         try (PreparedStatement ps = conn.prepareStatement(
-                "INSERT INTO audit_log (id, timestamp, action_type, entity_type, entity_id, details_json, performed_by, field_name, old_value, new_value) "
-                        + "VALUES (?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET "
+                "INSERT INTO audit_log (id, timestamp, action_type, entity_type, entity_id, details_json, performed_by, computer_name, field_name, old_value, new_value) "
+                        + "VALUES (?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET "
                         + "timestamp=excluded.timestamp, action_type=excluded.action_type, "
                         + "entity_type=excluded.entity_type, entity_id=excluded.entity_id, "
                         + "details_json=excluded.details_json, performed_by=excluded.performed_by, "
-                        + "field_name=excluded.field_name, old_value=excluded.old_value, new_value=excluded.new_value")) {
+                        + "computer_name=excluded.computer_name, field_name=excluded.field_name, "
+                        + "old_value=excluded.old_value, new_value=excluded.new_value")) {
             for (var entry : AuditStore.getInstance().getEntries()) {
                 ps.setString(1, entry.getId());
                 ps.setString(2, dateTime(entry.getTimestamp()));
@@ -1750,9 +1751,10 @@ public final class PersistenceService {
                 ps.setString(5, entry.getEntityId());
                 ps.setString(6, entry.getDetailsJson());
                 ps.setString(7, entry.getPerformedBy());
-                ps.setString(8, entry.getFieldName());
-                ps.setString(9, entry.getOldValue());
-                ps.setString(10, entry.getNewValue());
+                ps.setString(8, entry.getComputerName());
+                ps.setString(9, entry.getFieldName());
+                ps.setString(10, entry.getOldValue());
+                ps.setString(11, entry.getNewValue());
                 ps.addBatch();
             }
             ps.executeBatch();
@@ -1772,6 +1774,7 @@ public final class PersistenceService {
                 entry.setEntityId(rs.getString("entity_id"));
                 entry.setDetailsJson(rs.getString("details_json"));
                 entry.setPerformedBy(rs.getString("performed_by"));
+                entry.setComputerName(rs.getString("computer_name"));
                 entry.setFieldName(rs.getString("field_name"));
                 entry.setOldValue(rs.getString("old_value"));
                 entry.setNewValue(rs.getString("new_value"));

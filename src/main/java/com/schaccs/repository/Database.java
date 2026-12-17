@@ -31,6 +31,7 @@ import com.schaccs.repository.migration.MigrationV41ReconPostingConstraints;
 import com.schaccs.repository.migration.MigrationV42StatementDedupeHistory;
 import com.schaccs.repository.migration.MigrationV43PayrollPayslipGeneration;
 import com.schaccs.repository.migration.MigrationV44CleanStoredMojibake;
+import com.schaccs.repository.migration.MigrationV45AddAuditComputerName;
 import com.schaccs.repository.migration.SchemaMigration;
 import com.schaccs.util.CredentialCrypto;
 
@@ -459,7 +460,8 @@ public final class Database {
                 new MigrationV41ReconPostingConstraints(),
                 new MigrationV42StatementDedupeHistory(),
                 new MigrationV43PayrollPayslipGeneration(),
-                new MigrationV44CleanStoredMojibake()
+                new MigrationV44CleanStoredMojibake(),
+                new MigrationV45AddAuditComputerName()
         );
         int version = fromVersion;
         for (SchemaMigration migration : migrations) {

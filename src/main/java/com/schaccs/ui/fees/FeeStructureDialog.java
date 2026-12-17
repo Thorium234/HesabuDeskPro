@@ -247,11 +247,17 @@ public class FeeStructureDialog extends Stage {
                 fs.addItem(new FeeStructureItem(row.getCode(), row.getName(), status, t1, t2, t3));
             }
         }
+        boolean replacing = store.getStructures().stream().anyMatch(existing ->
+                existing.getAcademicYear() == fs.getAcademicYear()
+                        && existing.getBoardingStatus() == fs.getBoardingStatus()
+                        && (existing.getFormClass() == null ? "ALL" : existing.getFormClass().trim().toUpperCase())
+                                .equals((fs.getFormClass() == null ? "ALL" : fs.getFormClass().trim().toUpperCase())));
         store.replaceStructure(fs);
         PersistenceService.getInstance().saveAll();
         try {
-            new com.schaccs.service.audit.AuditService().log("CREATE", "FeeStructure", fs.getId(),
-                    "Created fee structure '" + fs.getName() + "' (" + status.getDisplayName()
+            String action = replacing ? "UPDATE" : "CREATE";
+            new com.schaccs.service.audit.AuditService().log(action, "FeeStructure", fs.getId(),
+                    (replacing ? "Updated" : "Created") + " fee structure '" + fs.getName() + "' (" + status.getDisplayName()
                             + ", " + fs.getFormClass() + ", " + year
                             + ", yearly total KES " + com.schaccs.util.CurrencyUtil.formatPlain(fs.grandTotal()) + ")");
         } catch (Exception ignored) { }
@@ -287,10 +293,16 @@ public class FeeStructureDialog extends Stage {
                     fs.addItem(new FeeStructureItem(row.getCode(), row.getName(), status, t1, t2, t3));
                 }
             }
+            boolean replacing = store.getStructures().stream().anyMatch(existing ->
+                    existing.getAcademicYear() == fs.getAcademicYear()
+                            && existing.getBoardingStatus() == fs.getBoardingStatus()
+                            && (existing.getFormClass() == null ? "ALL" : existing.getFormClass().trim().toUpperCase())
+                                    .equals((fs.getFormClass() == null ? "ALL" : fs.getFormClass().trim().toUpperCase())));
             store.replaceStructure(fs);
             try {
-                new com.schaccs.service.audit.AuditService().log("CREATE", "FeeStructure", fs.getId(),
-                        "Created fee structure '" + fs.getName() + "' (" + status.getDisplayName()
+                String action = replacing ? "UPDATE" : "CREATE";
+                new com.schaccs.service.audit.AuditService().log(action, "FeeStructure", fs.getId(),
+                        (replacing ? "Updated" : "Created") + " fee structure '" + fs.getName() + "' (" + status.getDisplayName()
                                 + ", " + fs.getFormClass() + ", " + year
                                 + ", yearly total KES " + com.schaccs.util.CurrencyUtil.formatPlain(fs.grandTotal()) + ")");
             } catch (Exception ignored) { }

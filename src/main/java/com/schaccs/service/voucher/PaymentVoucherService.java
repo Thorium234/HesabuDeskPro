@@ -369,6 +369,13 @@ public class PaymentVoucherService {
         if (!errors.isEmpty()) {
             return errors;
         }
+        String actor = AppConfig.getInstance().getCurrentUser();
+        String oldLpoNumber = lpo.getLpoNumber();
+        LocalDate oldDate = lpo.getDate();
+        String oldCreditorId = lpo.getCreditorId();
+        String oldVoteheadCode = lpo.getVoteheadCode();
+        BigDecimal oldAmount = lpo.getAmount();
+        String oldDescription = lpo.getDescription();
         lpo.setLpoNumber(lpoNumber.trim());
         lpo.setDate(date != null ? date : LocalDate.now());
         lpo.setCreditorId(creditor.getId());
@@ -378,6 +385,20 @@ public class PaymentVoucherService {
         lpo.setAccountType(votehead.getAccountType());
         lpo.setAmount(amount);
         lpo.setDescription(description);
+        auditService.logFieldChange("Lpo", lpo.getId(), "lpoNumber",
+                oldLpoNumber, lpo.getLpoNumber(), actor);
+        auditService.logFieldChange("Lpo", lpo.getId(), "date",
+                String.valueOf(oldDate), String.valueOf(lpo.getDate()), actor);
+        auditService.logFieldChange("Lpo", lpo.getId(), "creditorId",
+                oldCreditorId, creditor.getId(), actor);
+        auditService.logFieldChange("Lpo", lpo.getId(), "voteheadCode",
+                oldVoteheadCode, votehead.getCode(), actor);
+        auditService.logFieldChange("Lpo", lpo.getId(), "amount",
+                String.valueOf(oldAmount), String.valueOf(amount), actor);
+        auditService.logFieldChange("Lpo", lpo.getId(), "description",
+                oldDescription, description, actor);
+        auditService.log("LPO_UPDATED", "Lpo", lpo.getId(),
+                "{\"lpoNumber\":\"" + lpo.getLpoNumber() + "\",\"amount\":" + amount + "}");
         PersistenceService.getInstance().saveAll();
         return errors;
     }
@@ -398,6 +419,8 @@ public class PaymentVoucherService {
             return errors;
         }
         lpo.setStatus(Lpo.CANCELLED);
+        auditService.log("LPO_CANCELLED", "Lpo", lpo.getId(),
+                "{\"lpoNumber\":\"" + lpo.getLpoNumber() + "\"}");
         PersistenceService.getInstance().saveAll();
         return errors;
     }

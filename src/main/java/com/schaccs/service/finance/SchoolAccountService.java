@@ -3,6 +3,7 @@ package com.schaccs.service.finance;
 import com.schaccs.enums.AccountType;
 import com.schaccs.model.finance.Account;
 import com.schaccs.model.finance.FundSource;
+import com.schaccs.config.AppConfig;
 import com.schaccs.repository.PersistenceService;
 import com.schaccs.service.audit.AuditService;
 import com.schaccs.store.AccountStore;
@@ -64,10 +65,23 @@ public class SchoolAccountService {
         if (existing != null && !existing.getId().equals(source.getId())) {
             throw new IllegalArgumentException("A source of funds with code \"" + cleanCode + "\" already exists.");
         }
+        String actor = AppConfig.getInstance().getCurrentUser();
+        String oldCode = source.getCode();
+        String oldName = source.getName();
+        String oldDescription = source.getDescription();
+        boolean oldActive = source.isActive();
         source.setCode(cleanCode);
         source.setName(cleanName);
         source.setDescription(trimToNull(description));
         source.setActive(active);
+        auditService.logFieldChange("FundSource", source.getId(), "code",
+                oldCode, cleanCode, actor);
+        auditService.logFieldChange("FundSource", source.getId(), "name",
+                oldName, cleanName, actor);
+        auditService.logFieldChange("FundSource", source.getId(), "description",
+                oldDescription, trimToNull(description), actor);
+        auditService.logFieldChange("FundSource", source.getId(), "active",
+                String.valueOf(oldActive), String.valueOf(active), actor);
         auditService.log("FUND_SOURCE_UPDATED", "FundSource", source.getId(),
                 "{\"code\":\"" + escape(source.getCode()) + "\",\"active\":" + active + "}");
     }
@@ -114,12 +128,31 @@ public class SchoolAccountService {
             throw new IllegalArgumentException("An account with code \"" + cleanCode + "\" already exists.");
         }
         validateFundSource(fundSourceId);
+        String actor = AppConfig.getInstance().getCurrentUser();
+        String oldCode = account.getCode();
+        String oldName = account.getName();
+        AccountType oldType = account.getAccountType();
+        String oldFundSourceId = account.getFundSourceId();
+        boolean oldActive = account.isActive();
+        boolean oldControl = account.isControlAccount();
         account.setCode(cleanCode);
         account.setName(cleanName);
         account.setAccountType(accountType);
         account.setFundSourceId(fundSourceId);
         account.setActive(active);
         account.setControlAccount(controlAccount);
+        auditService.logFieldChange("Account", account.getId(), "code",
+                oldCode, cleanCode, actor);
+        auditService.logFieldChange("Account", account.getId(), "name",
+                oldName, cleanName, actor);
+        auditService.logFieldChange("Account", account.getId(), "accountType",
+                oldType == null ? null : oldType.name(), accountType.name(), actor);
+        auditService.logFieldChange("Account", account.getId(), "fundSourceId",
+                oldFundSourceId, fundSourceId, actor);
+        auditService.logFieldChange("Account", account.getId(), "active",
+                String.valueOf(oldActive), String.valueOf(active), actor);
+        auditService.logFieldChange("Account", account.getId(), "controlAccount",
+                String.valueOf(oldControl), String.valueOf(controlAccount), actor);
         auditService.log("SCHOOL_ACCOUNT_UPDATED", "Account", account.getId(),
                 "{\"code\":\"" + escape(account.getCode()) + "\",\"active\":" + active
                         + ",\"type\":\"" + accountType.name() + "\"}");

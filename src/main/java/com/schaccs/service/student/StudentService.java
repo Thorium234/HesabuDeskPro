@@ -17,6 +17,7 @@ import javafx.collections.ObservableList;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 public class StudentService {
@@ -81,8 +82,37 @@ public class StudentService {
                         .filter(r -> student.getId().equals(r.getStudentId()))
                         .forEach(r -> r.setAdmissionNumber(student.getAdmissionNumber()));
             }
-            auditService.log("UPDATE", "Student", student.getAdmissionNumber(),
-                    describeStudentUpdate(student, before));
+            String actor = AppConfig.getInstance().getCurrentUser();
+            if (before == null) {
+                auditService.log("UPDATE", "Student", student.getAdmissionNumber(),
+                        "Updated student record for " + student.getName() + " ("
+                                + student.getFormClass() + ", " + student.getBoardingStatus() + ")");
+            } else {
+                auditFieldChange("Student", student.getId(), "Admission number",
+                        before.getAdmissionNumber(), student.getAdmissionNumber(), actor);
+                auditFieldChange("Student", student.getId(), "Name",
+                        before.getName(), student.getName(), actor);
+                auditFieldChange("Student", student.getId(), "Class",
+                        before.getFormClass(), student.getFormClass(), actor);
+                auditFieldChange("Student", student.getId(), "Stream",
+                        before.getStream(), student.getStream(), actor);
+                auditFieldChange("Student", student.getId(), "Gender",
+                        before.getGender(), student.getGender(), actor);
+                auditFieldChange("Student", student.getId(), "Boarding status",
+                        before.getBoardingStatus() == null ? null : before.getBoardingStatus().name(),
+                        student.getBoardingStatus() == null ? null : student.getBoardingStatus().name(), actor);
+                auditFieldChange("Student", student.getId(), "Status",
+                        before.getStatus() == null ? null : before.getStatus().name(),
+                        student.getStatus() == null ? null : student.getStatus().name(), actor);
+                auditFieldChange("Student", student.getId(), "Phone",
+                        before.getPhone(), student.getPhone(), actor);
+                auditFieldChange("Student", student.getId(), "Parent / Guardian",
+                        before.getParentName(), student.getParentName(), actor);
+                auditFieldChange("Student", student.getId(), "Academic year",
+                        String.valueOf(before.getAcademicYear()), String.valueOf(student.getAcademicYear()), actor);
+                auditFieldChange("Student", student.getId(), "Enrollment date",
+                        before.getEnrollmentDate(), student.getEnrollmentDate(), actor);
+            }
             PersistenceService.getInstance().saveAll();
         }
         return errors;
@@ -128,6 +158,16 @@ public class StudentService {
     private void addChange(List<String> changes, String field, Object oldValue, Object newValue) {
         if (!java.util.Objects.equals(oldValue, newValue)) {
             changes.add(field + " '" + oldValue + "' -> '" + newValue + "'");
+        }
+    }
+
+    private void auditFieldChange(String entityType, String entityId, String fieldName,
+                                 Object oldValue, Object newValue, String changedBy) {
+        if (!Objects.equals(oldValue, newValue)) {
+            auditService.logFieldChange(entityType, entityId, fieldName,
+                    oldValue == null ? null : String.valueOf(oldValue),
+                    newValue == null ? null : String.valueOf(newValue),
+                    changedBy);
         }
     }
 

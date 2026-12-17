@@ -13,6 +13,7 @@ public class AuditLog {
     private String entityId;
     private String detailsJson;
     private String performedBy;
+    private String computerName;
     private String fieldName;
     private String oldValue;
     private String newValue;
@@ -44,6 +45,8 @@ public class AuditLog {
     public void setDetailsJson(String detailsJson) { this.detailsJson = detailsJson; }
     public String getPerformedBy() { return performedBy; }
     public void setPerformedBy(String performedBy) { this.performedBy = performedBy; }
+    public String getComputerName() { return computerName; }
+    public void setComputerName(String computerName) { this.computerName = computerName; }
     public String getFieldName() { return fieldName; }
     public void setFieldName(String fieldName) { this.fieldName = fieldName; }
     public String getOldValue() { return oldValue; }
