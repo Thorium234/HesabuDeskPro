@@ -33,12 +33,14 @@ class MigrationUpgradeTest {
 
             Database.getInstance().migrateDatabase(conn, Integer.MAX_VALUE);
 
-            assertEquals(44, schemaVersion(conn), "Latest schema must include V43 payslip flags and V44 mojibake cleanup");
+            assertEquals(45, schemaVersion(conn),
+                    "Latest schema must include V45 computer name in the audit trail");
             assertEquals(schemaVersion(conn), latestRecordedMigration(conn),
                     "schema_version must equal the newest recorded migration");
             assertEquals("Sample FinTech Academy", schoolName(conn), "Seeded data must survive the upgrade");
             assertEquals("12.50", siblingDiscountRate(conn), "Seeded data must survive the upgrade");
 
+            assertColumnPresent(conn, "audit_log", "computer_name");
             assertColumnPresent(conn, "bank_reconciliation", "bank_account_type");
             assertColumnPresent(conn, "bank_reconciliation", "previous_month_variance");
             assertColumnPresent(conn, "bank_reconciliation_items", "clearing_date");
