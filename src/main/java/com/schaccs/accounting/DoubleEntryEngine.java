@@ -40,6 +40,10 @@ public class DoubleEntryEngine {
 
         String prevHash = ledgerStore.lastHash();
 
+        java.util.Set<String> preservedTransactionIds = ledgerStore.getTransactions().stream()
+                .map(FinancialTransaction::getId).collect(java.util.stream.Collectors.toSet());
+
+        try {
         for (JournalEntry.JournalLine line : journal.getLines()) {
             FinancialTransaction tx = new FinancialTransaction();
             tx.setDate(journal.getDate());
@@ -76,6 +80,10 @@ public class DoubleEntryEngine {
             prevHash = hash;
 
             ledgerStore.addLedgerEntry(entry);
+        }
+        } catch (RuntimeException e) {
+            ledgerStore.rollbackToSnapshot(preservedTransactionIds);
+            throw e;
         }
     }
 

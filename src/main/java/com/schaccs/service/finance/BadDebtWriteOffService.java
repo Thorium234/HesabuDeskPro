@@ -72,6 +72,7 @@ public class BadDebtWriteOffService {
      * full journal history are preserved (nothing is deleted).
      */
     public WriteOffResult writeOff(Student student, String reason, String createdBy, LocalDate date) {
+        com.schaccs.util.RoleGuard.requireFinanceAdmin();
         if (student == null) {
             return WriteOffResult.failure(List.of("A student must be selected for write-off."));
         }

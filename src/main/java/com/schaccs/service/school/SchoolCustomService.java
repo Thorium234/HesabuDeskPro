@@ -30,6 +30,7 @@ public class SchoolCustomService {
     }
 
     public List<String> addFormClass(String name) {
+        com.schaccs.util.RoleGuard.requireDataEntry();
         List<String> errors = new ArrayList<>();
         if (name == null || name.trim().isEmpty()) {
             errors.add("Form class name is required.");
@@ -45,6 +46,7 @@ public class SchoolCustomService {
     }
 
     public List<String> updateFormClass(SchoolFormClass fc, String newName) {
+        com.schaccs.util.RoleGuard.requireDataEntry();
         List<String> errors = new ArrayList<>();
         if (newName == null || newName.trim().isEmpty()) {
             errors.add("Form class name is required.");
@@ -61,6 +63,7 @@ public class SchoolCustomService {
     }
 
     public void removeFormClass(SchoolFormClass fc) {
+        com.schaccs.util.RoleGuard.requireDataEntry();
         store.removeFormClass(fc);
         PersistenceService.getInstance().saveAll();
     }
@@ -88,6 +91,7 @@ public class SchoolCustomService {
     }
 
     public List<String> addStream(String name) {
+        com.schaccs.util.RoleGuard.requireDataEntry();
         List<String> errors = new ArrayList<>();
         if (name == null || name.trim().isEmpty()) {
             errors.add("Stream name is required.");
@@ -103,6 +107,7 @@ public class SchoolCustomService {
     }
 
     public List<String> updateStream(SchoolStream stream, String newName) {
+        com.schaccs.util.RoleGuard.requireDataEntry();
         List<String> errors = new ArrayList<>();
         if (newName == null || newName.trim().isEmpty()) {
             errors.add("Stream name is required.");
@@ -119,6 +124,7 @@ public class SchoolCustomService {
     }
 
     public void removeStream(SchoolStream stream) {
+        com.schaccs.util.RoleGuard.requireDataEntry();
         store.removeStream(stream);
         PersistenceService.getInstance().saveAll();
     }

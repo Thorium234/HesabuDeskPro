@@ -84,6 +84,7 @@ public class StudentTransitionService {
      * and updates the student's boarding status. Rejects no-op transitions.
      */
     public TransitionResult apply(Student student, BoardingStatus newStatus, AcademicTerm term) {
+        com.schaccs.util.RoleGuard.requireDataEntry();
         return apply(student, newStatus, term, BigDecimal.ONE);
     }
 
@@ -97,6 +98,7 @@ public class StudentTransitionService {
      */
     public TransitionResult apply(Student student, BoardingStatus newStatus, AcademicTerm term,
                                   BigDecimal prorateRatio) {
+        com.schaccs.util.RoleGuard.requireDataEntry();
         if (student == null || newStatus == null || term == null) {
             return TransitionResult.failure(List.of("Student, target status, and term are required."));
         }

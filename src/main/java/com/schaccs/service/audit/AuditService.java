@@ -82,6 +82,9 @@ public class AuditService {
 
     public void logFieldChange(String entityType, String entityId, String fieldName,
                                String oldValue, String newValue, String changedBy) {
+        if (java.util.Objects.equals(oldValue, newValue)) {
+            return; // skip no-op audit rows
+        }
         AuditLog log = new AuditLog();
         log.setActionType("UPDATE");
         log.setEntityType(entityType);
@@ -94,6 +97,23 @@ public class AuditService {
         log.setTimestamp(LocalDateTime.now());
         store.add(log);
         PersistenceService.getInstance().saveAll();
+    }
+
+    /**
+     * Centralised before/after audit for an entity update: each entry in
+     * {@code fieldChanges} maps a field name to a two-element array of
+     * [oldValue, newValue]. No-op fields are skipped.
+     */
+    public void logEntityUpdate(String entityType, String entityId,
+                                java.util.Map<String, String[]> fieldChanges,
+                                String changedBy) {
+        if (fieldChanges == null) return;
+        for (var entry : fieldChanges.entrySet()) {
+            String[] values = entry.getValue();
+            String oldVal = (values != null && values.length > 0) ? values[0] : null;
+            String newVal = (values != null && values.length > 1) ? values[1] : null;
+            logFieldChange(entityType, entityId, entry.getKey(), oldVal, newVal, changedBy);
+        }
     }
 
     public AuditStore getStore() {

@@ -57,6 +57,7 @@ public class MidTermEnrollmentService {
 
     public List<String> enrollStudent(Student student, LocalDate dateJoined,
                                       boolean chargeCurrentTerm, BigDecimal customFee) {
+        com.schaccs.util.RoleGuard.requireDataEntry();
         List<String> errors = validate(student, dateJoined, chargeCurrentTerm, customFee, null);
         if (!errors.isEmpty()) {
             return errors;
@@ -74,6 +75,7 @@ public class MidTermEnrollmentService {
 
     public List<String> updateEnrollment(MidTermStudent enrollment, LocalDate dateJoined,
                                          boolean chargeCurrentTerm, BigDecimal customFee) {
+        com.schaccs.util.RoleGuard.requireDataEntry();
         List<String> errors = validate(null, dateJoined, chargeCurrentTerm, customFee, enrollment);
         if (!errors.isEmpty()) {
             return errors;
@@ -94,6 +96,7 @@ public class MidTermEnrollmentService {
     }
 
     public void deleteEnrollment(MidTermStudent enrollment) {
+        com.schaccs.util.RoleGuard.requireDataEntry();
         store.remove(enrollment);
         PersistenceService.getInstance().saveAll();
     }
@@ -105,6 +108,7 @@ public class MidTermEnrollmentService {
      * onward. Idempotent for a term that has already been billed.
      */
     public void chargeFullFeesForCurrentTerm(Student student) {
+        com.schaccs.util.RoleGuard.requireDataEntry();
         StudentFeeLedger ledger = studentStore.getLedger(student.getId());
         feeCalculationService.chargeTermFees(student, ledger.getCurrentTerm());
     }

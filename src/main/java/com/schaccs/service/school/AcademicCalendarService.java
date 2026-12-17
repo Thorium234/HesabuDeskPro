@@ -73,6 +73,7 @@ public class AcademicCalendarService {
     // ------------------------------------------------------------------
 
     public List<String> addPeriod(AcademicTerm term, LocalDate from, LocalDate to) {
+        com.schaccs.util.RoleGuard.requireDataEntry();
         List<String> errors = validate(term, from, to, null);
         if (!errors.isEmpty()) {
             return errors;
@@ -83,6 +84,7 @@ public class AcademicCalendarService {
     }
 
     public List<String> updatePeriod(TermPeriod period, AcademicTerm term, LocalDate from, LocalDate to) {
+        com.schaccs.util.RoleGuard.requireDataEntry();
         if (period == null) {
             return List.of("No period selected.");
         }
@@ -98,6 +100,7 @@ public class AcademicCalendarService {
     }
 
     public void removePeriod(TermPeriod period) {
+        com.schaccs.util.RoleGuard.requireDataEntry();
         store.remove(period);
         PersistenceService.getInstance().saveAll();
     }
@@ -229,6 +232,7 @@ public class AcademicCalendarService {
      * term-boundary event (e.g. arrears rollover) just happened.
      */
     public int reconcileStatuses(LocalDate today) {
+        com.schaccs.util.RoleGuard.requireDataEntry();
         int changed = 0;
         for (TermPeriod p : store.getPeriods()) {
             TermStatus next = TermStatus.PLANNED;
@@ -273,6 +277,7 @@ public class AcademicCalendarService {
      * Returns true when the scaffold was created.
      */
     public boolean ensureYearCalendar(int year) {
+        com.schaccs.util.RoleGuard.requireDataEntry();
         boolean hasYear = store.getPeriods().stream()
                 .anyMatch(p -> p.getYear() == year);
         if (hasYear) {
@@ -309,6 +314,7 @@ public class AcademicCalendarService {
      * status changed.
      */
     public int checkCompletions(LocalDate today) {
+        com.schaccs.util.RoleGuard.requireDataEntry();
         int completed = 0;
         int currentYear = today.getYear();
         for (Student s : studentStore.getStudents()) {

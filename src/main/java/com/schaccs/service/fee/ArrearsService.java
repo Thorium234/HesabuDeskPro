@@ -29,6 +29,7 @@ public class ArrearsService {
     }
 
     public void setArrears(Student student, BigDecimal amount) {
+        com.schaccs.util.RoleGuard.requireDataEntry();
         StudentFeeLedger ledger = studentStore.getLedger(student.getId());
         ledger.setArrears(CurrencyConfig.money(amount));
     }
@@ -43,6 +44,7 @@ public class ArrearsService {
      * Advance credits are preserved and netted against outstanding.
      */
     public void rolloverAll() {
+        com.schaccs.util.RoleGuard.requireFinanceAdmin();
         for (Student s : studentStore.getStudents()) {
             if (s.getStatus() != com.schaccs.enums.StudentStatus.ACTIVE) {
                 continue;

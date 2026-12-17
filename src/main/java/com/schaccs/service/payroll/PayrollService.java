@@ -511,7 +511,7 @@ public class PayrollService {
         List<PayrollItem> items = new ArrayList<>();
 
         for (Employee emp : employees) {
-            Optional<SalaryStructure> salaryOpt = employeeStore.findActiveSalaryStructure(emp.getId());
+            Optional<SalaryStructure> salaryOpt = employeeStore.findActiveSalaryStructure(emp.getId(), run.getPeriodEnd());
             if (salaryOpt.isEmpty()) continue;
 
             SalaryStructure salary = salaryOpt.get();
@@ -550,7 +550,8 @@ public class PayrollService {
     }
 
     private void recalculateItem(PayrollItem item) {
-        Optional<SalaryStructure> salary = employeeStore.findActiveSalaryStructure(item.getEmployeeId());
+        Optional<SalaryStructure> salary = employeeStore.findActiveSalaryStructure(item.getEmployeeId(),
+                payrollStore.findRunById(item.getPayrollRunId()).map(PayrollRun::getPeriodEnd).orElse(LocalDate.now()));
         salary.ifPresent(s -> PayrollCalculationEngine.calculate(s, item));
     }
 

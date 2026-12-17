@@ -5,6 +5,7 @@ import com.schaccs.model.payroll.SalaryStructure;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -38,9 +39,25 @@ public final class EmployeeStore {
     }
 
     public Optional<SalaryStructure> findActiveSalaryStructure(String employeeId) {
+        return findActiveSalaryStructure(employeeId, LocalDate.now());
+    }
+
+    /**
+     * Returns the salary structure that was active as of the given date, so that
+     * historical payroll runs use the rates in force during that period rather
+     * than the latest structure. Falls back to the latest active structure when
+     * no effective date is set.
+     */
+    public Optional<SalaryStructure> findActiveSalaryStructure(String employeeId, LocalDate asOfDate) {
+        LocalDate cutoff = asOfDate != null ? asOfDate : LocalDate.now();
         return salaryStructures.stream()
                 .filter(s -> employeeId.equals(s.getEmployeeId()) && s.isActive())
-                .findFirst();
+                .filter(s -> s.getEffectiveDate() == null || !s.getEffectiveDate().isAfter(cutoff))
+                .max(java.util.Comparator.comparing(
+                        s -> s.getEffectiveDate() != null ? s.getEffectiveDate() : LocalDate.MIN))
+                .or(() -> salaryStructures.stream()
+                        .filter(s -> employeeId.equals(s.getEmployeeId()) && s.isActive())
+                        .findFirst());
     }
 
     public List<Employee> findActiveEmployees() {

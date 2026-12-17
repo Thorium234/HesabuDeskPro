@@ -26,6 +26,7 @@ public class EmployeeService {
     }
 
     public Employee createEmployee(Employee employee) {
+        com.schaccs.util.RoleGuard.requireDataEntry();
         store.getEmployees().add(employee);
         auditService.log("CREATE", "Employee", employee.getId(),
                 "Created employee " + employee.getEmployeeNumber() + " — " + employee.getFullName());
@@ -34,12 +35,14 @@ public class EmployeeService {
     }
 
     public void updateEmployee(Employee employee) {
+        com.schaccs.util.RoleGuard.requireDataEntry();
         auditService.logFieldChange("Employee", employee.getId(), "employee",
                 null, employee.getFullName(), AppConfig.getInstance().getCurrentUser());
         PersistenceService.getInstance().saveAll();
     }
 
     public void terminateEmployee(Employee employee, LocalDate terminationDate) {
+        com.schaccs.util.RoleGuard.requireFinanceAdmin();
         Employee.EmploymentStatus oldStatus = employee.getEmploymentStatus();
         employee.setEmploymentStatus(Employee.EmploymentStatus.TERMINATED);
         auditService.logFieldChange("Employee", employee.getId(), "employmentStatus",
@@ -67,6 +70,10 @@ public class EmployeeService {
                 null, structure.getBasicSalary().toPlainString(),
                 AppConfig.getInstance().getCurrentUser());
         PersistenceService.getInstance().saveAll();
+    }
+
+    public Optional<SalaryStructure> findActiveSalaryStructure(String employeeId, LocalDate asOfDate) {
+        return store.findActiveSalaryStructure(employeeId, asOfDate);
     }
 
     public Optional<Employee> findByEmployeeNumber(String empNo) {
