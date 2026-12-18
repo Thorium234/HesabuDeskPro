@@ -73,6 +73,15 @@ class TrialBalanceAlertServiceTest {
     }
 
     @Test
+    void startAfterStopIsSafe() {
+        service.start();
+        service.stop();
+        // A second start must create a fresh scheduler instead of using the terminated one.
+        service.start();
+        service.stop();
+    }
+
+    @Test
     void unbalancedLedgerRaisesMonthlyAlert() {
         FinancialTransaction tx = new FinancialTransaction();
         tx.setDate(LocalDate.of(2026, 6, 1));

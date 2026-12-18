@@ -61,6 +61,7 @@ public class DashboardStatsService {
     private final CapitationService capitationService;
     private final BankReconciliationStore reconciliationStore;
     private final VoucherStore voucherStore;
+    private final com.schaccs.service.finance.TrialBalanceAlertService trialBalanceAlertService;
 
     public DashboardStatsService() {
         this(new ReportService(), StudentStore.getInstance(), ReceiptStore.getInstance(),
@@ -89,6 +90,7 @@ public class DashboardStatsService {
         this.capitationService = capitationService;
         this.reconciliationStore = reconciliationStore;
         this.voucherStore = voucherStore;
+        this.trialBalanceAlertService = com.schaccs.service.Services.getInstance().trialBalanceAlert();
     }
 
     public record DashboardStats(int activeStudents,
@@ -223,8 +225,7 @@ public class DashboardStatsService {
 
         // 0. Monthly trial-balance alert (latest scheduled check found an imbalance)
         com.schaccs.service.finance.TrialBalanceAlertService.AlertResult balanceAlert =
-                new com.schaccs.service.finance.TrialBalanceAlertService()
-                        .activeAlert(LocalDate.now()).orElse(null);
+                trialBalanceAlertService.activeAlert(LocalDate.now()).orElse(null);
         if (balanceAlert != null) {
             items.add(new AttentionItem(
                     balanceAlert.message(),

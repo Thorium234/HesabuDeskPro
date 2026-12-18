@@ -40,11 +40,7 @@ public class TrialBalanceAlertService {
     private final ReportService reportService;
     private final Preferences prefs;
     private final AuditService auditService;
-    private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor(r -> {
-        Thread t = new Thread(r, "hesabudeskpro-trial-balance");
-        t.setDaemon(true);
-        return t;
-    });
+    private ScheduledExecutorService scheduler;
     private volatile boolean started;
 
     public TrialBalanceAlertService() {
@@ -135,10 +131,15 @@ public class TrialBalanceAlertService {
 
     /** Starts the background scheduler that runs the check if a new month starts. */
     public synchronized void start() {
-        if (started) {
+        if (started && scheduler != null && !scheduler.isShutdown()) {
             return;
         }
         started = true;
+        scheduler = Executors.newSingleThreadScheduledExecutor(r -> {
+            Thread t = new Thread(r, "hesabudeskpro-trial-balance");
+            t.setDaemon(true);
+            return t;
+        });
         scheduler.scheduleAtFixedRate(() -> {
             try {
                 runIfDue(LocalDate.now());
@@ -149,10 +150,13 @@ public class TrialBalanceAlertService {
     }
 
     public synchronized void stop() {
-        if (!started) {
+        if (!started && scheduler == null) {
             return;
         }
         started = false;
-        scheduler.shutdownNow();
+        if (scheduler != null) {
+            scheduler.shutdownNow();
+            scheduler = null;
+        }
     }
 }
