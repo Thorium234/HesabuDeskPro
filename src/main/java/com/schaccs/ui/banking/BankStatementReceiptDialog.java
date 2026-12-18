@@ -2,6 +2,7 @@ package com.schaccs.ui.banking;
 
 import com.schaccs.enums.AccountType;
 import com.schaccs.model.finance.BankStatementEntry;
+import com.schaccs.model.receipt.Receipt;
 import com.schaccs.service.Services;
 import com.schaccs.service.finance.BankReconciliationService;
 import com.schaccs.service.finance.BankStatementAllocationService;
@@ -12,6 +13,8 @@ import com.schaccs.service.receipt.ReceiptService;
 import com.schaccs.util.AlertUtil;
 import com.schaccs.util.CurrencyUtil;
 import com.schaccs.util.DateUtil;
+import com.schaccs.util.PrintUtil;
+import com.schaccs.util.ReceiptPrinter;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
@@ -88,6 +91,7 @@ public final class BankStatementReceiptDialog {
         BankStatementAllocationService allocation = new BankStatementAllocationService();
 
         final int[] generatedCount = {0};
+        final java.util.List<com.schaccs.model.receipt.Receipt> generatedReceipts = new java.util.ArrayList<>();
         ObservableList<Row> rows = FXCollections.observableArrayList();
         for (Match m : matcher.matchAll(entries)) {
             rows.add(new Row(m));
@@ -232,6 +236,9 @@ public final class BankStatementReceiptDialog {
                             entryBank);
                     if (res.isSuccess()) {
                         ok++;
+                        if (res.getReceipt() != null) {
+                            generatedReceipts.add(res.getReceipt());
+                        }
                         allocation.markReceipted(en, r.match.student);
                         r.match.status = Status.RECEIPTED;
                         r.match.note = "";
@@ -267,13 +274,37 @@ public final class BankStatementReceiptDialog {
         close.getStyleClass().add("secondary-button");
         close.setOnAction(e -> stage.close());
 
+        Button printAll = new Button("Print All Receipts");
+        printAll.getStyleClass().add("secondary-button");
+        printAll.setOnAction(e -> {
+            if (generatedReceipts.isEmpty()) {
+                AlertUtil.info("Nothing to print", "No receipts have been generated in this session yet.");
+                return;
+            }
+            int printed = 0;
+            for (Receipt rc : new java.util.ArrayList<>(generatedReceipts)) {
+                boolean ok = PrintUtil.printReceipt(
+                        "Official Fee Receipt - " + rc.getReceiptNumberDisplay(),
+                        ReceiptPrinter.format(rc),
+                        stage.getOwner());
+                if (ok) {
+                    printed++;
+                }
+            }
+            AlertUtil.info("Print complete", printed + " of " + generatedReceipts.size()
+                    + " receipt(s) sent to the printer.");
+        });
+
         Label bankHint = new Label("Receipts post into:");
         HBox bankBar = new HBox(8, bankHint, bankAccountBox);
         bankBar.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
         summary.setText(summaryText(rows));
-        VBox root = new VBox(10, heading, hint, bankBar, summary, table, new HBox(10, selectReady, generate, close));
+        VBox root = new VBox(10, heading, hint, bankBar, summary, table, new HBox(10, selectReady, generate, printAll, close));
         root.setPadding(new Insets(14));
-        Scene scene = new Scene(root, 1220, 580);
+        javafx.geometry.Rectangle2D bounds = javafx.stage.Screen.getPrimary().getVisualBounds();
+        double prefW = Math.min(1220, Math.max(720, bounds.getWidth() - 80));
+        double prefH = Math.min(580, Math.max(420, bounds.getHeight() - 100));
+        Scene scene = new Scene(root, prefW, prefH);
         com.schaccs.util.DialogTheme.apply(scene, owner);
         stage.setTitle("Match Bank Statement to Students");
         stage.initModality(Modality.APPLICATION_MODAL);

@@ -486,6 +486,7 @@ public class BankReconciliationView extends VBox implements MainLayout.Refreshab
 
         dialog.getDialogPane().setContent(grid);
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, ButtonType.OK);
+        com.schaccs.util.DialogTheme.fitToScreen(dialog, 560, 420);
         dialog.showAndWait().filter(ButtonType.OK::equals).ifPresent(b -> {
             Student student = studentBox.getValue();
             if (student == null) {
@@ -536,6 +537,7 @@ public class BankReconciliationView extends VBox implements MainLayout.Refreshab
         dialog.setHeaderText("Ignore " + money(row.entry().getCredit()) + " (AdmNo "
                 + safe(row.entry().getAdmNo()) + ") — it will not be allocated or receipted.");
         dialog.setContentText("Reason:");
+        com.schaccs.util.DialogTheme.fitToScreen(dialog, 460, 240);
         dialog.showAndWait().ifPresent(reason -> {
             try {
                 allocationService.ignore(row.entry(), reason);
@@ -1118,11 +1120,15 @@ public class BankReconciliationView extends VBox implements MainLayout.Refreshab
         java.io.File file = chooser.showOpenDialog(getScene() != null ? getScene().getWindow() : null);
         if (file == null) return;
         FileDialogMemory.remember(file);
+        AccountType importAccount = activeReconciliationAccount();
+        String importUser = com.schaccs.config.AppConfig.getInstance().getCurrentUser();
+        // Confirm the bank account that receipts will post to before importing
+        if (!confirmImportAccount(importAccount)) {
+            return;
+        }
         if (getScene() != null) {
             getScene().setCursor(javafx.scene.Cursor.WAIT);
         }
-        AccountType importAccount = activeReconciliationAccount();
-        String importUser = com.schaccs.config.AppConfig.getInstance().getCurrentUser();
         javafx.concurrent.Task<BankStatementImportService.ImportOutcome> task = new javafx.concurrent.Task<>() {
             @Override
             protected BankStatementImportService.ImportOutcome call() throws Exception {
@@ -1275,6 +1281,7 @@ public class BankReconciliationView extends VBox implements MainLayout.Refreshab
         box.setPrefWidth(900);
         dialog.getDialogPane().setContent(box);
         dialog.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
+        com.schaccs.util.DialogTheme.fitToScreen(dialog, 920, 500);
         dialog.showAndWait();
     }
 
@@ -1454,6 +1461,21 @@ public class BankReconciliationView extends VBox implements MainLayout.Refreshab
         } catch (Exception ignored) {
         }
         return null;
+    }
+
+    private boolean confirmImportAccount(AccountType account) {
+        javafx.scene.control.Alert alert = new javafx.scene.control.Alert(
+                javafx.scene.control.Alert.AlertType.CONFIRMATION);
+        com.schaccs.util.DialogTheme.apply(alert);
+        com.schaccs.util.DialogTheme.fitToScreen(alert, 460, 260);
+        alert.setTitle("Confirm Bank Account");
+        alert.setHeaderText("Import statement into " + (account != null ? account.getDisplayName() : "the selected account") + "?");
+        alert.setContentText("All receipts raised from this import will post to this school bank account. "
+                + "Check that this is the correct account before continuing.\n\n"
+                + "If you import into the wrong account, you can restore the entries from "
+                + "Statement History and re-import with the correct account.");
+        java.util.Optional<javafx.scene.control.ButtonType> result = alert.showAndWait();
+        return result.isPresent() && result.get() == javafx.scene.control.ButtonType.OK;
     }
 
     @Override
