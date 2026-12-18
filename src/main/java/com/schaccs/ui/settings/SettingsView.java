@@ -959,8 +959,18 @@ public class SettingsView extends VBox implements MainLayout.Refreshable {
             load();
             loadFiscalYears();
             loadMigrationHistory();
-            AlertUtil.info("Restore complete",
-                    "The database was restored. Close and reopen HesabuDeskPro before continuing.");
+            com.schaccs.service.finance.PostRestoreVerificationService.VerificationReport report =
+                    new com.schaccs.service.finance.PostRestoreVerificationService().verify();
+            try {
+                new com.schaccs.service.audit.AuditService().log("RESTORE_VERIFIED", "Database", file.getName(),
+                        "{\"allPassed\":" + report.allPassed() + ",\"passed\":" + report.passedCount()
+                                + ",\"failed\":" + report.failedCount() + "}");
+            } catch (RuntimeException ignored) {
+                // Verification results are still shown even if audit logging fails.
+            }
+            new PostRestoreVerificationDialog(
+                    getScene() != null ? getScene().getWindow() : null,
+                    file.getName(), report).showAndWait();
         } catch (SecurityException e) {
             AlertUtil.error("Permission denied", e.getMessage());
         } catch (Exception e) {

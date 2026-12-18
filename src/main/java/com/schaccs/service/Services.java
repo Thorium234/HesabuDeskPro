@@ -12,6 +12,7 @@ import com.schaccs.service.finance.FiscalYearService;
 import com.schaccs.service.finance.SchoolAccountService;
 import com.schaccs.service.finance.SchoolAccountsPositionService;
 import com.schaccs.service.finance.CapitationService;
+import com.schaccs.service.finance.TrialBalanceAlertService;
 import com.schaccs.service.receipt.ReceiptService;
 import com.schaccs.service.report.ReportService;
 import com.schaccs.service.school.AcademicCalendarService;
@@ -55,6 +56,7 @@ public final class Services {
     private final CapitationService capitationService = new CapitationService();
     private final BudgetService budgetService = new BudgetService();
     private final BackupService backupService = new BackupService();
+    private final TrialBalanceAlertService trialBalanceAlertService = new TrialBalanceAlertService();
     private final SchoolCustomService schoolCustomService = new SchoolCustomService();
     private final AcademicCalendarService academicCalendarService = new AcademicCalendarService();
     private final SyncEngine syncEngine = SyncEngine.getInstance();
@@ -139,6 +141,10 @@ public final class Services {
 
     public BackupService backup() {
         return backupService;
+    }
+
+    public TrialBalanceAlertService trialBalanceAlert() {
+        return trialBalanceAlertService;
     }
 
     public SchoolCustomService schoolCustom() {

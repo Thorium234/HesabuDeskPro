@@ -37,8 +37,28 @@ test on a copy first.
    - atomically replaces the live database file;
    - removes sidecars again (so an old WAL cannot be replayed);
    - reopens the connection and reloads all data.
-4. Verify the restored data (student balances, bank balances, receipts).
+4. From **Settings > Backup & Restore**, the post-restore verification wizard
+   runs these checks and shows PASS/FAIL for each:
+   - database schema tables are present;
+   - SQLite `PRAGMA integrity_check` returns `ok`;
+   - the ledger hash chain verifies;
+   - trial balance debits equal credits;
+   - students, receipts, accounts and audit logs load with counts.
+   The wizard lets you re-run the checks. The restore outcome is written to
+   the audit log as `RESTORE_VERIFIED`.
 5. Reopen the application normally.
+
+## Scheduled monthly trial-balance alert
+
+`com.schaccs.service.finance.TrialBalanceAlertService` runs a trial-balance
+check once per calendar month (on startup and while the app stays open). It:
+
+- skips the check if the current month was already checked;
+- compares total debits and credits from `ReportService.trialBalance()`;
+- writes `TRIAL_BALANCE_OK` or `TRIAL_BALANCE_ALERT` to the audit trail;
+- stores the latest result in user preferences; and
+- shows a **Needs Attention** alert on the dashboard for the rest of the month
+  when the ledger is out of balance.
 
 ## Safety rules
 
@@ -52,3 +72,7 @@ test on a copy first.
 `src/test/java/com/schaccs/service/BackupRestoreTest.java` performs a
 backup, adds data after the backup, restores, and confirms the post-backup
 data is gone while the pre-backup data remains.
+
+`PostRestoreVerificationTest` runs the verification checks after a restore.
+`TrialBalanceAlertServiceTest` covers the once-per-month behaviour, audit
+logging, and the unbalanced alert.

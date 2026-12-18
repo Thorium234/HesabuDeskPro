@@ -221,6 +221,17 @@ public class DashboardStatsService {
         boolean readOnly = "VIEWER".equals(normalized) || "UNAUTHENTICATED".equals(normalized);
         List<AttentionItem> items = new ArrayList<>();
 
+        // 0. Monthly trial-balance alert (latest scheduled check found an imbalance)
+        com.schaccs.service.finance.TrialBalanceAlertService.AlertResult balanceAlert =
+                new com.schaccs.service.finance.TrialBalanceAlertService()
+                        .activeAlert(LocalDate.now()).orElse(null);
+        if (balanceAlert != null) {
+            items.add(new AttentionItem(
+                    balanceAlert.message(),
+                    "danger", com.schaccs.ui.layout.Sidebar.REPORTS,
+                    "Review the Trial Balance report and correct the unbalanced postings."));
+        }
+
         // 1. Open bank reconciliations with a non-zero difference
         int openWithDiff = 0;
         BigDecimal diffTotal = CurrencyConfig.zero();

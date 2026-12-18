@@ -59,11 +59,13 @@ public final class AppBootstrap {
 
         disasterRecoveryEngine = DisasterRecoveryEngine.getInstance();
         disasterRecoveryEngine.start();
+        Services.getInstance().trialBalanceAlert().start();
         initialized = true;
     }
 
     public static synchronized void shutdown() {
         if (initialized) {
+            Services.getInstance().trialBalanceAlert().stop();
             if (disasterRecoveryEngine != null) {
                 disasterRecoveryEngine.onAppShutdown();
             }
