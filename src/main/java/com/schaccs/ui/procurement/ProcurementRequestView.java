@@ -251,6 +251,7 @@ public class ProcurementRequestView extends VBox implements MainLayout.Refreshab
         String approver = AppConfig.getInstance().getCurrentUser();
         String role = AppConfig.getInstance().getCurrentUserRole();
         TextInputDialog dialog = new TextInputDialog();
+        com.schaccs.util.DialogTheme.apply(dialog);
         dialog.setTitle("Reject Request");
         dialog.setHeaderText("Provide rejection reason for " + selected.getRequestNumber());
         dialog.setContentText("Reason:");

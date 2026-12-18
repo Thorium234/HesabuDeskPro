@@ -174,6 +174,7 @@ public class SchoolCustomView extends VBox implements MainLayout.Refreshable {
     private void showFormClassDialog(SchoolFormClass existing) {
         boolean isEdit = existing != null;
         Dialog<ButtonType> dialog = new Dialog<>();
+        com.schaccs.util.DialogTheme.apply(dialog);
         dialog.setTitle(isEdit ? "Edit Form Class" : "Add Form Class");
         dialog.setHeaderText(isEdit ? "Rename form class" : "Enter a new form class name");
 
@@ -209,6 +210,7 @@ public class SchoolCustomView extends VBox implements MainLayout.Refreshable {
     private void showStreamDialog(SchoolStream existing) {
         boolean isEdit = existing != null;
         Dialog<ButtonType> dialog = new Dialog<>();
+        com.schaccs.util.DialogTheme.apply(dialog);
         dialog.setTitle(isEdit ? "Edit Stream" : "Add Stream");
         dialog.setHeaderText(isEdit ? "Rename stream" : "Enter a new stream name");
 

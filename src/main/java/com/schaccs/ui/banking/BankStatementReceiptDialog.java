@@ -274,9 +274,7 @@ public final class BankStatementReceiptDialog {
         VBox root = new VBox(10, heading, hint, bankBar, summary, table, new HBox(10, selectReady, generate, close));
         root.setPadding(new Insets(14));
         Scene scene = new Scene(root, 1220, 580);
-        if (owner != null && owner.getScene() != null) {
-            scene.getStylesheets().addAll(owner.getScene().getStylesheets());
-        }
+        com.schaccs.util.DialogTheme.apply(scene, owner);
         stage.setTitle("Match Bank Statement to Students");
         stage.initModality(Modality.APPLICATION_MODAL);
         if (owner != null) {

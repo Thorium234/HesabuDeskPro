@@ -169,6 +169,7 @@ public class MidTermEnrollmentView extends VBox implements MainLayout.Refreshabl
         }
 
         Dialog<ButtonType> dialog = new Dialog<>();
+        com.schaccs.util.DialogTheme.apply(dialog);
         dialog.setTitle("Enroll Mid-Term Student");
         dialog.setHeaderText("Register a student admitted mid-term");
 
@@ -224,6 +225,7 @@ public class MidTermEnrollmentView extends VBox implements MainLayout.Refreshabl
 
     private void showEditDialog(MidTermStudent enrollment) {
         Dialog<ButtonType> dialog = new Dialog<>();
+        com.schaccs.util.DialogTheme.apply(dialog);
         dialog.setTitle("Edit Mid-Term Enrollment");
         dialog.setHeaderText(enrollment.getAdmissionNumber() + " - " + enrollment.getName());
 

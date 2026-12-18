@@ -432,6 +432,7 @@ public class BankReconciliationView extends VBox implements MainLayout.Refreshab
         }
         BankStatementEntry entry = row.entry();
         javafx.scene.control.Dialog<ButtonType> dialog = new javafx.scene.control.Dialog<>();
+        com.schaccs.util.DialogTheme.apply(dialog);
         dialog.setTitle("Assign Statement Entry to Student");
         dialog.setHeaderText("Allocate " + money(entry.getCredit()) + " (AdmNo "
                 + safe(entry.getAdmNo()) + " / " + safe(entry.getHolderName()) + ") to a student");
@@ -530,6 +531,7 @@ public class BankReconciliationView extends VBox implements MainLayout.Refreshab
         }
         javafx.scene.control.TextInputDialog dialog = new javafx.scene.control.TextInputDialog(
                 "Not a fee payment");
+        com.schaccs.util.DialogTheme.apply(dialog);
         dialog.setTitle("Ignore Statement Entry");
         dialog.setHeaderText("Ignore " + money(row.entry().getCredit()) + " (AdmNo "
                 + safe(row.entry().getAdmNo()) + ") — it will not be allocated or receipted.");
@@ -1177,6 +1179,7 @@ public class BankReconciliationView extends VBox implements MainLayout.Refreshab
     private void showStatementHistory() {
         List<BankStatementEntry> archived = allocationService.historyEntries();
         javafx.scene.control.Dialog<ButtonType> dialog = new javafx.scene.control.Dialog<>();
+        com.schaccs.util.DialogTheme.apply(dialog);
         dialog.setTitle("Statement History");
         dialog.setHeaderText("Previously imported statement entries (kept for reference; restore to work on them again)");
 

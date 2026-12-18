@@ -827,6 +827,7 @@ public class SettingsView extends VBox implements MainLayout.Refreshable {
         int suggested = FiscalYearService.suggestOpenYear(AccountStore.getInstance(), java.time.LocalDate.now());
         javafx.scene.control.TextInputDialog dialog = new javafx.scene.control.TextInputDialog(
                 String.valueOf(suggested));
+        com.schaccs.util.DialogTheme.apply(dialog);
         dialog.setTitle("Open Fiscal Year");
         dialog.setHeaderText("Create a new fiscal year (1 January to 31 December).");
         dialog.setContentText("Year:");
@@ -861,6 +862,7 @@ public class SettingsView extends VBox implements MainLayout.Refreshable {
         }
         javafx.scene.control.TextInputDialog reasonDialog = new javafx.scene.control.TextInputDialog(
                 "Year-end close");
+        com.schaccs.util.DialogTheme.apply(reasonDialog);
         reasonDialog.setTitle("Close Fiscal Year");
         reasonDialog.setHeaderText("Close FY " + year.getYear()
                 + ". This posts the year-end result to retained earnings and locks the period.");
@@ -1030,6 +1032,7 @@ public class SettingsView extends VBox implements MainLayout.Refreshable {
 
     private boolean confirmPurge() {
         Dialog<String> dialog = new Dialog<>();
+        com.schaccs.util.DialogTheme.apply(dialog);
         dialog.setTitle("Confirm System Purge");
         dialog.setHeaderText("Type DELETE and click Confirm to purge all system data.\n"
                 + "School settings will be preserved, but ALL other data will be lost.");

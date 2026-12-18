@@ -296,6 +296,7 @@ public class MainApplication extends Application {
         Alert alert = new Alert(Alert.AlertType.ERROR,
                 "HesabuDeskPro could not initialize. Check the application logs and try again.",
                 ButtonType.OK);
+        com.schaccs.util.DialogTheme.apply(alert);
         alert.setHeaderText("Startup failed");
         alert.showAndWait();
         Platform.exit();

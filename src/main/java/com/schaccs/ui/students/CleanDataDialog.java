@@ -78,6 +78,7 @@ public class CleanDataDialog extends Dialog<ButtonType> {
 
         setTitle("Clean Data");
         initModality(Modality.APPLICATION_MODAL);
+        com.schaccs.util.DialogTheme.apply(this);
         getDialogPane().getButtonTypes().addAll(CLOSE_TYPE);
 
         TabPane tabPane = new TabPane();

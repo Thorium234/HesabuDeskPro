@@ -69,6 +69,7 @@ public class MultiYearFeeImportDialog extends Stage {
         root.setPadding(new Insets(16));
         root.setPrefSize(560, 440);
         setScene(new javafx.scene.Scene(root));
+        com.schaccs.util.DialogTheme.apply(getScene(), owner);
         loadPreview();
     }
 

@@ -24,6 +24,7 @@ public class TypeToConfirmDialog extends Dialog<Boolean> {
     public TypeToConfirmDialog(String title, String message, String confirmWord, String confirmLabel) {
         setTitle(title);
         initModality(Modality.APPLICATION_MODAL);
+        com.schaccs.util.DialogTheme.apply(this);
         setHeaderText(message);
 
         String word = confirmWord == null || confirmWord.isBlank() ? "DELETE" : confirmWord;

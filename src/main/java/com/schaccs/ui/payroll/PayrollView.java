@@ -168,6 +168,7 @@ public class PayrollView extends VBox implements MainLayout.Refreshable {
             Alert confirm = new Alert(Alert.AlertType.CONFIRMATION,
                     "Reverse payroll " + run.getRunNumber() + "?\nThis will create reversal journal entries.",
                     ButtonType.YES, ButtonType.NO);
+            com.schaccs.util.DialogTheme.apply(confirm);
             confirm.showAndWait().ifPresent(btn -> {
                 if (btn == ButtonType.YES) {
                     try {
@@ -264,6 +265,7 @@ public class PayrollView extends VBox implements MainLayout.Refreshable {
             return;
         }
         Dialog<ButtonType> dialog = new Dialog<>();
+        com.schaccs.util.DialogTheme.apply(dialog);
         dialog.setTitle("Inter-Votehead Authorization");
         dialog.setHeaderText("Authorize PE budget overrun of " + CurrencyConfig.format(run.getOverrunVariance()));
 
@@ -376,6 +378,7 @@ public class PayrollView extends VBox implements MainLayout.Refreshable {
         }
         TextInputDialog dialog = new TextInputDialog(
                 item.getUnpaidLeaveDays() != null ? item.getUnpaidLeaveDays().toPlainString() : "0");
+        com.schaccs.util.DialogTheme.apply(dialog);
         dialog.setTitle("Unpaid Leave Adjustment");
         dialog.setHeaderText("Set unpaid leave days for " + item.getEmployeeName());
         dialog.setContentText("Days (0 to clear):");
@@ -576,6 +579,7 @@ public class PayrollView extends VBox implements MainLayout.Refreshable {
 
     private void showAlert(Alert.AlertType type, String title, String message) {
         Alert alert = new Alert(type, message, ButtonType.OK);
+        com.schaccs.util.DialogTheme.apply(alert);
         alert.setTitle(title);
         alert.setHeaderText(null);
         alert.showAndWait();

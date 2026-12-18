@@ -490,11 +490,13 @@ public class TenderView extends VBox implements MainLayout.Refreshable {
             return;
         }
         TextInputDialog techDialog = new TextInputDialog("0.6");
+        com.schaccs.util.DialogTheme.apply(techDialog);
         techDialog.setTitle("Technical Weight");
         techDialog.setHeaderText("Enter technical evaluation weight (0-1):");
         techDialog.setContentText("Weight:");
         techDialog.showAndWait().ifPresent(techStr -> {
             TextInputDialog finDialog = new TextInputDialog("0.4");
+            com.schaccs.util.DialogTheme.apply(finDialog);
             finDialog.setTitle("Financial Weight");
             finDialog.setHeaderText("Enter financial evaluation weight (0-1):");
             finDialog.setContentText("Weight:");

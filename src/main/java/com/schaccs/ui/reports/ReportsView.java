@@ -542,6 +542,7 @@ private final DatePicker trialToDate = new DatePicker(LocalDate.of(
             return;
         }
         javafx.scene.control.Dialog<Student> dialog = new javafx.scene.control.Dialog<>();
+        com.schaccs.util.DialogTheme.apply(dialog);
         dialog.setTitle("Reverse & Reissue");
         dialog.setHeaderText("Receipt " + r.getReceiptNumberDisplay() + " for "
                 + CurrencyUtil.format(r.getAmount()) + "\n"
@@ -1080,6 +1081,7 @@ private final DatePicker trialToDate = new DatePicker(LocalDate.of(
 
     private void showCreateBudgetDialog() {
         Dialog<ButtonType> dialog = new Dialog<>();
+        com.schaccs.util.DialogTheme.apply(dialog);
         dialog.setTitle("Create Budget");
         dialog.setHeaderText("Create a votehead budget for a fiscal year.");
 

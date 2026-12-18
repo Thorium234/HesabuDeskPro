@@ -64,6 +64,7 @@ public final class FiscalYearPrompt {
         }
 
         Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+        com.schaccs.util.DialogTheme.apply(alert);
         if (owner != null) {
             alert.initOwner(owner);
         }

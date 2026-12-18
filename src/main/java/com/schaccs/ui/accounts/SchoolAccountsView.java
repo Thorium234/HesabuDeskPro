@@ -377,6 +377,7 @@ public class SchoolAccountsView extends VBox implements MainLayout.Refreshable {
     private void showExpectedDialog() {
         int year = capYearBox.getValue() == null ? AppConfig.getInstance().getAcademicYear() : capYearBox.getValue();
         Dialog<ButtonType> dialog = new Dialog<>();
+        com.schaccs.util.DialogTheme.apply(dialog);
         dialog.setTitle("Set Expected Capitation");
         dialog.setHeaderText("Enter expected government capitation for a term and vote head");
 
@@ -457,6 +458,7 @@ public class SchoolAccountsView extends VBox implements MainLayout.Refreshable {
             return;
         }
         Dialog<ButtonType> dialog = new Dialog<>();
+        com.schaccs.util.DialogTheme.apply(dialog);
         dialog.setTitle("Record Received Capitation Tranche");
         dialog.setHeaderText("Record tranche for " + selected.getVoteheadName() + " ("
                 + (selected.getTerm() == null ? "" : selected.getTerm().getDisplayName()) + " "
@@ -965,6 +967,7 @@ public class SchoolAccountsView extends VBox implements MainLayout.Refreshable {
 
     private void showAdjustBalanceDialog() {
         Dialog<ButtonType> dialog = new Dialog<>();
+        com.schaccs.util.DialogTheme.apply(dialog);
         dialog.setTitle("Adjust / Opening Balance");
         dialog.setHeaderText("Manually set or adjust a school account's book balance");
         Label hint = new Label("Posts a balanced journal against Opening Balance Equity (positive adds, "
@@ -1025,6 +1028,7 @@ public class SchoolAccountsView extends VBox implements MainLayout.Refreshable {
     private void showAccountDialog(Account existing) {
         boolean isEdit = existing != null;
         Dialog<ButtonType> dialog = new Dialog<>();
+        com.schaccs.util.DialogTheme.apply(dialog);
         dialog.setTitle(isEdit ? "Edit School Account" : "Add School Account");
         dialog.setHeaderText(isEdit ? "Update the account details" : "Create a new bank or income account");
 
@@ -1138,6 +1142,7 @@ public class SchoolAccountsView extends VBox implements MainLayout.Refreshable {
     private void showFundSourceDialog(FundSource existing) {
         boolean isEdit = existing != null;
         Dialog<ButtonType> dialog = new Dialog<>();
+        com.schaccs.util.DialogTheme.apply(dialog);
         dialog.setTitle(isEdit ? "Edit Source of Funds" : "Add Source of Funds");
         dialog.setHeaderText(isEdit ? "Update the funding source" : "Create a new funding source");
 

@@ -8,6 +8,12 @@
     -fx-text-fill: #E0E0E0;
 }
 
+/* Default label text in dialogs and other dark surfaces. Later, more
+   specific rules (.dark .chip-success, .dark .muted, etc.) override this. */
+.dark .label {
+    -fx-text-fill: #E0E0E0;
+}
+
 /* ---- Title Bar ---- */
 .dark .title-bar {
     -fx-background-color: #0A1929;

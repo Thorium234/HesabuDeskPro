@@ -265,6 +265,7 @@ public class ContractView extends VBox implements MainLayout.Refreshable {
         DatePicker extPick = new DatePicker(LocalDate.now().plusMonths(3));
         extPick.setPromptText("New end date");
         Dialog<String> dialog = new Dialog<>();
+        com.schaccs.util.DialogTheme.apply(dialog);
         dialog.setTitle("Extend Contract");
         dialog.setHeaderText("Select new end date for " + selectedContract.getContractNumber());
         dialog.getDialogPane().setContent(new VBox(8, new Label("New End Date:"), extPick));
@@ -288,6 +289,7 @@ public class ContractView extends VBox implements MainLayout.Refreshable {
             return;
         }
         TextInputDialog dialog = new TextInputDialog();
+        com.schaccs.util.DialogTheme.apply(dialog);
         dialog.setTitle("Terminate Contract");
         dialog.setHeaderText("Provide termination reason for " + selectedContract.getContractNumber());
         dialog.setContentText("Reason:");

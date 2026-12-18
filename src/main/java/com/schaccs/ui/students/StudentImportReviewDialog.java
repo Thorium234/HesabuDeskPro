@@ -85,6 +85,7 @@ public class StudentImportReviewDialog extends Dialog<ButtonType> {
 
         setTitle("Import Students - Clean Data");
         initModality(Modality.APPLICATION_MODAL);
+        com.schaccs.util.DialogTheme.apply(this);
         getDialogPane().getButtonTypes().addAll(CLOSE_TYPE);
 
         importValidRowsImmediately();

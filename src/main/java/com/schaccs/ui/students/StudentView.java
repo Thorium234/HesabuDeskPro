@@ -743,6 +743,7 @@ public class StudentView extends VBox implements MainLayout.Refreshable {
             return;
         }
         javafx.scene.control.TextInputDialog reason = new javafx.scene.control.TextInputDialog("Dropped out");
+        com.schaccs.util.DialogTheme.apply(reason);
         reason.setTitle("Write Off Bad Debt");
         reason.setHeaderText("Write off outstanding fees for:\n" + preview);
         reason.setContentText("Reason (e.g. dropout, transfer):");
@@ -778,6 +779,7 @@ public class StudentView extends VBox implements MainLayout.Refreshable {
         int defaultYear = com.schaccs.config.AppConfig.getInstance().getAcademicYear();
         javafx.scene.control.TextInputDialog yearDialog = new javafx.scene.control.TextInputDialog(
                 String.valueOf(defaultYear));
+        com.schaccs.util.DialogTheme.apply(yearDialog);
         yearDialog.setTitle("Fee Clearance Form");
         yearDialog.setHeaderText("Generate Fee Clearance Form for " + safe(student.getName())
                 + " (" + safe(student.getAdmissionNumber()) + ")");
@@ -1089,6 +1091,7 @@ public class StudentView extends VBox implements MainLayout.Refreshable {
         content.setPadding(new Insets(10));
 
         javafx.scene.control.Dialog<ButtonType> dialog = new javafx.scene.control.Dialog<>();
+        com.schaccs.util.DialogTheme.apply(dialog);
         dialog.setTitle("Import Fees Balance");
         dialog.setHeaderText("Select the academic year, then the class for this import");
         dialog.getDialogPane().setContent(content);

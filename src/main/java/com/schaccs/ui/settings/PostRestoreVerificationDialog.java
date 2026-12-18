@@ -43,12 +43,7 @@ public class PostRestoreVerificationDialog extends Dialog<Void> {
         setHeaderText("Post-restore verification wizard"
                 + (backupName == null || backupName.isBlank() ? "" : " — " + backupName));
         getDialogPane().getButtonTypes().addAll(RERUN, FINISH);
-        if (owner != null && owner.getScene() != null) {
-            getDialogPane().getStylesheets().addAll(owner.getScene().getStylesheets());
-        }
-        if (ThemeManager.getInstance().isDark()) {
-            getDialogPane().getStyleClass().add("dark");
-        }
+        com.schaccs.util.DialogTheme.apply(this);
 
         summaryLabel.setWrapText(true);
         summaryLabel.setMaxWidth(Double.MAX_VALUE);

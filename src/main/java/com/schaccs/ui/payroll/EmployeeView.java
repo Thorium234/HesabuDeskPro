@@ -659,6 +659,7 @@ public class EmployeeView extends VBox implements MainLayout.Refreshable {
 
     private void showSalaryDialog(Employee emp) {
         Dialog<SalaryStructure> dialog = new Dialog<>();
+        com.schaccs.util.DialogTheme.apply(dialog);
         dialog.setTitle("Salary Structure - " + emp.getFullName());
 
         ButtonType saveType = new ButtonType("Save", ButtonBar.ButtonData.OK_DONE);
@@ -733,6 +734,7 @@ public class EmployeeView extends VBox implements MainLayout.Refreshable {
         Alert alert = new Alert(Alert.AlertType.CONFIRMATION,
                 "Terminate employee " + emp.getFullName() + "?",
                 ButtonType.YES, ButtonType.NO);
+        com.schaccs.util.DialogTheme.apply(alert);
         alert.setHeaderText("Confirm Termination");
         alert.showAndWait().ifPresent(btn -> {
             if (btn == ButtonType.YES) {
@@ -802,6 +804,7 @@ public class EmployeeView extends VBox implements MainLayout.Refreshable {
                 new ButtonType("Skip Existing Records"),
                 ButtonType.CANCEL
         );
+        com.schaccs.util.DialogTheme.apply(modePrompt);
         modePrompt.setTitle("Employee Import Mode");
         modePrompt.setHeaderText("Importing: " + file.getName());
         Optional<ButtonType> choice = modePrompt.showAndWait();

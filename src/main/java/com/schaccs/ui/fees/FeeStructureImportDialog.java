@@ -93,6 +93,7 @@ public class FeeStructureImportDialog extends Stage {
         root.setPadding(new Insets(16));
         root.setPrefSize(520, 420);
         setScene(new javafx.scene.Scene(root));
+        com.schaccs.util.DialogTheme.apply(getScene(), owner);
         loadPreview();
     }
 

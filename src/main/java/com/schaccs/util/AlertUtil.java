@@ -24,6 +24,7 @@ public final class AlertUtil {
 
     public static boolean confirm(String title, String message) {
         Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+        com.schaccs.util.DialogTheme.apply(alert);
         alert.setTitle(title);
         alert.setHeaderText(null);
         alert.setContentText(message);
@@ -33,6 +34,7 @@ public final class AlertUtil {
 
     private static void show(Alert.AlertType type, String title, String message) {
         Alert alert = new Alert(type);
+        com.schaccs.util.DialogTheme.apply(alert);
         alert.setTitle(title);
         alert.setHeaderText(null);
         alert.setContentText(message);

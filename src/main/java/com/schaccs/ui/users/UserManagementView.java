@@ -222,6 +222,7 @@ public final class UserManagementView extends VBox {
                 new Label("Confirm password"), second);
 
         Dialog<String> dialog = new Dialog<>();
+        com.schaccs.util.DialogTheme.apply(dialog);
         dialog.setTitle("Reset password");
         dialog.setHeaderText("Set a temporary password. The user should change it after signing in.");
         dialog.getDialogPane().setContent(content);

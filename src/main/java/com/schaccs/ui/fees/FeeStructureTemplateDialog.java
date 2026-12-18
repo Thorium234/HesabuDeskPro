@@ -93,6 +93,7 @@ public class FeeStructureTemplateDialog extends Stage {
         root.setPrefSize(620, 460);
         VBox.setVgrow(templateList, Priority.ALWAYS);
         setScene(new javafx.scene.Scene(root));
+        com.schaccs.util.DialogTheme.apply(getScene(), owner);
     }
 
     private void saveTemplate(FeeStructure structure) {

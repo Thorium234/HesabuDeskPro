@@ -168,6 +168,7 @@ public class CalendarView extends VBox implements MainLayout.Refreshable {
     private void showPeriodDialog(TermPeriod existing) {
         boolean isEdit = existing != null;
         Dialog<ButtonType> dialog = new Dialog<>();
+        com.schaccs.util.DialogTheme.apply(dialog);
         dialog.setTitle(isEdit ? "Edit Term Period" : "Add Term Period");
         dialog.setHeaderText(isEdit ? "Update the term dates" : "Enter the term and its start/end dates");
 
@@ -222,6 +223,7 @@ public class CalendarView extends VBox implements MainLayout.Refreshable {
         content.setPadding(new Insets(10));
 
         Dialog<ButtonType> dialog = new Dialog<>();
+        com.schaccs.util.DialogTheme.apply(dialog);
         dialog.setTitle("Generate Academic Year");
         dialog.setHeaderText("Scaffold the three standard terms for a year");
         dialog.getDialogPane().setContent(content);

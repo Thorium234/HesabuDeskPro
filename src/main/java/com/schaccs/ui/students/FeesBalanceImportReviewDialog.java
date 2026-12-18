@@ -95,6 +95,7 @@ public class FeesBalanceImportReviewDialog extends Dialog<ButtonType> {
 
         setTitle("Import Fees Balance - Review");
         initModality(Modality.APPLICATION_MODAL);
+        com.schaccs.util.DialogTheme.apply(this);
         getDialogPane().getButtonTypes().addAll(CLOSE_TYPE);
 
         allRows.addAll(rows);

@@ -83,6 +83,7 @@ public class UpdateDialog extends Dialog<ButtonType> {
     private Animation notesAnimation;
 
     public UpdateDialog(GitHubRelease release, UpdateService service, boolean autoDownload) {
+        com.schaccs.util.DialogTheme.apply(this);
         ThemeManager theme = ThemeManager.getInstance();
         String surface = theme.getColor("SURFACE");
         String card = theme.getColor("CARD");
@@ -654,6 +655,7 @@ public class UpdateDialog extends Dialog<ButtonType> {
 
     public static void showError(String message) {
         Alert alert = new Alert(Alert.AlertType.ERROR);
+        com.schaccs.util.DialogTheme.apply(alert);
         alert.setTitle("Update Check");
         alert.setHeaderText("Couldn't check for updates");
         alert.setContentText(message == null || message.isBlank()

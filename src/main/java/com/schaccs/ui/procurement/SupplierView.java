@@ -252,6 +252,7 @@ public class SupplierView extends VBox implements MainLayout.Refreshable {
             }
         } else {
             TextInputDialog dialog = new TextInputDialog();
+            com.schaccs.util.DialogTheme.apply(dialog);
             dialog.setTitle("Blacklist Supplier");
             dialog.setHeaderText("Provide blacklist reason for " + selected.getBusinessName());
             dialog.setContentText("Reason:");

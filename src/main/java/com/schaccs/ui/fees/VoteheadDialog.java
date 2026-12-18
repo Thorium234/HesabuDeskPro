@@ -65,6 +65,7 @@ public class VoteheadDialog extends Stage {
         root.setPadding(new Insets(16));
         root.setPrefSize(400, 260);
         setScene(new javafx.scene.Scene(root));
+        com.schaccs.util.DialogTheme.apply(getScene(), owner);
     }
 
     private void save() {
