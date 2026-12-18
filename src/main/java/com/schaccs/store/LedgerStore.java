@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-public final class LedgerStore {
+public class LedgerStore {
 
     private static final LedgerStore INSTANCE = new LedgerStore();
 
@@ -21,7 +21,7 @@ public final class LedgerStore {
     private final ObservableList<LedgerEntry> ledgerEntries = FXCollections.observableArrayList();
     private final Map<AccountType, BigDecimal> accountBalances = new EnumMap<>(AccountType.class);
 
-    private LedgerStore() {
+    protected LedgerStore() {
         for (AccountType type : AccountType.values()) {
             accountBalances.put(type, CurrencyConfig.zero());
         }
