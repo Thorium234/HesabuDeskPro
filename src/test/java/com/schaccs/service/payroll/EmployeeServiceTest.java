@@ -1,7 +1,9 @@
 package com.schaccs.service.payroll;
 
+import com.schaccs.AuthenticatedTestSession;
 import com.schaccs.config.AppConfig;
 import com.schaccs.config.CurrencyConfig;
+import com.schaccs.enums.UserRole;
 import com.schaccs.model.payroll.Employee;
 import com.schaccs.model.payroll.SalaryStructure;
 import com.schaccs.store.EmployeeStore;
@@ -23,6 +25,7 @@ class EmployeeServiceTest {
 
     private EmployeeService service;
     private EmployeeStore store;
+    private AuthenticatedTestSession authenticatedTestSession;
 
     @BeforeEach
     void setUp() {
@@ -30,6 +33,7 @@ class EmployeeServiceTest {
         EmployeeStore.getInstance().clear();
         store = EmployeeStore.getInstance();
         service = new EmployeeService(store, new AuditService());
+        authenticatedTestSession = AuthenticatedTestSession.as("Test Bursar", UserRole.BURSAR);
         AppConfig.getInstance().setCurrentUser("admin@test.com");
     }
 
@@ -37,6 +41,10 @@ class EmployeeServiceTest {
     void tearDown() {
         PersistenceService.getInstance().clearAll();
         EmployeeStore.getInstance().clear();
+        if (authenticatedTestSession != null) {
+            authenticatedTestSession.close();
+            authenticatedTestSession = null;
+        }
     }
 
     private Employee makeEmployee(String empNo, String first, String last, String dept) {

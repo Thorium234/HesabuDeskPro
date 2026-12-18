@@ -1,9 +1,11 @@
 package com.schaccs.service;
 
+import com.schaccs.AuthenticatedTestSession;
 import com.schaccs.config.CurrencyConfig;
 import com.schaccs.enums.AcademicTerm;
 import com.schaccs.enums.BoardingStatus;
 import com.schaccs.enums.StudentStatus;
+import com.schaccs.enums.UserRole;
 import com.schaccs.model.fee.FeeStructure;
 import com.schaccs.model.fee.FeeStructureItem;
 import com.schaccs.model.student.MidTermStudent;
@@ -33,10 +35,12 @@ class MidTermEnrollmentServiceTest {
 
     private MidTermEnrollmentService service;
     private AcademicCalendarService calendar;
+    private AuthenticatedTestSession authenticatedTestSession;
 
     @BeforeEach
     void setUp() {
         PersistenceService.getInstance().clearAll();
+        authenticatedTestSession = AuthenticatedTestSession.as("Test Clerk", UserRole.CLERK);
         service = new MidTermEnrollmentService();
         calendar = new AcademicCalendarService();
         calendar.seedIfEmpty();
@@ -45,6 +49,10 @@ class MidTermEnrollmentServiceTest {
     @AfterEach
     void tearDown() {
         PersistenceService.getInstance().clearAll();
+        if (authenticatedTestSession != null) {
+            authenticatedTestSession.close();
+            authenticatedTestSession = null;
+        }
     }
 
     private Student createStudent() {

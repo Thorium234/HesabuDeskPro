@@ -1,11 +1,13 @@
 package com.schaccs.service;
 
+import com.schaccs.AuthenticatedTestSession;
 import com.schaccs.config.CurrencyConfig;
 import com.schaccs.enums.AcademicTerm;
 import com.schaccs.enums.BoardingStatus;
 import com.schaccs.enums.DurationUnit;
 import com.schaccs.enums.StudentStatus;
 import com.schaccs.enums.TermStatus;
+import com.schaccs.enums.UserRole;
 import com.schaccs.model.fee.FeeAllocation;
 import com.schaccs.model.fee.FeeStructure;
 import com.schaccs.model.fee.FeeStructureItem;
@@ -36,16 +38,22 @@ import static org.junit.jupiter.api.Assertions.*;
 class AcademicCalendarServiceTest {
 
     private AcademicCalendarService service;
+    private AuthenticatedTestSession authenticatedTestSession;
 
     @BeforeEach
     void setUp() {
         PersistenceService.getInstance().clearAll();
+        authenticatedTestSession = AuthenticatedTestSession.as("Test Clerk", UserRole.CLERK);
         service = new AcademicCalendarService();
     }
 
     @AfterEach
     void tearDown() {
         PersistenceService.getInstance().clearAll();
+        if (authenticatedTestSession != null) {
+            authenticatedTestSession.close();
+            authenticatedTestSession = null;
+        }
     }
 
     private Student createStudent(String form, Integer academicYear) {

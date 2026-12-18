@@ -1,5 +1,6 @@
 package com.schaccs.service;
 
+import com.schaccs.AuthenticatedTestSession;
 import com.schaccs.accounting.DoubleEntryEngine;
 import com.schaccs.config.CurrencyConfig;
 import com.schaccs.enums.AcademicTerm;
@@ -7,6 +8,7 @@ import com.schaccs.enums.AccountType;
 import com.schaccs.enums.BoardingStatus;
 import com.schaccs.enums.StudentStatus;
 import com.schaccs.enums.TransactionType;
+import com.schaccs.enums.UserRole;
 import com.schaccs.model.finance.FinancialTransaction;
 import com.schaccs.model.finance.Votehead;
 import com.schaccs.model.student.Student;
@@ -32,14 +34,21 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class BadDebtWriteOffServiceTest {
 
+    private AuthenticatedTestSession authenticatedTestSession;
+
     @BeforeEach
     void setUp() {
         PersistenceService.getInstance().clearAll();
+        authenticatedTestSession = AuthenticatedTestSession.as("Test Bursar", UserRole.BURSAR);
     }
 
     @AfterEach
     void tearDown() {
         PersistenceService.getInstance().clearAll();
+        if (authenticatedTestSession != null) {
+            authenticatedTestSession.close();
+            authenticatedTestSession = null;
+        }
     }
 
     private void structure(String code, String name, BigDecimal amount) {
