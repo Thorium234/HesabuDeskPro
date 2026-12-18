@@ -70,7 +70,10 @@ public class TrialBalanceAlertService {
     /** Forces the monthly check for the month of {@code day} and records the result. */
     public AlertResult runCheck(LocalDate day) {
         LocalDate date = day != null ? day : LocalDate.now();
-        String month = YearMonth.from(date).toString();
+        YearMonth yearMonth = YearMonth.from(date);
+        String month = yearMonth.toString();
+        String monthLabel = yearMonth.getMonth().getDisplayName(
+                java.time.format.TextStyle.FULL, java.util.Locale.ENGLISH) + " " + yearMonth.getYear();
 
         BigDecimal debits = CurrencyConfig.zero();
         BigDecimal credits = CurrencyConfig.zero();
@@ -84,9 +87,9 @@ public class TrialBalanceAlertService {
         boolean balanced = debits.compareTo(credits) == 0;
 
         String message = balanced
-                ? "Monthly trial balance for " + month + " is in balance (KES "
+                ? "Monthly trial balance for " + monthLabel + " is in balance (KES "
                 + com.schaccs.util.CurrencyUtil.formatPlain(debits) + ")."
-                : "Monthly trial balance for " + month + " is OUT OF BALANCE: debits KES "
+                : "Trial balance for " + monthLabel + " is out of balance: debits KES "
                 + com.schaccs.util.CurrencyUtil.formatPlain(debits) + " vs credits KES "
                 + com.schaccs.util.CurrencyUtil.formatPlain(credits) + ".";
 

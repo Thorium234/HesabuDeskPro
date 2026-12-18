@@ -97,7 +97,8 @@ class TrialBalanceAlertServiceTest {
                 service.runIfDue(LocalDate.of(2026, 6, 15));
         assertTrue(result.isPresent());
         assertFalse(result.get().balanced());
-        assertTrue(result.get().message().contains("OUT OF BALANCE"));
+        assertTrue(result.get().message().toLowerCase().contains("out of balance"));
+        assertTrue(result.get().message().contains("June 2026"));
 
         Optional<TrialBalanceAlertService.AlertResult> alert =
                 service.activeAlert(LocalDate.of(2026, 6, 20));

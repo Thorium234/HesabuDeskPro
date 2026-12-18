@@ -239,6 +239,13 @@
 }
 
 /* ---- Dialogs ---- */
+.dark.dialog-pane,
+.dark.dialog-pane .header-panel {
+    -fx-background-color: #1E1E1E;
+}
+.dark.dialog-pane .header-panel .label {
+    -fx-text-fill: #E0E0E0;
+}
 .dark .dialog-pane {
     -fx-background-color: #1E1E1E;
 }
