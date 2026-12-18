@@ -25,6 +25,7 @@ import com.schaccs.ui.audit.AuditLogView;
 import com.schaccs.ui.banking.BankReconciliationView;
 import com.schaccs.ui.receipts.ReceiptView;
 import com.schaccs.ui.reports.ReportsView;
+import com.schaccs.ui.statistics.StatisticsView;
 import com.schaccs.ui.school.SchoolCustomView;
 import com.schaccs.ui.assets.FixedAssetView;
 import com.schaccs.ui.settings.SettingsView;
@@ -167,6 +168,7 @@ public class MainApplication extends Application {
         layout.register(Sidebar.VOUCHERS, Sidebar.VOUCHERS, VoucherView::new);
         layout.register(Sidebar.USERS, Sidebar.USERS, UserManagementView::new);
         layout.register(Sidebar.REPORTS, Sidebar.REPORTS, ReportsView::new);
+        layout.register(Sidebar.STATISTICS, Sidebar.STATISTICS, StatisticsView::new);
         layout.register(Sidebar.FEE_REMINDER, Sidebar.FEE_REMINDER, FeeReminderView::new);
         layout.register(Sidebar.CLEARANCE_FORM, Sidebar.CLEARANCE_FORM, ClearanceFormView::new);
         layout.register(Sidebar.SMS, Sidebar.SMS, SmsView::new);

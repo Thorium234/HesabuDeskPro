@@ -46,6 +46,7 @@ public class Sidebar extends VBox {
     public static final String SUPPLIERS = "Suppliers";
     public static final String CONTRACTS = "Contracts";
     public static final String SETTINGS = "Settings";
+    public static final String STATISTICS = "Statistics";
     public static final String HELP = "Help / Troubleshoot";
 
     private final Map<String, Button> buttons = new LinkedHashMap<>();
@@ -99,6 +100,7 @@ public class Sidebar extends VBox {
         addNav(navContent, SUPPLIERS, "Suppliers", FontAwesomeSolid.TRUCK);
         addNav(navContent, CONTRACTS, "Contracts", FontAwesomeSolid.FILE_CONTRACT);
         addNav(navContent, SCHOOL_CUSTOM, "School Custom", FontAwesomeSolid.SLIDERS_H);
+        addNav(navContent, STATISTICS, "Statistics", FontAwesomeSolid.CHART_LINE);
         addNav(navContent, SETTINGS, "Settings", FontAwesomeSolid.COGS);
 
         ScrollPane scrollPane = new ScrollPane(navContent);
@@ -211,5 +213,5 @@ public class Sidebar extends VBox {
             FEES, PAY, RECEIPTS, VOUCHERS, USERS, REPORTS, AUDIT_LOG, SCHOOL_ACCOUNTS,
             BANK_RECONCILIATION, SYNC, FEE_REMINDER, CLEARANCE_FORM, SMS, FIXED_ASSETS,
             EMPLOYEES, PAYROLL, SCHOOL_CUSTOM, PROCUREMENT, TENDERS, SUPPLIERS, CONTRACTS,
-            SETTINGS, HELP);
+            SETTINGS, STATISTICS, HELP);
 }
