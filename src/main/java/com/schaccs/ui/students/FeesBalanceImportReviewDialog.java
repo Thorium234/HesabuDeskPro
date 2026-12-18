@@ -22,6 +22,7 @@ import javafx.scene.control.Spinner;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
+import javafx.scene.control.Tooltip;
 import javafx.scene.control.cell.CheckBoxTableCell;
 import javafx.scene.control.cell.ComboBoxTableCell;
 import javafx.scene.control.cell.TextFieldTableCell;
@@ -133,23 +134,27 @@ public class FeesBalanceImportReviewDialog extends Dialog<ButtonType> {
         summaryLabel.setWrapText(true);
         summaryLabel.setMaxWidth(Double.MAX_VALUE);
         Label hint = new Label("Nothing is imported until you click Confirm & Import. "
-                + "Each sheet is booked into its own derived workbook year (the Year column). "
+                + "Each sheet is booked into its own derived workbook year (the Year column).\n"
                 + "Fix any held rows inline (or uncheck a row to skip it); informational notes "
                 + "(credit balance, penalty, totals mismatch) do not block import.");
         hint.getStyleClass().add("muted");
         hint.setWrapText(true);
+        hint.setPrefWidth(200);
+        hint.setMaxWidth(Double.MAX_VALUE);
+        hint.setMinHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
 
         Button confirmBtn = new Button("Confirm & Import");
-        confirmBtn.getStyleClass().add("primary");
+        confirmBtn.getStyleClass().add("primary-button");
         confirmBtn.setOnAction(e -> confirmImport());
         HBox.setHgrow(summaryLabel, Priority.ALWAYS);
         HBox toolbar = new HBox(10, summaryLabel, confirmBtn);
         toolbar.setAlignment(Pos.CENTER_LEFT);
 
+        VBox.setVgrow(table, Priority.ALWAYS);
         VBox content = new VBox(10, buildBatchContextPanel(), buildTableSelectorPanel(), toolbar, table, hint);
         content.setPadding(new Insets(8));
         getDialogPane().setContent(content);
-        getDialogPane().setPrefSize(1560, 680);
+        com.schaccs.util.DialogTheme.fitToScreen(this, 1560, 680);
     }
 
     /**
@@ -179,7 +184,7 @@ public class FeesBalanceImportReviewDialog extends Dialog<ButtonType> {
 
         contextStream.setEditable(true);
         contextStream.setPromptText("Stream (optional)");
-        contextStream.setPrefWidth(130);
+        contextStream.setPrefWidth(150);
         ObservableList<String> streamItems = FXCollections.observableArrayList();
         if (!SchoolCustomStore.getInstance().getStreams().isEmpty()) {
             SchoolCustomStore.getInstance().getStreams().forEach(s -> streamItems.add(s.getName()));
@@ -190,11 +195,14 @@ public class FeesBalanceImportReviewDialog extends Dialog<ButtonType> {
 
         contextScope.getSelectionModel().selectFirst();
         contextScope.setPrefWidth(170);
-        applyContextButton.getStyleClass().add("primary");
+        applyContextButton.getStyleClass().add("primary-button");
         applyContextButton.setOnAction(e -> applyBatchContext());
 
         contextStatusLabel.getStyleClass().add("muted");
         contextStatusLabel.setWrapText(true);
+        contextStatusLabel.setPrefWidth(200);
+        contextStatusLabel.setMaxWidth(Double.MAX_VALUE);
+        contextStatusLabel.setMinHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
         contextStatusLabel.setText("Rows showing \"Class not inferred\" stay held here. Pick the class this "
                 + "workbook covers and Apply - their Form column is filled automatically and they import at once.");
 
@@ -334,32 +342,32 @@ public class FeesBalanceImportReviewDialog extends Dialog<ButtonType> {
     private void buildTable() {
         table.setEditable(true);
 
-        TableColumn<FeesBalanceRow, Boolean> include = new TableColumn<>("Import");
+        TableColumn<FeesBalanceRow, Boolean> include = new TableColumn<>("Incl.");
         include.setCellValueFactory(c -> c.getValue().includeProperty());
         include.setCellFactory(CheckBoxTableCell.forTableColumn(include));
         include.setEditable(true);
-        include.setPrefWidth(60);
+        include.setPrefWidth(50);
 
         TableColumn<FeesBalanceRow, String> sheet = new TableColumn<>("Sheet");
         sheet.setCellValueFactory(c -> c.getValue().sheetNameProperty());
-        sheet.setPrefWidth(90);
+        sheet.setPrefWidth(70);
 
         TableColumn<FeesBalanceRow, String> yearCol = new TableColumn<>("Year");
         yearCol.setCellValueFactory(c -> new SimpleStringProperty(
                 c.getValue().getSheetYear() == null ? "" : String.valueOf(c.getValue().getSheetYear())));
         yearCol.setPrefWidth(55);
 
-        TableColumn<FeesBalanceRow, String> tableCol = new TableColumn<>("Table");
+        TableColumn<FeesBalanceRow, String> tableCol = new TableColumn<>("Tbl");
         tableCol.setCellValueFactory(c -> new SimpleStringProperty(
                 c.getValue().getSheetTableCount() > 1
                         ? "Table " + c.getValue().getTableIndex() + "/" + c.getValue().getSheetTableCount()
                         : ""));
-        tableCol.setPrefWidth(70);
+        tableCol.setPrefWidth(50);
 
-        TableColumn<FeesBalanceRow, String> rowNo = new TableColumn<>("Row");
+        TableColumn<FeesBalanceRow, String> rowNo = new TableColumn<>("#");
         rowNo.setCellValueFactory(c -> new SimpleStringProperty(
                 c.getValue().getRowNumber() == 0 ? "" : String.valueOf(c.getValue().getRowNumber())));
-        rowNo.setPrefWidth(45);
+        rowNo.setPrefWidth(40);
 
         TableColumn<FeesBalanceRow, String> adm = new TableColumn<>("Adm No");
         adm.setCellValueFactory(c -> c.getValue().admissionNumberProperty());
@@ -368,7 +376,7 @@ public class FeesBalanceImportReviewDialog extends Dialog<ButtonType> {
             e.getRowValue().setAdmissionNumber(e.getNewValue());
             afterEdit();
         });
-        adm.setPrefWidth(90);
+        adm.setPrefWidth(75);
 
         TableColumn<FeesBalanceRow, String> name = new TableColumn<>("Name");
         name.setCellValueFactory(c -> c.getValue().nameProperty());
@@ -377,7 +385,7 @@ public class FeesBalanceImportReviewDialog extends Dialog<ButtonType> {
             e.getRowValue().setName(e.getNewValue());
             afterEdit();
         });
-        name.setPrefWidth(210);
+        name.setPrefWidth(125);
 
         TableColumn<FeesBalanceRow, String> form = new TableColumn<>("Form");
         form.setCellValueFactory(c -> c.getValue().formClassProperty());
@@ -386,7 +394,7 @@ public class FeesBalanceImportReviewDialog extends Dialog<ButtonType> {
             e.getRowValue().setFormClass(e.getNewValue());
             afterEdit();
         });
-        form.setPrefWidth(75);
+        form.setPrefWidth(60);
 
         TableColumn<FeesBalanceRow, String> stream = new TableColumn<>("Stream");
         stream.setCellValueFactory(c -> c.getValue().streamProperty());
@@ -404,12 +412,13 @@ public class FeesBalanceImportReviewDialog extends Dialog<ButtonType> {
             e.getRowValue().setBoardingStatus(e.getNewValue());
             afterEdit();
         });
-        boarding.setPrefWidth(95);
+        boarding.setPrefWidth(90);
 
         TableColumn<FeesBalanceRow, String> cfees = moneyColumn("C/FEES", r -> r.getCurrentFees(), false);
         TableColumn<FeesBalanceRow, String> arrears = moneyColumn("Arrears", r -> r.getArrears(), false);
         TableColumn<FeesBalanceRow, String> penalty = moneyColumn("Penalty", r -> r.getPenalty(), false);
-        TableColumn<FeesBalanceRow, String> balance = moneyColumn("Balance to Import", FeesBalanceRow::getBalance, true);
+        TableColumn<FeesBalanceRow, String> balance = moneyColumn("Balance", FeesBalanceRow::getBalance, true);
+        balance.setPrefWidth(100);
         balance.setOnEditCommit(e -> {
             BigDecimal value = parseAmount(e.getNewValue());
             if (value != null) {
@@ -421,7 +430,7 @@ public class FeesBalanceImportReviewDialog extends Dialog<ButtonType> {
 
         TableColumn<FeesBalanceRow, String> status = new TableColumn<>("Match");
         status.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getMatchStatus()));
-        status.setPrefWidth(75);
+        status.setPrefWidth(70);
 
         TableColumn<FeesBalanceRow, String> notes = new TableColumn<>("Warnings / Notes");
         notes.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getWarningText()));
@@ -430,6 +439,7 @@ public class FeesBalanceImportReviewDialog extends Dialog<ButtonType> {
             protected void updateItem(String item, boolean empty) {
                 super.updateItem(item, empty);
                 getStyleClass().removeAll("import-error-text", "import-ok-text");
+                setTooltip(null);
                 if (empty || item == null || item.isBlank()) {
                     setText(empty ? null : "OK");
                     if (!empty) {
@@ -438,10 +448,11 @@ public class FeesBalanceImportReviewDialog extends Dialog<ButtonType> {
                 } else {
                     setText(item);
                     getStyleClass().add("import-error-text");
+                    setTooltip(new Tooltip(item));
                 }
             }
         });
-        notes.setPrefWidth(360);
+        notes.setPrefWidth(145);
 
         @SuppressWarnings("unchecked")
         var columns = new TableColumn[]{include, sheet, yearCol, tableCol, rowNo, adm, name, form, stream, boarding,
@@ -460,7 +471,7 @@ public class FeesBalanceImportReviewDialog extends Dialog<ButtonType> {
                 value.apply(c.getValue()) == null ? "" : CurrencyConfig.formatPlain(value.apply(c.getValue()))));
         column.setCellFactory(c -> new TextFieldTableCell<>());
         column.setEditable(editable);
-        column.setPrefWidth(110);
+        column.setPrefWidth(80);
         return column;
     }
 

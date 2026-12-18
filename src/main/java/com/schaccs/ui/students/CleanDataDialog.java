@@ -87,7 +87,7 @@ public class CleanDataDialog extends Dialog<ButtonType> {
         tabPane.getTabs().addAll(studentsTab, feesTab);
 
         getDialogPane().setContent(tabPane);
-        getDialogPane().setPrefSize(1580, 680);
+        com.schaccs.util.DialogTheme.fitToScreen(this, 1580, 680);
 
         loadStudentRows();
         loadFeesRows();
@@ -144,7 +144,7 @@ public class CleanDataDialog extends Dialog<ButtonType> {
             syncRaw(e.getRowValue(), "admissionnumber", e.getNewValue());
             afterEdit(e.getRowValue());
         });
-        adm.setPrefWidth(110);
+        adm.setPrefWidth(80);
 
         TableColumn<Student, String> name = new TableColumn<>("Full Name");
         name.setCellValueFactory(c -> c.getValue().nameProperty());
@@ -160,7 +160,7 @@ public class CleanDataDialog extends Dialog<ButtonType> {
             syncRaw(e.getRowValue(), "fullname", e.getNewValue());
             afterEdit(e.getRowValue());
         });
-        name.setPrefWidth(180);
+        name.setPrefWidth(120);
 
         TableColumn<Student, String> gender = new TableColumn<>("Gender");
         gender.setCellValueFactory(c -> c.getValue().genderProperty());
@@ -176,7 +176,7 @@ public class CleanDataDialog extends Dialog<ButtonType> {
             syncRaw(e.getRowValue(), "gender", e.getNewValue());
             afterEdit(e.getRowValue());
         });
-        gender.setPrefWidth(80);
+        gender.setPrefWidth(70);
 
         TableColumn<Student, String> cls = new TableColumn<>("Form Class");
         cls.setCellValueFactory(c -> c.getValue().formClassProperty());
@@ -192,7 +192,7 @@ public class CleanDataDialog extends Dialog<ButtonType> {
             syncRaw(e.getRowValue(), "formclass", e.getNewValue());
             afterEdit(e.getRowValue());
         });
-        cls.setPrefWidth(110);
+        cls.setPrefWidth(90);
 
         TableColumn<Student, String> stream = new TableColumn<>("Stream");
         stream.setCellValueFactory(c -> c.getValue().streamProperty());
@@ -225,7 +225,7 @@ public class CleanDataDialog extends Dialog<ButtonType> {
                     e.getNewValue() == null ? "" : e.getNewValue().getDisplayName());
             afterEdit(e.getRowValue());
         });
-        boarding.setPrefWidth(95);
+        boarding.setPrefWidth(90);
 
         TableColumn<Student, String> phone = new TableColumn<>("Phone");
         phone.setCellValueFactory(c -> c.getValue().phoneProperty());
@@ -241,7 +241,7 @@ public class CleanDataDialog extends Dialog<ButtonType> {
             syncRaw(e.getRowValue(), "phone", e.getNewValue());
             afterEdit(e.getRowValue());
         });
-        phone.setPrefWidth(130);
+        phone.setPrefWidth(85);
 
         TableColumn<Student, String> parent = new TableColumn<>("Parent/Guardian");
         parent.setCellValueFactory(c -> c.getValue().parentNameProperty());
@@ -257,7 +257,7 @@ public class CleanDataDialog extends Dialog<ButtonType> {
             syncRaw(e.getRowValue(), "parentname", e.getNewValue());
             afterEdit(e.getRowValue());
         });
-        parent.setPrefWidth(140);
+        parent.setPrefWidth(125);
 
         TableColumn<Student, StudentStatus> status = new TableColumn<>("Status");
         status.setCellValueFactory(c -> c.getValue().statusProperty());
@@ -274,7 +274,7 @@ public class CleanDataDialog extends Dialog<ButtonType> {
                     e.getNewValue() == null ? "" : e.getNewValue().getDisplayName());
             afterEdit(e.getRowValue());
         });
-        status.setPrefWidth(90);
+        status.setPrefWidth(60);
 
         TableColumn<Student, String> academicYear = new TableColumn<>("Academic Year");
         academicYear.setCellValueFactory(c -> new SimpleStringProperty(
@@ -292,9 +292,9 @@ public class CleanDataDialog extends Dialog<ButtonType> {
             syncRaw(e.getRowValue(), "academicyear", value);
             afterEdit(e.getRowValue());
         });
-        academicYear.setPrefWidth(110);
+        academicYear.setPrefWidth(105);
 
-        TableColumn<Student, String> yearOfAdmission = new TableColumn<>("Year of Admission");
+        TableColumn<Student, String> yearOfAdmission = new TableColumn<>("Admission Year");
         yearOfAdmission.setCellValueFactory(c -> new SimpleStringProperty(
                 c.getValue().getYearOfAdmission() == null ? "" : String.valueOf(c.getValue().getYearOfAdmission())));
         yearOfAdmission.setCellFactory(c -> new TextFieldTableCell<>() {
@@ -333,7 +333,7 @@ public class CleanDataDialog extends Dialog<ButtonType> {
                 }
             }
         });
-        errorsCol.setPrefWidth(430);
+        errorsCol.setPrefWidth(205);
 
         @SuppressWarnings("unchecked")
         var columns = new TableColumn[]{adm, name, gender, cls, stream, boarding, phone, parent, status,

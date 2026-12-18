@@ -265,6 +265,31 @@
     -fx-text-fill: #E0E0E0;
 }
 
+/* Standard dialog action buttons (OK, Cancel, Close) in dark mode. */
+.dark.dialog-pane .button-bar .button {
+    -fx-background-color: #2A2A2A;
+    -fx-text-fill: #E0E0E0;
+    -fx-border-color: #444444;
+    -fx-border-radius: 4;
+    -fx-background-radius: 4;
+}
+.dark.dialog-pane .button-bar .button:hover {
+    -fx-background-color: #3A3A3A;
+}
+.dark.dialog-pane .button-bar .button:default {
+    -fx-background-color: #1B4F72;
+    -fx-text-fill: white;
+    -fx-border-color: #5DADE2;
+}
+.dark.dialog-pane .button-bar .button.danger-button {
+    -fx-background-color: #C0392B;
+    -fx-text-fill: white;
+    -fx-border-color: transparent;
+}
+.dark.dialog-pane .button-bar .button.danger-button:hover {
+    -fx-background-color: #E74C3C;
+}
+
 /* ---- Pay labels ---- */
 .dark .pay-label {
     -fx-text-fill: #9E9E9E;
@@ -402,6 +427,12 @@
 /* ---- Tab Pane ---- */
 .dark .tab-pane .tab-header-area {
     -fx-background-color: #1A1A1A;
+}
+.dark .tab-pane .tab-header-area .tab-header-background {
+    -fx-background-color: #1A1A1A;
+}
+.dark .tab-pane .tab:selected .tab-label {
+    -fx-text-fill: #E0E0E0;
 }
 .dark .tab-pane .tab {
     -fx-background-color: #2A2A2A;

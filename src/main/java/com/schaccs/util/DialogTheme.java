@@ -1,9 +1,11 @@
 package com.schaccs.util;
 
 import com.schaccs.config.ThemeManager;
+import javafx.geometry.Rectangle2D;
 import javafx.scene.Scene;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.DialogPane;
+import javafx.stage.Screen;
 import javafx.stage.Window;
 
 import java.util.List;
@@ -37,6 +39,20 @@ public final class DialogTheme {
         if (ThemeManager.getInstance().isDark()) {
             pane.getStyleClass().add("dark");
         }
+    }
+
+    /**
+     * Sets the preferred dialog size, clamped to the screen work area so large
+     * dialogs still fit on small displays instead of opening off-screen.
+     */
+    public static void fitToScreen(Dialog<?> dialog, double prefWidth, double prefHeight) {
+        if (dialog == null || dialog.getDialogPane() == null) {
+            return;
+        }
+        Rectangle2D bounds = Screen.getPrimary().getVisualBounds();
+        double width = Math.min(prefWidth, Math.max(640, bounds.getWidth() - 80));
+        double height = Math.min(prefHeight, Math.max(420, bounds.getHeight() - 100));
+        dialog.getDialogPane().setPrefSize(width, height);
     }
 
     /** Styles a Scene belonging to a stage-based dialog and applies the current theme. */

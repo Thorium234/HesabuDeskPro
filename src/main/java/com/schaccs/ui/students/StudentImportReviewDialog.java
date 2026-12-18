@@ -97,19 +97,23 @@ public class StudentImportReviewDialog extends Dialog<ButtonType> {
         summaryLabel.setWrapText(true);
         summaryLabel.setMaxWidth(Double.MAX_VALUE);
         Label hint = new Label("Clean Data: the rows below carry mistakes and were held back. "
-                + "Double-click a red cell to edit it; a row is imported automatically the moment its mistakes "
-                + "are cleared and it leaves this list. Already-correct rows were committed immediately.");
+                + "Double-click a red cell to edit it; a row is imported automatically the moment\n"
+                + "its mistakes are cleared and it leaves this list. Already-correct rows were committed immediately.");
         hint.getStyleClass().add("muted");
         hint.setWrapText(true);
+        hint.setPrefWidth(200);
+        hint.setMaxWidth(Double.MAX_VALUE);
+        hint.setMinHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
 
         HBox.setHgrow(summaryLabel, Priority.ALWAYS);
         HBox toolbar = new HBox(10, summaryLabel);
         toolbar.setAlignment(Pos.CENTER_LEFT);
 
+        VBox.setVgrow(table, Priority.ALWAYS);
         VBox content = new VBox(10, buildBatchContextPanel(), toolbar, table, hint);
         content.setPadding(new Insets(8));
         getDialogPane().setContent(content);
-        getDialogPane().setPrefSize(1480, 660);
+        com.schaccs.util.DialogTheme.fitToScreen(this, 1480, 660);
     }
 
     /**
@@ -137,7 +141,7 @@ public class StudentImportReviewDialog extends Dialog<ButtonType> {
 
         contextStream.setEditable(true);
         contextStream.setPromptText("Stream (optional)");
-        contextStream.setPrefWidth(130);
+        contextStream.setPrefWidth(150);
         ObservableList<String> streamItems = FXCollections.observableArrayList();
         if (!SchoolCustomStore.getInstance().getStreams().isEmpty()) {
             SchoolCustomStore.getInstance().getStreams().forEach(s -> streamItems.add(s.getName()));
@@ -148,13 +152,16 @@ public class StudentImportReviewDialog extends Dialog<ButtonType> {
 
         contextScope.getSelectionModel().selectFirst();
         contextScope.setPrefWidth(170);
-        applyContextButton.getStyleClass().add("primary");
+        applyContextButton.getStyleClass().add("primary-button");
         applyContextButton.setOnAction(e -> applyBatchContext());
 
         contextStatusLabel.getStyleClass().add("muted");
         contextStatusLabel.setWrapText(true);
+        contextStatusLabel.setPrefWidth(200);
+        contextStatusLabel.setMaxWidth(Double.MAX_VALUE);
+        contextStatusLabel.setMinHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
         contextStatusLabel.setText("Optional: pick the academic year, then the class this intake belongs to "
-                + "(Form 1-6 or Grade 8-12) and an optional stream, then Apply. "
+                + "(Form 1-6 or Grade 8-12) and an optional stream, then Apply.\n"
                 + "Blank cells are filled (or every row when you choose Overwrite), the class is created in "
                 + "the school registry, and rows that become valid import immediately.");
 
@@ -271,7 +278,7 @@ public class StudentImportReviewDialog extends Dialog<ButtonType> {
             syncRaw(e.getRowValue(), "admissionnumber", e.getNewValue());
             afterEdit(e.getRowValue());
         });
-        adm.setPrefWidth(110);
+        adm.setPrefWidth(80);
 
         TableColumn<Student, String> name = new TableColumn<>("Full Name");
         name.setCellValueFactory(c -> c.getValue().nameProperty());
@@ -287,7 +294,7 @@ public class StudentImportReviewDialog extends Dialog<ButtonType> {
             syncRaw(e.getRowValue(), "fullname", e.getNewValue());
             afterEdit(e.getRowValue());
         });
-        name.setPrefWidth(170);
+        name.setPrefWidth(120);
 
         TableColumn<Student, String> gender = new TableColumn<>("Gender");
         gender.setCellValueFactory(c -> c.getValue().genderProperty());
@@ -303,9 +310,9 @@ public class StudentImportReviewDialog extends Dialog<ButtonType> {
             syncRaw(e.getRowValue(), "gender", e.getNewValue());
             afterEdit(e.getRowValue());
         });
-        gender.setPrefWidth(80);
+        gender.setPrefWidth(70);
 
-        TableColumn<Student, String> cls = new TableColumn<>("Class (Form/Grade)");
+        TableColumn<Student, String> cls = new TableColumn<>("Class");
         cls.setCellValueFactory(c -> c.getValue().formClassProperty());
         cls.setCellFactory(c -> new TextFieldTableCell<>() {
             @Override
@@ -319,7 +326,7 @@ public class StudentImportReviewDialog extends Dialog<ButtonType> {
             syncRaw(e.getRowValue(), "formclass", e.getNewValue());
             afterEdit(e.getRowValue());
         });
-        cls.setPrefWidth(100);
+        cls.setPrefWidth(80);
 
         TableColumn<Student, String> stream = new TableColumn<>("Stream");
         stream.setCellValueFactory(c -> c.getValue().streamProperty());
@@ -352,7 +359,7 @@ public class StudentImportReviewDialog extends Dialog<ButtonType> {
                     e.getNewValue() == null ? "" : e.getNewValue().getDisplayName());
             afterEdit(e.getRowValue());
         });
-        boarding.setPrefWidth(95);
+        boarding.setPrefWidth(80);
 
         TableColumn<Student, String> phone = new TableColumn<>("Phone");
         phone.setCellValueFactory(c -> c.getValue().phoneProperty());
@@ -368,7 +375,7 @@ public class StudentImportReviewDialog extends Dialog<ButtonType> {
             syncRaw(e.getRowValue(), "phone", e.getNewValue());
             afterEdit(e.getRowValue());
         });
-        phone.setPrefWidth(120);
+        phone.setPrefWidth(85);
 
         TableColumn<Student, String> parent = new TableColumn<>("Parent/Guardian");
         parent.setCellValueFactory(c -> c.getValue().parentNameProperty());
@@ -384,7 +391,7 @@ public class StudentImportReviewDialog extends Dialog<ButtonType> {
             syncRaw(e.getRowValue(), "parentname", e.getNewValue());
             afterEdit(e.getRowValue());
         });
-        parent.setPrefWidth(130);
+        parent.setPrefWidth(125);
 
         TableColumn<Student, StudentStatus> status = new TableColumn<>("Status");
         status.setCellValueFactory(c -> c.getValue().statusProperty());
@@ -401,7 +408,7 @@ public class StudentImportReviewDialog extends Dialog<ButtonType> {
                     e.getNewValue() == null ? "" : e.getNewValue().getDisplayName());
             afterEdit(e.getRowValue());
         });
-        status.setPrefWidth(90);
+        status.setPrefWidth(60);
 
         TableColumn<Student, String> academicYear = new TableColumn<>("Academic Year");
         academicYear.setCellValueFactory(c -> new SimpleStringProperty(
@@ -419,9 +426,9 @@ public class StudentImportReviewDialog extends Dialog<ButtonType> {
             syncRaw(e.getRowValue(), "academicyear", value);
             afterEdit(e.getRowValue());
         });
-        academicYear.setPrefWidth(110);
+        academicYear.setPrefWidth(105);
 
-        TableColumn<Student, String> yearOfAdmission = new TableColumn<>("Year of Admission");
+        TableColumn<Student, String> yearOfAdmission = new TableColumn<>("Admission Year");
         yearOfAdmission.setCellValueFactory(c -> new SimpleStringProperty(
                 c.getValue().getYearOfAdmission() == null ? "" : String.valueOf(c.getValue().getYearOfAdmission())));
         yearOfAdmission.setCellFactory(c -> new TextFieldTableCell<>() {
@@ -446,6 +453,7 @@ public class StudentImportReviewDialog extends Dialog<ButtonType> {
             public void updateItem(String item, boolean empty) {
                 super.updateItem(item, empty);
                 getStyleClass().removeAll("import-error-text", "import-ok-text");
+                setTooltip(null);
                 if (empty || item == null || item.isBlank()) {
                     setText(empty ? null : "OK");
                     if (!empty) {
@@ -454,10 +462,11 @@ public class StudentImportReviewDialog extends Dialog<ButtonType> {
                 } else {
                     setText(item);
                     getStyleClass().add("import-error-text");
+                    setTooltip(new Tooltip(item));
                 }
             }
         });
-        errorsCol.setPrefWidth(220);
+        errorsCol.setPrefWidth(185);
 
         @SuppressWarnings("unchecked")
         var columns = new TableColumn[]{adm, name, gender, cls, stream, boarding, phone, parent, status,
