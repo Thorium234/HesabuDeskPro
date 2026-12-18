@@ -88,30 +88,26 @@ public class StudentService {
                         "Updated student record for " + student.getName() + " ("
                                 + student.getFormClass() + ", " + student.getBoardingStatus() + ")");
             } else {
-                auditFieldChange("Student", student.getId(), "Admission number",
-                        before.getAdmissionNumber(), student.getAdmissionNumber(), actor);
-                auditFieldChange("Student", student.getId(), "Name",
-                        before.getName(), student.getName(), actor);
-                auditFieldChange("Student", student.getId(), "Class",
-                        before.getFormClass(), student.getFormClass(), actor);
-                auditFieldChange("Student", student.getId(), "Stream",
-                        before.getStream(), student.getStream(), actor);
-                auditFieldChange("Student", student.getId(), "Gender",
-                        before.getGender(), student.getGender(), actor);
-                auditFieldChange("Student", student.getId(), "Boarding status",
+                java.util.Map<String, String[]> changes = new java.util.LinkedHashMap<>();
+                changes.put("Admission number", new String[]{before.getAdmissionNumber(), student.getAdmissionNumber()});
+                changes.put("Name", new String[]{before.getName(), student.getName()});
+                changes.put("Class", new String[]{before.getFormClass(), student.getFormClass()});
+                changes.put("Stream", new String[]{before.getStream(), student.getStream()});
+                changes.put("Gender", new String[]{before.getGender(), student.getGender()});
+                changes.put("Boarding status", new String[]{
                         before.getBoardingStatus() == null ? null : before.getBoardingStatus().name(),
-                        student.getBoardingStatus() == null ? null : student.getBoardingStatus().name(), actor);
-                auditFieldChange("Student", student.getId(), "Status",
+                        student.getBoardingStatus() == null ? null : student.getBoardingStatus().name()});
+                changes.put("Status", new String[]{
                         before.getStatus() == null ? null : before.getStatus().name(),
-                        student.getStatus() == null ? null : student.getStatus().name(), actor);
-                auditFieldChange("Student", student.getId(), "Phone",
-                        before.getPhone(), student.getPhone(), actor);
-                auditFieldChange("Student", student.getId(), "Parent / Guardian",
-                        before.getParentName(), student.getParentName(), actor);
-                auditFieldChange("Student", student.getId(), "Academic year",
-                        String.valueOf(before.getAcademicYear()), String.valueOf(student.getAcademicYear()), actor);
-                auditFieldChange("Student", student.getId(), "Enrollment date",
-                        before.getEnrollmentDate(), student.getEnrollmentDate(), actor);
+                        student.getStatus() == null ? null : student.getStatus().name()});
+                changes.put("Phone", new String[]{before.getPhone(), student.getPhone()});
+                changes.put("Parent / Guardian", new String[]{before.getParentName(), student.getParentName()});
+                changes.put("Academic year", new String[]{
+                        String.valueOf(before.getAcademicYear()), String.valueOf(student.getAcademicYear())});
+                changes.put("Enrollment date", new String[]{
+                        before.getEnrollmentDate() == null ? null : before.getEnrollmentDate().toString(),
+                        student.getEnrollmentDate() == null ? null : student.getEnrollmentDate().toString()});
+                auditService.logEntityUpdate("Student", student.getId(), changes, actor);
             }
             PersistenceService.getInstance().saveAll();
         }
@@ -158,16 +154,6 @@ public class StudentService {
     private void addChange(List<String> changes, String field, Object oldValue, Object newValue) {
         if (!java.util.Objects.equals(oldValue, newValue)) {
             changes.add(field + " '" + oldValue + "' -> '" + newValue + "'");
-        }
-    }
-
-    private void auditFieldChange(String entityType, String entityId, String fieldName,
-                                 Object oldValue, Object newValue, String changedBy) {
-        if (!Objects.equals(oldValue, newValue)) {
-            auditService.logFieldChange(entityType, entityId, fieldName,
-                    oldValue == null ? null : String.valueOf(oldValue),
-                    newValue == null ? null : String.valueOf(newValue),
-                    changedBy);
         }
     }
 

@@ -75,10 +75,12 @@ public class SchoolAccountService {
         source.setName(cleanName);
         source.setDescription(trimToNull(description));
         source.setActive(active);
-        auditFieldChange("FundSource", source.getId(), "code", oldCode, cleanCode, actor);
-        auditFieldChange("FundSource", source.getId(), "name", oldName, cleanName, actor);
-        auditFieldChange("FundSource", source.getId(), "description", oldDescription, trimToNull(description), actor);
-        auditFieldChange("FundSource", source.getId(), "active", String.valueOf(oldActive), String.valueOf(active), actor);
+        java.util.Map<String, String[]> changes = new java.util.LinkedHashMap<>();
+        changes.put("code", new String[]{oldCode, cleanCode});
+        changes.put("name", new String[]{oldName, cleanName});
+        changes.put("description", new String[]{oldDescription, trimToNull(description)});
+        changes.put("active", new String[]{String.valueOf(oldActive), String.valueOf(active)});
+        auditService.logEntityUpdate("FundSource", source.getId(), changes, actor);
         auditService.log("FUND_SOURCE_UPDATED", "FundSource", source.getId(),
                 "{\"code\":\"" + escape(source.getCode()) + "\",\"active\":" + active + "}");
     }
@@ -138,12 +140,14 @@ public class SchoolAccountService {
         account.setFundSourceId(fundSourceId);
         account.setActive(active);
         account.setControlAccount(controlAccount);
-        auditFieldChange("Account", account.getId(), "code", oldCode, cleanCode, actor);
-        auditFieldChange("Account", account.getId(), "name", oldName, cleanName, actor);
-        auditFieldChange("Account", account.getId(), "accountType", oldType == null ? null : oldType.name(), accountType.name(), actor);
-        auditFieldChange("Account", account.getId(), "fundSourceId", oldFundSourceId, fundSourceId, actor);
-        auditFieldChange("Account", account.getId(), "active", String.valueOf(oldActive), String.valueOf(active), actor);
-        auditFieldChange("Account", account.getId(), "controlAccount", String.valueOf(oldControl), String.valueOf(controlAccount), actor);
+        java.util.Map<String, String[]> changes = new java.util.LinkedHashMap<>();
+        changes.put("code", new String[]{oldCode, cleanCode});
+        changes.put("name", new String[]{oldName, cleanName});
+        changes.put("accountType", new String[]{oldType == null ? null : oldType.name(), accountType.name()});
+        changes.put("fundSourceId", new String[]{oldFundSourceId, fundSourceId});
+        changes.put("active", new String[]{String.valueOf(oldActive), String.valueOf(active)});
+        changes.put("controlAccount", new String[]{String.valueOf(oldControl), String.valueOf(controlAccount)});
+        auditService.logEntityUpdate("Account", account.getId(), changes, actor);
         auditService.log("SCHOOL_ACCOUNT_UPDATED", "Account", account.getId(),
                 "{\"code\":\"" + escape(account.getCode()) + "\",\"active\":" + active
                         + ",\"type\":\"" + accountType.name() + "\"}");
@@ -179,16 +183,6 @@ public class SchoolAccountService {
     /** Persists any in-place edits made through the UI. */
     public void save() {
         PersistenceService.getInstance().saveAll();
-    }
-
-    private void auditFieldChange(String entityType, String entityId, String fieldName,
-                                 Object oldValue, Object newValue, String changedBy) {
-        if (!Objects.equals(oldValue, newValue)) {
-            auditService.logFieldChange(entityType, entityId, fieldName,
-                    oldValue == null ? null : String.valueOf(oldValue),
-                    newValue == null ? null : String.valueOf(newValue),
-                    changedBy);
-        }
     }
 
     private FundSource findFundSourceByCode(String code) {

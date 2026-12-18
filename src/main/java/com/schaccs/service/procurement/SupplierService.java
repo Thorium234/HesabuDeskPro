@@ -76,18 +76,20 @@ public class SupplierService {
         }
         store.findSupplierById(supplier.getId()).ifPresent(old -> {
             String user = AppConfig.getInstance().getCurrentUser();
-            logIfChanged(old.getBusinessName(), supplier.getBusinessName(), "businessName", supplier.getId(), user);
-            logIfChanged(old.getContactPerson(), supplier.getContactPerson(), "contactPerson", supplier.getId(), user);
-            logIfChanged(old.getEmail(), supplier.getEmail(), "email", supplier.getId(), user);
-            logIfChanged(old.getPhone(), supplier.getPhone(), "phone", supplier.getId(), user);
-            logIfChanged(old.getKraPin(), supplier.getKraPin(), "kraPin", supplier.getId(), user);
-            logIfChanged(old.getRegistrationNumber(), supplier.getRegistrationNumber(), "registrationNumber", supplier.getId(), user);
-            logIfChanged(old.getAddress(), supplier.getAddress(), "address", supplier.getId(), user);
-            logIfChanged(old.getCategory(), supplier.getCategory(), "category", supplier.getId(), user);
-            logIfChanged(old.getNotes(), supplier.getNotes(), "notes", supplier.getId(), user);
-            logIfChanged(String.valueOf(old.isActive()), String.valueOf(supplier.isActive()), "active", supplier.getId(), user);
-            logIfChanged(String.valueOf(old.isBlacklisted()), String.valueOf(supplier.isBlacklisted()), "blacklisted", supplier.getId(), user);
-            logIfChanged(old.getBlacklistReason(), supplier.getBlacklistReason(), "blacklistReason", supplier.getId(), user);
+            java.util.Map<String, String[]> changes = new java.util.LinkedHashMap<>();
+            changes.put("businessName", new String[]{old.getBusinessName(), supplier.getBusinessName()});
+            changes.put("contactPerson", new String[]{old.getContactPerson(), supplier.getContactPerson()});
+            changes.put("email", new String[]{old.getEmail(), supplier.getEmail()});
+            changes.put("phone", new String[]{old.getPhone(), supplier.getPhone()});
+            changes.put("kraPin", new String[]{old.getKraPin(), supplier.getKraPin()});
+            changes.put("registrationNumber", new String[]{old.getRegistrationNumber(), supplier.getRegistrationNumber()});
+            changes.put("address", new String[]{old.getAddress(), supplier.getAddress()});
+            changes.put("category", new String[]{old.getCategory(), supplier.getCategory()});
+            changes.put("notes", new String[]{old.getNotes(), supplier.getNotes()});
+            changes.put("active", new String[]{String.valueOf(old.isActive()), String.valueOf(supplier.isActive())});
+            changes.put("blacklisted", new String[]{String.valueOf(old.isBlacklisted()), String.valueOf(supplier.isBlacklisted())});
+            changes.put("blacklistReason", new String[]{old.getBlacklistReason(), supplier.getBlacklistReason()});
+            audit.logEntityUpdate("SUPPLIER", supplier.getId(), changes, user);
         });
         PersistenceService.getInstance().saveAll();
         return errors;
@@ -176,14 +178,5 @@ public class SupplierService {
         String json = "Supplier: " + s.getBusinessName() + " (" + s.getSupplierNumber() + ")";
         audit.log("DELETE", "SUPPLIER", s.getId(), json);
         return true;
-    }
-
-    private void logIfChanged(String oldValue, String newValue, String fieldName,
-                              String entityId, String user) {
-        String oldVal = oldValue != null ? oldValue : "";
-        String newVal = newValue != null ? newValue : "";
-        if (!oldVal.equals(newVal)) {
-            audit.logFieldChange("SUPPLIER", entityId, fieldName, oldVal, newVal, user);
-        }
     }
 }

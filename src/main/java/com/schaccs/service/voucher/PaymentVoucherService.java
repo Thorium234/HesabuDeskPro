@@ -455,18 +455,14 @@ public class PaymentVoucherService {
         lpo.setAccountType(votehead.getAccountType());
         lpo.setAmount(amount);
         lpo.setDescription(description);
-        auditService.logFieldChange("Lpo", lpo.getId(), "lpoNumber",
-                oldLpoNumber, lpo.getLpoNumber(), actor);
-        auditService.logFieldChange("Lpo", lpo.getId(), "date",
-                String.valueOf(oldDate), String.valueOf(lpo.getDate()), actor);
-        auditService.logFieldChange("Lpo", lpo.getId(), "creditorId",
-                oldCreditorId, creditor.getId(), actor);
-        auditService.logFieldChange("Lpo", lpo.getId(), "voteheadCode",
-                oldVoteheadCode, votehead.getCode(), actor);
-        auditService.logFieldChange("Lpo", lpo.getId(), "amount",
-                String.valueOf(oldAmount), String.valueOf(amount), actor);
-        auditService.logFieldChange("Lpo", lpo.getId(), "description",
-                oldDescription, description, actor);
+        java.util.Map<String, String[]> changes = new java.util.LinkedHashMap<>();
+        changes.put("lpoNumber", new String[]{oldLpoNumber, lpo.getLpoNumber()});
+        changes.put("date", new String[]{String.valueOf(oldDate), String.valueOf(lpo.getDate())});
+        changes.put("creditorId", new String[]{oldCreditorId, creditor.getId()});
+        changes.put("voteheadCode", new String[]{oldVoteheadCode, votehead.getCode()});
+        changes.put("amount", new String[]{String.valueOf(oldAmount), String.valueOf(amount)});
+        changes.put("description", new String[]{oldDescription, description});
+        auditService.logEntityUpdate("Lpo", lpo.getId(), changes, actor);
         auditService.log("LPO_UPDATED", "Lpo", lpo.getId(),
                 "{\"lpoNumber\":\"" + lpo.getLpoNumber() + "\",\"amount\":" + amount + "}");
         PersistenceService.getInstance().saveAll();
